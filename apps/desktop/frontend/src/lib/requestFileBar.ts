@@ -18,6 +18,11 @@ type TextEdit = { from: number; to: number; insert: string };
 let lastParsed: ParsedRequestFileBar | null = null;
 const cacheLimit = 100 * 1024 * 1024;
 const barFields = new Set(['name', 'nameAuto', 'url', 'requestType', 'method', 'bodyType', 'aiProvider', 'aiModel', 'aiConnectionId', 'grpcMethod', 'mcpTransport', 'mcpCommand']);
+const plainScalars = new Set(['Literal', 'BoolLiteral', 'IntLiteral', 'FloatLiteral', 'NullLiteral']);
+
+function isPlainScalar(node: SyntaxNode) {
+  return plainScalars.has(node.name);
+}
 
 function decodedScalar(source: string): string | null {
   const text = source.trim();
@@ -35,7 +40,7 @@ function decodedScalar(source: string): string | null {
 
 function scalarSource(node: SyntaxNode, source: string): string | null {
   const scalar = node.name === 'Key' ? node.firstChild : node;
-  if (!scalar || (scalar.name !== 'Literal' && scalar.name !== 'QuotedLiteral')) return null;
+  if (!scalar || (!isPlainScalar(scalar) && scalar.name !== 'QuotedLiteral')) return null;
   return source.slice(scalar.from, scalar.to);
 }
 
@@ -146,7 +151,7 @@ function readValues(parsed: ParsedRequestFileBar, includeRanges = false): Reques
         continue;
       }
       values[key] = decoded;
-      if (includeRanges && value && (value.name === 'Literal' || value.name === 'QuotedLiteral')) {
+      if (includeRanges && value && (isPlainScalar(value) || value.name === 'QuotedLiteral')) {
         ranges[key] = { from: value.from, to: value.to };
       }
     }
@@ -166,7 +171,7 @@ function hasSameScalarValue(node: SyntaxNode, source: string, value: RequestFile
   const raw = scalarSource(node, source);
   if (raw === null) return false;
   const trimmed = raw.trim();
-  if (typeof value === 'boolean') return node.name === 'Literal' && trimmed === String(value);
+  if (typeof value === 'boolean') return isPlainScalar(node) && trimmed === String(value);
   if (node.name === 'QuotedLiteral') return decodedScalar(raw) === value;
   if (/^(?:~|null|true|false|[-+]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][-+]?[0-9]+)?)$/i.test(trimmed)) return false;
   return decodedScalar(raw) === value;
@@ -257,7 +262,7 @@ function patchParsed(parsed: ParsedRequestFileBar, changes: RequestFileBarChange
       const colon = pair.getChild(':');
       if (!colon) return { ok: false, error: 'The ' + key + ' field cannot be edited safely.' };
       edits.push({ from: colon.to, to: colon.to, insert: ' ' + serialized });
-    } else if (target.name !== 'Literal' && target.name !== 'QuotedLiteral') {
+    } else if (!isPlainScalar(target) && target.name !== 'QuotedLiteral') {
       return { ok: false, error: 'The ' + key + ' field is not a single-line scalar.' };
     } else if (!hasSameScalarValue(target, parsed.source, value)) {
       edits.push({ from: target.from, to: target.to, insert: serialized });

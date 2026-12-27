@@ -9,7 +9,7 @@ import (
 	"unicode"
 
 	"github.com/stormhop/kurlo/apps/desktop/internal/model"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 const agentChangeValueMax = 80

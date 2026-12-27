@@ -7,7 +7,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/dop251/goja/parser"
 	"github.com/stormhop/kurlo/apps/desktop/internal/model"
 )
 
@@ -168,10 +167,32 @@ func (v *validator) arrivalPool(executor model.LoadExecutor) {
 }
 
 func extractionPattern(pattern string) (*regexp.Regexp, error) {
-	if _, err := parser.TransformRegExp(pattern, false, false); err != nil {
+	if err := validateJSRegexp(pattern); err != nil {
 		return nil, err
 	}
 	return regexp.Compile(pattern)
+}
+
+// validateJSRegexp rejects Go-only group syntax that JavaScript RegExp does not accept.
+func validateJSRegexp(pattern string) error {
+	inClass, escaped := false, false
+	for i := 0; i < len(pattern); i++ {
+		c := pattern[i]
+		switch {
+		case escaped:
+			escaped = false
+		case c == '\\':
+			escaped = true
+		case c == '[':
+			inClass = true
+		case c == ']':
+			inClass = false
+		case c == '(' && !inClass && i+1 < len(pattern) && pattern[i+1] == '?' &&
+			(i+2 >= len(pattern) || pattern[i+2] != ':'):
+			return fmt.Errorf("invalid group")
+		}
+	}
+	return nil
 }
 
 func (v *validator) extract(number int, extract model.LoadExtract) {

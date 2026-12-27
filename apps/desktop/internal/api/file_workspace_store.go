@@ -17,7 +17,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 
 	secretmgr "github.com/stormhop/kurlo/apps/desktop/internal/secrets"
 )

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/dlclark/regexp2"
+	"github.com/dlclark/regexp2/v2"
 	"github.com/dop251/goja"
 	"github.com/stormhop/kurlo/apps/desktop/internal/model"
 )
@@ -54,7 +54,10 @@ func runJS(src string, ctx *Context, hasResponse bool) string {
 		}()
 	}
 	if runErr != nil {
-		return jsErrorMessage(runErr)
+		if text := jsErrorMessage(runErr); !strings.Contains(text, "match timeout after ") {
+			return text
+		}
+		return loop.timeoutMessage()
 	}
 	return ""
 }
