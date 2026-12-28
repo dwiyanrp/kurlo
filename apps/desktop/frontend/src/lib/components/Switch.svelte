@@ -8,12 +8,7 @@
     className = '',
     onchange,
     ...rest
-  }: Omit<HTMLInputAttributes, 'type' | 'checked' | 'class' | 'role'> & {
-    checked?: boolean;
-    standalone?: boolean;
-    stateLabel?: boolean;
-    className?: string;
-  } = $props();
+  }: Omit<HTMLInputAttributes, 'type' | 'checked' | 'class' | 'role'> & { checked?: boolean; standalone?: boolean; stateLabel?: boolean; className?: string } = $props();
 
   function change(event: Event & { currentTarget: EventTarget & HTMLInputElement }) {
     checked = event.currentTarget.checked;

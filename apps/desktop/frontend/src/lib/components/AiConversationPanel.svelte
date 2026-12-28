@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import ErrorState from './ErrorState.svelte';
   import ResponseIdleState from './ResponseIdleState.svelte';
   import Chevron from './Chevron.svelte';
@@ -35,18 +36,7 @@
 
   function syncAiPanelState(requestId: string) {
     if (!requestId) return;
-    vm.aiPanelStates.set(requestId, {
-      tab,
-      reply,
-      composerError,
-      stickToBottom,
-      chatScrollTop,
-      rawScrollTop,
-      testsScrollTop,
-      openThinking: [...openThinking],
-      rawOpen: [...rawOpen],
-      rawExpanded: [...rawExpanded],
-    });
+    vm.aiPanelStates.set(requestId, { tab, reply, composerError, stickToBottom, chatScrollTop, rawScrollTop, testsScrollTop, openThinking: [...openThinking], rawOpen: [...rawOpen], rawExpanded: [...rawExpanded] });
   }
 
   $effect.pre(() => {
@@ -198,10 +188,14 @@
 
   function stopLabel(reason: string) {
     switch (reason) {
-      case 'end_turn': return 'end_turn';
-      case 'tool_use': return 'tool_use';
-      case 'max_tokens': return 'max_tokens';
-      default: return reason;
+      case 'end_turn':
+        return 'end_turn';
+      case 'tool_use':
+        return 'tool_use';
+      case 'max_tokens':
+        return 'max_tokens';
+      default:
+        return reason;
     }
   }
 
@@ -232,11 +226,11 @@
 </script>
 
 {#snippet errorCard(text: string, note: string)}
-  {@const view = aiErrorView(text)}
+  {const view = $derived(aiErrorView(text))}
   <div class="ai-error-card" role="alert">
     <svg class="ai-error-icon" width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <circle cx="8" cy="8" r="6.25" stroke="currentColor" stroke-width="1.3"/>
-      <path d="M8 4.75v3.75M8 10.75v.25" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      <circle cx="8" cy="8" r="6.25" stroke="currentColor" stroke-width="1.3" />
+      <path d="M8 4.75v3.75M8 10.75v.25" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
     </svg>
     <div class="ai-error-body">
       <div class="ai-error-head">
@@ -251,7 +245,7 @@
 {/snippet}
 
 {#snippet rawBody(label: string, key: string, text: string)}
-  {@const full = rawExpanded.has(key) || text.length <= RAW_PREVIEW_CHARS}
+  {const full = $derived(rawExpanded.has(key) || text.length <= RAW_PREVIEW_CHARS)}
   <div class="ai-raw-label">{label}</div>
   <pre class="ai-raw-body">{full ? text : text.slice(0, RAW_PREVIEW_CHARS)}</pre>
   {#if !full}
@@ -272,40 +266,71 @@
   {:else}
     <div class="response-status-bar">
       <div class="ai-status-row">
-      <div class="status-left">
-        {#if streaming}
-          <span class="ai-live"><span class="ai-live-dot"></span>{lastStep && lastStep.done && lastStep.stopReason === 'tool_use' ? 'Running tools…' : 'Streaming…'}</span>
-        {:else if http && http.statusCode}
-          <span class="status-badge {statusClass(http.statusCode)}">{http.statusCode} {http.status.replace(/^\d+\s*/, '')}</span>
-        {:else if last?.status === 'cancelled'}
-          <span class="status-meta">Stopped</span>
-        {:else if last?.status === 'error'}
-          <span class="status-badge status-5xx">Error</span>
-        {/if}
-        {#if lastStep?.model}<span class="status-meta ai-model-name">{lastStep.model}</span>{/if}
+        <div class="status-left">
+          {#if streaming}
+            <span class="ai-live">
+              <span class="ai-live-dot"></span>{lastStep && lastStep.done && lastStep.stopReason === 'tool_use' ? 'Running tools…' : 'Streaming…'}
+            </span>
+          {:else if http && http.statusCode}
+            <span class="status-badge {statusClass(http.statusCode)}">
+              {http.statusCode}
+              {http.status.replace(/^\d+\s*/, '')}
+            </span>
+          {:else if last?.status === 'cancelled'}
+            <span class="status-meta">Stopped</span>
+          {:else if last?.status === 'error'}
+            <span class="status-badge status-5xx">Error</span>
+          {/if}
+          {#if lastStep?.model}<span class="status-meta ai-model-name">{lastStep.model}</span>{/if}
+        </div>
+        <div class="status-right">
+          {#if firstTokenMs || hasUsage}
+            <span class="ai-metrics">
+              {#if firstTokenMs}<span class="ai-metric-ttft">
+                  <span class="ai-metric-key">TTFT</span>
+                  {formatMs(firstTokenMs)}
+                </span>{/if}
+              {#if tokensPerSecond}<span class="ai-metric-extra">
+                  <span class="ai-metric-key">speed</span>
+                  {tokensPerSecond} tok/s
+                </span>{/if}
+              {#if hasUsage && usage}
+                <span>
+                  <span class="ai-metric-key">in</span>
+                  {(usage.input + usage.cacheRead + usage.cacheWrite).toLocaleString('en-US')}
+                  <span class="ai-metric-key">out</span>
+                  {usage.output.toLocaleString('en-US')}
+                </span>
+                {#if usage.cacheRead}<span class="ai-metric-extra">
+                    <span class="ai-metric-key">cache</span>
+                    {usage.cacheRead.toLocaleString('en-US')}
+                  </span>{/if}
+              {/if}
+            </span>
+          {/if}
+          <button
+            class="btn btn-secondary btn-sm ai-new-chat"
+            type="button"
+            onclick={() => {
+              composerError = '';
+              reply = '';
+              vm.clearAiConversation();
+            }}
+            disabled={streaming}
+            aria-label="New chat"
+          >
+            <AddCloseIcon add />
+            <span class="ai-new-chat-label">New chat</span>
+          </button>
+        </div>
       </div>
-      <div class="status-right">
-        {#if firstTokenMs || hasUsage}
-          <span class="ai-metrics">
-            {#if firstTokenMs}<span class="ai-metric-ttft"><span class="ai-metric-key">TTFT</span> {formatMs(firstTokenMs)}</span>{/if}
-            {#if tokensPerSecond}<span class="ai-metric-extra"><span class="ai-metric-key">speed</span> {tokensPerSecond} tok/s</span>{/if}
-            {#if hasUsage && usage}
-              <span><span class="ai-metric-key">in</span> {(usage.input + usage.cacheRead + usage.cacheWrite).toLocaleString('en-US')} <span class="ai-metric-key">out</span> {usage.output.toLocaleString('en-US')}</span>
-              {#if usage.cacheRead}<span class="ai-metric-extra"><span class="ai-metric-key">cache</span> {usage.cacheRead.toLocaleString('en-US')}</span>{/if}
-            {/if}
-          </span>
-        {/if}
-        <button class="btn btn-secondary btn-sm ai-new-chat" type="button" onclick={() => { composerError = ''; reply = ''; vm.clearAiConversation(); }} disabled={streaming} aria-label="New chat">
-          <AddCloseIcon add />
-          <span class="ai-new-chat-label">New chat</span>
-        </button>
-      </div>
-      </div>
-      <div class="tab-bar response-mini-tabs" role="tablist" use:tabListKeyboard>
-        <button class="tab" role="tab" type="button" class:active={tab === 'chat'} aria-selected={tab === 'chat'} aria-controls="ai-panel-chat" tabindex={tab === 'chat' ? 0 : -1} onclick={() => (tab = 'chat')}>Chat</button>
-        <button class="tab" role="tab" type="button" class:active={tab === 'raw'} aria-selected={tab === 'raw'} aria-controls="ai-panel-raw" tabindex={tab === 'raw' ? 0 : -1} onclick={() => (tab = 'raw')}>Raw</button>
-        <button class="tab" role="tab" type="button" class:active={tab === 'tests'} aria-selected={tab === 'tests'} aria-controls="ai-panel-tests" tabindex={tab === 'tests' ? 0 : -1} onclick={() => (tab = 'tests')}>
-          Tests{#if testTotal}<span class="badge" class:ai-badge-fail={testPassed < testTotal}>{testPassed}/{testTotal}</span>{/if}
+      <div class="tab-bar response-mini-tabs" role="tablist" {@attach fromAction(tabListKeyboard)}>
+        <button class={['tab', { active: tab === 'chat' }]} role="tab" type="button" aria-selected={tab === 'chat'} aria-controls="ai-panel-chat" tabindex={tab === 'chat' ? 0 : -1} onclick={() => (tab = 'chat')}> Chat </button>
+        <button class={['tab', { active: tab === 'raw' }]} role="tab" type="button" aria-selected={tab === 'raw'} aria-controls="ai-panel-raw" tabindex={tab === 'raw' ? 0 : -1} onclick={() => (tab = 'raw')}> Raw </button>
+        <button class={['tab', { active: tab === 'tests' }]} role="tab" type="button" aria-selected={tab === 'tests'} aria-controls="ai-panel-tests" tabindex={tab === 'tests' ? 0 : -1} onclick={() => (tab = 'tests')}>
+          Tests{#if testTotal}<span class={['badge', { 'ai-badge-fail': testPassed < testTotal }]}>
+              {testPassed}/{testTotal}
+            </span>{/if}
         </button>
       </div>
     </div>
@@ -319,7 +344,7 @@
             {#each turn.steps as step (step.index)}
               {#each step.blocks as block, blockIndex (blockIndex)}
                 {#if block.type === 'thinking' && (block.text ?? '').trim()}
-                  {@const key = thinkingKey(turn, step, blockIndex)}
+                  {const key = $derived(thinkingKey(turn, step, blockIndex))}
                   <div class="ai-thinking">
                     <button class="btn btn-ghost btn-sm ai-thinking-toggle" type="button" aria-expanded={openThinking.has(key)} onclick={() => toggleThinking(key)}>
                       <Chevron direction="right" open={openThinking.has(key)} />
@@ -328,19 +353,25 @@
                     {#if openThinking.has(key)}<div class="ai-thinking-text">{block.text}</div>{/if}
                   </div>
                 {:else if block.type === 'redacted_thinking'}
-                  <div class="ai-thinking"><span class="ai-thinking-toggle">Thinking (redacted by the provider)</span></div>
+                  <div class="ai-thinking">
+                    <span class="ai-thinking-toggle">Thinking (redacted by the provider)</span>
+                  </div>
                 {:else if block.type === 'text' && block.text}
-                  <div class="ai-text"><Markdown source={block.text} compact live={turn.status === 'streaming' && !step.done} /></div>
+                  <div class="ai-text">
+                    <Markdown source={block.text} compact live={turn.status === 'streaming' && !step.done} />
+                  </div>
                 {:else if block.type === 'tool_use'}
-                  {@const result = toolResultFor(step, block)}
-                  <div class="ai-tool" class:ai-tool-error={result?.isError}>
+                  {const result = $derived(toolResultFor(step, block))}
+                  <div class={['ai-tool', { 'ai-tool-error': result?.isError }]}>
                     <div class="ai-tool-head">
                       <span class="ai-tool-kind">Tool call</span>
                       <span class="ai-tool-name">{block.name}</span>
-                      {#if result?.server || serverFor(turn, block.name)}<span class="ai-tool-server">{result?.server || serverFor(turn, block.name)}</span>{/if}
+                      {#if result?.server || serverFor(turn, block.name)}<span class="ai-tool-server">
+                          {result?.server || serverFor(turn, block.name)}
+                        </span>{/if}
                       {#if block.id}<span class="ai-tool-id">{block.id}</span>{/if}
                     </div>
-                    <pre class="ai-tool-body">{step.done ? prettyJSON(block.input) : (block.input || '')}{#if !step.done}<span class="ai-caret"></span>{/if}</pre>
+                    <pre class="ai-tool-body">{step.done ? prettyJSON(block.input) : block.input || ''}{#if !step.done}<span class="ai-caret"></span>{/if}</pre>
                     {#if result}
                       <div class="ai-tool-result">
                         <span class="ai-tool-kind">{result.isError ? 'Tool error' : 'Result'}</span>
@@ -378,14 +409,16 @@
               <div class="ai-note ai-note-warn" role="status">
                 <span>The answer stopped at the token limit, so it is cut off.</span>
                 {#if turn === last}
-                  <button class="btn btn-secondary btn-sm" type="button" onclick={raiseMaxTokens} disabled={vm.loading}>Raise the limit and resend</button>
+                  <button class="btn btn-secondary btn-sm" type="button" onclick={raiseMaxTokens} disabled={vm.loading}> Raise the limit and resend </button>
                 {/if}
               </div>
             {/if}
 
             {#if turn.status !== 'streaming' && turn.steps.at(-1)?.stopReason}
               <div class="ai-turn-foot">
-                <span class="ai-stop" class:ai-stop-warn={turn.steps.at(-1)?.stopReason !== 'end_turn'}>stop · {stopLabel(turn.steps.at(-1)?.stopReason ?? '')}</span>
+                <span class={['ai-stop', { 'ai-stop-warn': turn.steps.at(-1)?.stopReason !== 'end_turn' }]}>
+                  stop · {stopLabel(turn.steps.at(-1)?.stopReason ?? '')}
+                </span>
                 {#if turn.steps.length > 1}<span class="ai-turn-meta">{turn.steps.length} steps</span>{/if}
               </div>
             {/if}
@@ -410,11 +443,10 @@
           bind:value={reply}
           oninput={() => (composerError = '')}
           onkeydown={onReplyKeydown}
-          disabled={streaming}
-        ></textarea>
+          disabled={streaming}></textarea>
         <button class="btn btn-primary btn-icon btn-lg ai-send" type="button" onclick={sendReply} disabled={streaming || !reply.trim()} aria-label="Send reply">
           <svg width="0.875rem" height="0.875rem" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-            <path d="M7 12V2M2.5 6.5L7 2l4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M7 12V2M2.5 6.5L7 2l4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </button>
       </div>
@@ -422,15 +454,21 @@
       <div class="ai-raw" id="ai-panel-raw" role="tabpanel" bind:this={rawScroller} onscroll={onRawScroll}>
         {#if rawSteps.length}
           {#each rawSteps as step, stepIndex (step.index)}
-            {@const open = rawStepOpen(stepIndex)}
+            {const open = $derived(rawStepOpen(stepIndex))}
             <div class="ai-raw-step">
               <button class="btn btn-ghost btn-sm ai-raw-head" type="button" aria-expanded={open} onclick={() => toggleRawStep(stepIndex)}>
                 <Chevron direction="right" {open} />
-                Step {step.index + 1}{#if step.http.statusCode} · {step.http.status}{/if}
-                <span class="ai-raw-size">{formatSize((step.requestBody?.length ?? 0) + (step.http.body?.length ?? 0))}</span>
+                Step {step.index + 1}{#if step.http.statusCode}
+                  · {step.http.status}{/if}
+                <span class="ai-raw-size">
+                  {formatSize((step.requestBody?.length ?? 0) + (step.http.body?.length ?? 0))}
+                </span>
               </button>
               {#if open}
-                {#if step.url}<div class="ai-raw-url"><span class="ai-raw-method">{step.method}</span> {step.url}</div>{/if}
+                {#if step.url}<div class="ai-raw-url">
+                    <span class="ai-raw-method">{step.method}</span>
+                    {step.url}
+                  </div>{/if}
                 {#if step.requestBody}
                   {@render rawBody('Request body', `${turnKey}:${step.index}:req`, prettyJSON(step.requestBody))}
                 {/if}
@@ -439,7 +477,9 @@
             </div>
           {/each}
         {:else}
-          <div class="test-results-empty">{streaming ? 'The raw stream appears when the answer is complete.' : 'No raw response.'}</div>
+          <div class="test-results-empty">
+            {streaming ? 'The raw stream appears when the answer is complete.' : 'No raw response.'}
+          </div>
         {/if}
       </div>
     {:else}
@@ -449,18 +489,22 @@
             <div class="script-result-header">
               Tests
               {#if testTotal}
-                <span class:script-ok-badge={testPassed === testTotal} class:script-fail-badge={testPassed < testTotal}>{testPassed}/{testTotal} passed</span>
+                <span class={{ 'script-ok-badge': testPassed === testTotal, 'script-fail-badge': testPassed < testTotal }}>
+                  {testPassed}/{testTotal} passed
+                </span>
               {/if}
             </div>
             {#if tests.error}<div class="script-error-msg">{tests.error}</div>{/if}
-            {#each (tests.tests ?? []) as t, eachIndex (eachIndex)}
-              <div class="test-row" class:pass={t.passed} class:fail={!t.passed}>
-                <span class="test-icon">{#if t.passed}<CheckIcon />{:else}<AddCloseIcon />{/if}</span>
+            {#each tests.tests ?? [] as t, eachIndex (eachIndex)}
+              <div class={['test-row', { pass: t.passed, fail: !t.passed }]}>
+                <span class="test-icon">
+                  {#if t.passed}<CheckIcon />{:else}<AddCloseIcon />{/if}
+                </span>
                 <span class="test-name">{t.name}</span>
                 {#if t.error}<span class="test-err">{t.error}</span>{/if}
               </div>
             {/each}
-            {#each (tests.logs ?? []) as log, eachIndex (eachIndex)}
+            {#each tests.logs ?? [] as log, eachIndex (eachIndex)}
               <div class="script-log-row"><span class="log-icon">›</span><span class="log-msg">{log}</span></div>
             {/each}
           </div>
@@ -926,7 +970,9 @@
     user-select: text;
   }
   @keyframes ai-blink {
-    50% { opacity: 0; }
+    50% {
+      opacity: 0;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     .ai-caret,

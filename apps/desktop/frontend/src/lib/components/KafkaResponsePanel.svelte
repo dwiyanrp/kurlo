@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import BirdLoader from './BirdLoader.svelte';
   import Notice from './Notice.svelte';
   import ErrorState from './ErrorState.svelte';
@@ -61,7 +62,9 @@
     try {
       const parsed = JSON.parse(vm.response?.body || '[]');
       return Array.isArray(parsed) ? parsed : [];
-    } catch { return []; }
+    } catch {
+      return [];
+    }
   });
   let records = $derived(hideCleared(allRecords, clearedCount));
   let topics = $derived([...new Set(allRecords.map(record => record.topic))]);
@@ -91,7 +94,7 @@
     if (vm.loading || (error && !ranMode)) ranMode = untrack(() => vm.kafka.mode);
   });
 
-  let status = $derived(vm.loading ? (vm.kafka.mode === 'consume' ? 'Streaming' : 'Producing') : vm.response?.status ?? '');
+  let status = $derived(vm.loading ? (vm.kafka.mode === 'consume' ? 'Streaming' : 'Producing') : (vm.response?.status ?? ''));
 
   function pretty(text: string | null | undefined) {
     if (text === null || text === undefined) return 'null';
@@ -120,11 +123,15 @@
 </script>
 
 {#snippet kafkaStatus()}
-  <span class="kafka-status" class:live={vm.loading} class:stopped={!vm.loading && status === 'Stopped'}>{#if vm.loading}<span class="live-dot" aria-hidden="true"></span>{/if}{status}</span>
+  <span class={['kafka-status', { live: vm.loading, stopped: !vm.loading && status === 'Stopped' }]}>
+    {#if vm.loading}<span class="live-dot" aria-hidden="true"></span>{/if}{status}
+  </span>
 {/snippet}
 
 {#snippet kafkaMeta()}
-  {#if !vm.loading && vm.response?.duration}<span class="stream-meta-item"><span class="sse-summary-dot"></span><span>{vm.response.duration} ms</span></span>{/if}
+  {#if !vm.loading && vm.response?.duration}<span class="stream-meta-item">
+      <span class="sse-summary-dot"></span><span>{vm.response.duration} ms</span>
+    </span>{/if}
 {/snippet}
 
 <div class="response-area ws-panel kafka-response" aria-label="Kafka response">
@@ -137,7 +144,10 @@
       count={records.length}
       noun="message"
       size={recordsSize}
-      tabs={[{ id: 'messages', label: 'Messages', badge: records.length }, { id: 'scripts', label: 'Scripts', badge: testCount || undefined }]}
+      tabs={[
+        { id: 'messages', label: 'Messages', badge: records.length },
+        { id: 'scripts', label: 'Scripts', badge: testCount || undefined },
+      ]}
       bind:tab
       bind:filter={topic}
       filterOptions={topicOptions}
@@ -153,30 +163,40 @@
     />
 
     {#if error}<Notice bar>{error}</Notice>{/if}
-    {#if !vm.loading}{#each vm.response?.warnings ?? [] as warning (warning)}<Notice kind="info" bar>{warning}</Notice>{/each}{/if}
+    {#if !vm.loading}{#each vm.response?.warnings ?? [] as warning (warning)}<Notice kind="info" bar>
+          {warning}
+        </Notice>{/each}{/if}
 
     {#if tab === 'scripts'}
-      <div class="response-tab-panel test-results-panel" role="tabpanel" bind:this={testResultsPanel}><ScriptResults preRequestResult={vm.response?.preRequestResult} testResult={vm.response?.testResult} stateKey={vm.activeRequestId} scrollEl={testResultsPanel} /></div>
+      <div class="response-tab-panel test-results-panel" role="tabpanel" bind:this={testResultsPanel}>
+        <ScriptResults preRequestResult={vm.response?.preRequestResult} testResult={vm.response?.testResult} stateKey={vm.activeRequestId} scrollEl={testResultsPanel} />
+      </div>
     {:else if !records.length}
       {#if vm.loading}
-        <BirdLoader label="Waiting for messages" envelope className="response-loading-state"><span class="response-placeholder-text">Waiting for messages…</span></BirdLoader>
+        <BirdLoader label="Waiting for messages" envelope className="response-loading-state">
+          <span class="response-placeholder-text">Waiting for messages…</span>
+        </BirdLoader>
       {:else}
         <EmptyState title="No messages received" />
       {/if}
     {:else}
       <div class="stream-columns" role="tabpanel">
         <section class="record-list" aria-label="Kafka records">
-          <div class="record-head" aria-hidden="true"><span>Time</span><span>Topic</span><span>Partition / offset</span><span>Key</span><span>Value</span><span>Schema</span></div>
+          <div class="record-head" aria-hidden="true">
+            <span>Time</span><span>Topic</span><span>Partition / offset</span><span>Key</span><span>Value</span><span> Schema </span>
+          </div>
           {#if rows.length}
-            <VirtualList {rows} rowHeight={30} className="record-rows" role="listbox" ariaLabel="Records" selectedKey={rows.find(item => item.record === current)?.key} onSelectKey={key => selected = rows.find(item => item.key === key)?.record}>
+            <VirtualList {rows} rowHeight={30} className="record-rows" role="listbox" ariaLabel="Records" selectedKey={rows.find(item => item.record === current)?.key} onSelectKey={key => (selected = rows.find(item => item.key === key)?.record)}>
               {#snippet row({ record: r })}
-                <button type="button" class="kafka-record" class:chosen={r === current} role="option" aria-selected={r === current} onclick={() => selected = r}>
+                <button type="button" class={['kafka-record', { chosen: r === current }]} role="option" aria-selected={r === current} onclick={() => (selected = r)}>
                   <time>{time(r.timestamp)}</time>
                   <span class="record-topic">{r.topic}</span>
                   <span class="record-pos">{r.partition}{r.offset ? ' / ' + r.offset : ''}</span>
-                  <span class="record-key" class:muted={r.key === null}>{r.key == null ? '—' : messagePreview(r.key)}</span>
-                  <span class="record-preview" class:muted={r.value === null}>{preview(r.value)}</span>
-                  <span class="validation" class:bad={!!r.schemaIssue}>{kafkaSchemaLabel(r)}</span>
+                  <span class={['record-key', { muted: r.key === null }]}>
+                    {r.key == null ? '—' : messagePreview(r.key)}
+                  </span>
+                  <span class={['record-preview', { muted: r.value === null }]}>{preview(r.value)}</span>
+                  <span class={['validation', { bad: !!r.schemaIssue }]}>{kafkaSchemaLabel(r)}</span>
                 </button>
               {/snippet}
             </VirtualList>
@@ -188,14 +208,18 @@
         </section>
         <section class="record-detail" aria-label="Selected Kafka record">
           <div class="detail-bar">
-            <div class="tab-bar detail-tabs" role="tablist" aria-label="Record part" use:tabListKeyboard>
+            <div class="tab-bar detail-tabs" role="tablist" aria-label="Record part" {@attach fromAction(tabListKeyboard)}>
               {#each [['value', 'Value'], ['key', 'Key'], ['headers', 'Headers'], ['metadata', 'Metadata']] as [id, label] (id)}
-                <button type="button" role="tab" class="tab" class:active={detail === id} aria-selected={detail === id} tabindex={detail === id ? 0 : -1} onclick={() => detail = id as DetailTab}>{label}{#if id === 'headers' && current?.headers?.length}<span class="badge">{current.headers.length}</span>{/if}</button>
+                <button type="button" role="tab" class={['tab', { active: detail === id }]} aria-selected={detail === id} tabindex={detail === id ? 0 : -1} onclick={() => (detail = id as DetailTab)}>
+                  {label}{#if id === 'headers' && current?.headers?.length}<span class="badge">
+                      {current.headers.length}
+                    </span>{/if}
+                </button>
               {/each}
             </div>
             {#if detail === 'value' && current?.encoding}<span class="detail-meta">{current.encoding}</span>{/if}
             {#if detail === 'key' && current?.keyEncoding}<span class="detail-meta">{current.keyEncoding}</span>{/if}
-            <button type="button" class="btn btn-ghost btn-sm copy" disabled={!current} onclick={() => clipboardCopy(detailText)}>Copy</button>
+            <button type="button" class="btn btn-ghost btn-sm copy" disabled={!current} onclick={() => clipboardCopy(detailText)}> Copy </button>
           </div>
           {#if detail === 'key' && current?.keyIssue}<div class="stream-error">{current.keyIssue}</div>
           {:else if detail !== 'key' && current?.schemaIssue}<div class="stream-error">{current.schemaIssue}</div>{/if}
@@ -208,41 +232,189 @@
 </div>
 
 <style>
-  .kafka-response { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; container-type: inline-size; }
-  .kafka-status { display: inline-flex; align-items: center; gap: var(--space-1-5); color: var(--success); font-size: var(--text-label); font-weight: var(--weight-medium); }
-  .kafka-status.live { color: var(--accent-text); }
-  .kafka-status.stopped { color: var(--text-2); }
-  .live-dot { width: 0.4375rem; height: 0.4375rem; border-radius: 50%; background: currentColor; animation: status-pulse 1.2s ease-in-out 3; }
-  .stream-columns { flex: 1; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); min-height: 0; }
-  section { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-  .record-detail { border-inline-start: 0.0625rem solid var(--border); }
-  .record-head, .kafka-record { display: grid; grid-template-columns: 4.5rem minmax(4rem, 1fr) 6.5rem minmax(3rem, 0.8fr) minmax(0, 2fr) 6rem; align-items: center; gap: var(--space-2); padding: 0 var(--space-2-5); }
-  .record-head { height: 1.75rem; border-bottom: 0.0625rem solid var(--border-subtle); color: var(--text-3); font-size: var(--text-micro); font-weight: var(--weight-medium); }
-  .record-head > :last-child { text-align: end; }
-  section > :global(.record-rows) { flex: 1 1 0; min-height: 0; }
-  .kafka-record { width: 100%; height: 1.875rem; border: none; border-bottom: 0.0625rem solid var(--border-subtle); background: transparent; color: var(--text); font: inherit; font-size: var(--text-caption); text-align: start; cursor: pointer; }
-  .kafka-record:hover { background: var(--hover); }
-  .kafka-record.chosen { background: var(--accent-dim); }
-  .kafka-record > span, .kafka-record > time { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .kafka-record time, .record-pos { color: var(--text-3); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-  .record-topic { color: var(--accent-badge-text); }
-  .record-key, .record-preview { font-family: var(--font-mono); }
-  .muted { color: var(--text-3); }
-  .validation { color: var(--success); font-size: var(--text-micro); text-align: end; }
-  .validation.bad { color: var(--danger); }
-  .message-cut { margin: 0; padding: var(--space-2) var(--space-3); border-bottom: 0.0625rem solid var(--border-subtle); color: var(--text-3); font-size: var(--text-caption); }
-  .detail-bar { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--space-2); padding: 0 var(--space-2) 0 var(--space-3); border-bottom: 0.0625rem solid var(--border-subtle); }
-  .detail-tabs { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; border-bottom: none; }
-  .detail-meta { color: var(--text-3); font-size: var(--text-caption); }
-  .copy { flex: none; margin-inline-start: auto; }
-  pre { flex: 1; margin: 0; overflow: auto; padding: var(--space-2) var(--space-3); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); font: var(--text-code) / var(--leading-normal) var(--font-mono); -webkit-user-select: text; user-select: text; }
+  .kafka-response {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    container-type: inline-size;
+  }
+  .kafka-status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    color: var(--success);
+    font-size: var(--text-label);
+    font-weight: var(--weight-medium);
+  }
+  .kafka-status.live {
+    color: var(--accent-text);
+  }
+  .kafka-status.stopped {
+    color: var(--text-2);
+  }
+  .live-dot {
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: 50%;
+    background: currentColor;
+    animation: status-pulse 1.2s ease-in-out 3;
+  }
+  .stream-columns {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    min-height: 0;
+  }
+  section {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+  .record-detail {
+    border-inline-start: 0.0625rem solid var(--border);
+  }
+  .record-head,
+  .kafka-record {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(4rem, 1fr) 6.5rem minmax(3rem, 0.8fr) minmax(0, 2fr) 6rem;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0 var(--space-2-5);
+  }
+  .record-head {
+    height: 1.75rem;
+    border-bottom: 0.0625rem solid var(--border-subtle);
+    color: var(--text-3);
+    font-size: var(--text-micro);
+    font-weight: var(--weight-medium);
+  }
+  .record-head > :last-child {
+    text-align: end;
+  }
+  section > :global(.record-rows) {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .kafka-record {
+    width: 100%;
+    height: 1.875rem;
+    border: none;
+    border-bottom: 0.0625rem solid var(--border-subtle);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: var(--text-caption);
+    text-align: start;
+    cursor: pointer;
+  }
+  .kafka-record:hover {
+    background: var(--hover);
+  }
+  .kafka-record.chosen {
+    background: var(--accent-dim);
+  }
+  .kafka-record > span,
+  .kafka-record > time {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .kafka-record time,
+  .record-pos {
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .record-topic {
+    color: var(--accent-badge-text);
+  }
+  .record-key,
+  .record-preview {
+    font-family: var(--font-mono);
+  }
+  .muted {
+    color: var(--text-3);
+  }
+  .validation {
+    color: var(--success);
+    font-size: var(--text-micro);
+    text-align: end;
+  }
+  .validation.bad {
+    color: var(--danger);
+  }
+  .message-cut {
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 0.0625rem solid var(--border-subtle);
+    color: var(--text-3);
+    font-size: var(--text-caption);
+  }
+  .detail-bar {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0 var(--space-2) 0 var(--space-3);
+    border-bottom: 0.0625rem solid var(--border-subtle);
+  }
+  .detail-tabs {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-bottom: none;
+  }
+  .detail-meta {
+    color: var(--text-3);
+    font-size: var(--text-caption);
+  }
+  .copy {
+    flex: none;
+    margin-inline-start: auto;
+  }
+  pre {
+    flex: 1;
+    margin: 0;
+    overflow: auto;
+    padding: var(--space-2) var(--space-3);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--text);
+    font: var(--text-code) / var(--leading-normal) var(--font-mono);
+    -webkit-user-select: text;
+    user-select: text;
+  }
   @container (max-width: 46rem) {
-    .stream-columns { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); }
-    .record-detail { border-inline-start: none; border-top: 0.0625rem solid var(--border); }
+    .stream-columns {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
+    }
+    .record-detail {
+      border-inline-start: none;
+      border-top: 0.0625rem solid var(--border);
+    }
   }
   @container (max-width: 30rem) {
-    .record-head, .kafka-record { grid-template-columns: 4rem minmax(3rem, 1fr) minmax(0, 1.5fr); padding-inline: var(--space-2); }
-    .detail-tabs :global(.tab) { padding-inline: var(--space-1-5); }
-    .record-head > :nth-child(3), .record-head > :nth-child(4), .record-head > :nth-child(6), .record-pos, .record-key, .validation { display: none; }
+    .record-head,
+    .kafka-record {
+      grid-template-columns: 4rem minmax(3rem, 1fr) minmax(0, 1.5fr);
+      padding-inline: var(--space-2);
+    }
+    .detail-tabs :global(.tab) {
+      padding-inline: var(--space-1-5);
+    }
+    .record-head > :nth-child(3),
+    .record-head > :nth-child(4),
+    .record-head > :nth-child(6),
+    .record-pos,
+    .record-key,
+    .validation {
+      display: none;
+    }
   }
 </style>

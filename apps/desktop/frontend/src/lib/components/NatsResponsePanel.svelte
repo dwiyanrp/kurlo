@@ -8,5 +8,14 @@
   let subscribing = $derived(vm.nats.mode === 'subscribe');
 </script>
 
-<BrokerResponsePanel broker="NATS" address="subject" addressOf={(message: NatsMessage) => message.subject} streamed={natsStreams.get(vm.activeRequestId)}
-  idleKind={subscribing ? 'nats-subscribe' : 'nats-replies'} listening={subscribing} waitingLabel={subscribing ? 'Listening' : 'Collecting replies'} endLabel="end of stream" stopReason={vm.response?.natsStopReason} />
+<BrokerResponsePanel
+  broker="NATS"
+  address="subject"
+  addressOf={(message: NatsMessage) => message.subject}
+  streamed={natsStreams.get(vm.activeRequestId)}
+  idleKind={subscribing ? 'nats-subscribe' : 'nats-replies'}
+  listening={subscribing}
+  waitingLabel={subscribing ? 'Listening' : 'Collecting replies'}
+  endLabel="end of stream"
+  stopReason={vm.response?.natsStopReason}
+/>

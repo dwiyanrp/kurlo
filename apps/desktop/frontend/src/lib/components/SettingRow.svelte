@@ -30,11 +30,15 @@
 
 <svelte:element this={element} class={['settings-row', !grouped && 'settings-row-split', tall && 'settings-row-tall', className]} {...rest}>
   <span class="settings-row-text">
-    <span class="settings-row-title" id={titleId}>{#if typeof title === 'string'}{title}{:else}{@render title()}{/if}</span>
+    <span class="settings-row-title" id={titleId}>
+      {#if typeof title === 'string'}{title}{:else}{@render title()}{/if}
+    </span>
     {#if description}
-      <span class="settings-row-desc">{#if typeof description === 'string'}{description}{:else}{@render description()}{/if}</span>
+      <span class="settings-row-desc">
+        {#if typeof description === 'string'}{description}{:else}{@render description()}{/if}
+      </span>
     {/if}
-    {#if note}<em class="settings-row-note" class:settings-row-note-muted={noteMuted}>{note}</em>{/if}
+    {#if note}<em class={['settings-row-note', { 'settings-row-note-muted': noteMuted }]}>{note}</em>{/if}
   </span>
   {#if children}<span class="settings-row-control">{@render children()}</span>{/if}
 </svelte:element>

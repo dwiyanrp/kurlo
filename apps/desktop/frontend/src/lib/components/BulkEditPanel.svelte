@@ -3,12 +3,7 @@
   import { bulkHiddenRow, bulkTextToRows, rowsToBulkText } from '../bulkEdit';
   import type { KVRow } from '../types/models';
 
-  let {
-    rows,
-    apply,
-    hint = 'One key:value per line. Prefix a line with // to disable it.',
-    hideSecrets = false,
-  }: { rows: KVRow[]; apply: (next: KVRow[]) => void; hint?: string; hideSecrets?: boolean } = $props();
+  let { rows, apply, hint = 'One key:value per line. Prefix a line with // to disable it.', hideSecrets = false }: { rows: KVRow[]; apply: (next: KVRow[]) => void; hint?: string; hideSecrets?: boolean } = $props();
 
   let text = $state(untrack(() => rowsToBulkText(rows, hideSecrets)));
   let lastApplied = $state(untrack(() => rowsToBulkText(rows, hideSecrets)));
@@ -41,9 +36,11 @@
     autocapitalize="off"
     placeholder={'Content-Type:application/json\nAuthorization:Bearer {{token}}\n//X-Debug:1'}
     aria-label="Bulk edit"
-    oninput={onInput}
-  ></textarea>
-  <p class="bulk-edit-hint">{hint}{#if hiddenCount} {hiddenCount === 1 ? 'One secret variable is not shown here and stays as it is.' : `${hiddenCount} secret variables are not shown here and stay as they are.`}{/if}</p>
+    oninput={onInput}></textarea>
+  <p class="bulk-edit-hint">
+    {hint}{#if hiddenCount}
+      {hiddenCount === 1 ? 'One secret variable is not shown here and stays as it is.' : `${hiddenCount} secret variables are not shown here and stay as they are.`}{/if}
+  </p>
 </div>
 
 <style>

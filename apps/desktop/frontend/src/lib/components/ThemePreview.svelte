@@ -45,7 +45,7 @@
     <span class="tp-filter"></span>
     <span class="tp-folder"><i class="tp-bar muted" style="width: 12cqw"></i></span>
     {#each requests as request, index (index)}
-      <span class="tp-request" class:active={request.active}>
+      <span class={['tp-request', { active: request.active }]}>
         <i class="tp-bar tp-method {request.method}"></i>
         <i class="tp-bar muted" style="width: {request.name}cqw"></i>
       </span>
@@ -54,8 +54,12 @@
 
   <div class="tp-main">
     <div class="tp-tabs">
-      <span class="tp-tab active"><i class="tp-bar tp-method post short"></i><i class="tp-bar" style="width: 7cqw"></i></span>
-      <span class="tp-tab"><i class="tp-bar tp-method get short"></i><i class="tp-bar muted" style="width: 6cqw"></i></span>
+      <span class="tp-tab active">
+        <i class="tp-bar tp-method post short"></i><i class="tp-bar" style="width: 7cqw"></i>
+      </span>
+      <span class="tp-tab">
+        <i class="tp-bar tp-method get short"></i><i class="tp-bar muted" style="width: 6cqw"></i>
+      </span>
       <span class="tp-search"></span>
     </div>
 
@@ -160,10 +164,18 @@
     width: 2.4cqw;
   }
 
-  .tp-method.get { background: var(--get); }
-  .tp-method.post { background: var(--post); }
-  .tp-method.put { background: var(--put); }
-  .tp-method.delete { background: var(--delete); }
+  .tp-method.get {
+    background: var(--get);
+  }
+  .tp-method.post {
+    background: var(--post);
+  }
+  .tp-method.put {
+    background: var(--put);
+  }
+  .tp-method.delete {
+    background: var(--delete);
+  }
 
   .tp-var {
     background: var(--accent);
@@ -175,10 +187,22 @@
     opacity: 1;
   }
 
-  .tp-key { background: var(--syn-key); opacity: 1; }
-  .tp-str { background: var(--syn-str); opacity: 1; }
-  .tp-num { background: var(--syn-num); opacity: 1; }
-  .tp-bool { background: var(--syn-bool); opacity: 1; }
+  .tp-key {
+    background: var(--syn-key);
+    opacity: 1;
+  }
+  .tp-str {
+    background: var(--syn-str);
+    opacity: 1;
+  }
+  .tp-num {
+    background: var(--syn-num);
+    opacity: 1;
+  }
+  .tp-bool {
+    background: var(--syn-bool);
+    opacity: 1;
+  }
 
   .tp-rail {
     display: flex;

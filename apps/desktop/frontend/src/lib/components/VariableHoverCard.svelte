@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import type { VariableSuggestion } from '../variables';
   import { dynamicVariableDescription, variableDisplayValue, variableSourceLabel } from '../variables';
   import { isDynamicVariableName, resolveDynamicVariable } from '../dynamicVariables';
@@ -8,17 +9,7 @@
   import { clipboardCopy } from '../utils';
   import MenuIcon from './MenuIcon.svelte';
 
-  let {
-    variableKey,
-    suggestion = undefined,
-    ondirty = undefined,
-    onnavigate = undefined,
-  }: {
-    variableKey: string;
-    suggestion?: VariableSuggestion;
-    ondirty?: (dirty: boolean) => void;
-    onnavigate?: () => void;
-  } = $props();
+  let { variableKey, suggestion = undefined, ondirty = undefined, onnavigate = undefined }: { variableKey: string; suggestion?: VariableSuggestion; ondirty?: (dirty: boolean) => void; onnavigate?: () => void } = $props();
 
   const NEW_VARIABLE_KEY = /^[^\s{}]+$/u;
   const editableValue = (candidate: VariableSuggestion | undefined) => (candidate?.source && !candidate.source.readonly && !candidate.linked ? candidate.value : '');
@@ -43,7 +34,9 @@
   const isDirty = $derived(editable ? draft !== (suggestion?.value ?? '') : draft !== '');
   const removes = $derived(editable && draft === '');
 
-  $effect(() => { ondirty?.(isDirty); });
+  $effect(() => {
+    ondirty?.(isDirty);
+  });
   $effect(() => () => clearTimeout(savedTimer));
 
   async function submit(event: SubmitEvent) {
@@ -113,54 +106,53 @@
 
 {#snippet valueField(secret: boolean, placeholder: string | undefined)}
   {#if secret}
-    <input
-      class="field field-input field-mono"
-      type="password"
-      bind:value={draft}
-      {placeholder}
-      aria-label={`Value of ${variableKey}`}
-      spellcheck="false"
-      autocomplete="off"
-      autocorrect="off"
-      autocapitalize="none"
-    />
+    <input class="field field-input field-mono" type="password" bind:value={draft} {placeholder} aria-label={`Value of ${variableKey}`} spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="none" />
   {:else}
     <textarea
       class="field field-input field-mono var-popover-textarea"
       rows="1"
       bind:value={draft}
-      use:autosize={draft}
+      {@attach fromAction(autosize, () => draft)}
       onkeydown={submitOnEnter}
       {placeholder}
       aria-label={`Value of ${variableKey}`}
       spellcheck="false"
       autocomplete="off"
-      autocapitalize="none"
-    ></textarea>
+      autocapitalize="none"></textarea>
   {/if}
 {/snippet}
 
 <div class="var-popover-head">
   <code class="var-popover-key">{`{{${variableKey}}}`}</code>
   {#if suggestion?.source && editor?.open}
-    <button class="btn-link var-popover-source" type="button" aria-label={`Open ${variableSourceLabel(suggestion.source)}`} onclick={openSource}>{variableSourceLabel(suggestion.source)}</button>
+    <button class="btn-link var-popover-source" type="button" aria-label={`Open ${variableSourceLabel(suggestion.source)}`} onclick={openSource}>
+      {variableSourceLabel(suggestion.source)}
+    </button>
   {:else}
-    <span class="var-popover-source" class:missing={!suggestion && !isDynamic && !prompt}>
+    <span class={['var-popover-source', { missing: !suggestion && !isDynamic && !prompt }]}>
       {#if suggestion?.source}{variableSourceLabel(suggestion.source)}{:else if suggestion}{suggestion.description || 'Defined'}{:else if isDynamic}Dynamic{:else if prompt}Asked on send{:else}Not defined{/if}
     </span>
   {/if}
 </div>
 {#if prompt}
-  <p class="var-popover-note">Kurlo asks for <strong>{prompt.label}</strong> each time you send the request{#if prompt.fallback}, starting with <code>{prompt.fallback}</code>{/if}. Answers stay in memory until you close the app.</p>
+  <p class="var-popover-note">
+    Kurlo asks for <strong>{prompt.label}</strong> each time you send the request{#if prompt.fallback}, starting with <code>
+        {prompt.fallback}
+      </code>{/if}. Answers stay in memory until you close the app.
+  </p>
 {:else if isDynamic}
   <p class="var-popover-note">{dynamicVariableDescription(variableKey)}</p>
-  <p class="var-popover-note">A new value is generated on every send, for example <code>{resolveDynamicVariable(variableKey)}</code>.</p>
+  <p class="var-popover-note">
+    A new value is generated on every send, for example <code>{resolveDynamicVariable(variableKey)}</code>.
+  </p>
 {:else if suggestion && editable}
   <form class="var-popover-form" onsubmit={submit}>
     {@render valueField(Boolean(suggestion.secret), undefined)}
     <div class="var-popover-actions">
       {#if copyable}
-        <button class="btn btn-ghost btn-sm var-popover-copy" type="button" onclick={copyValue}><MenuIcon name="duplicate" />Copy</button>
+        <button class="btn btn-ghost btn-sm var-popover-copy" type="button" onclick={copyValue}>
+          <MenuIcon name="duplicate" />Copy
+        </button>
       {/if}
       {#if removes}
         <button class="btn btn-danger btn-sm" type="submit">Remove</button>
@@ -169,15 +161,21 @@
       {/if}
     </div>
   </form>
-  {#if saved}<p class="var-popover-note var-popover-saved" class:var-popover-failed={saved === 'Not saved'} role="status">{saved === 'Not saved' ? 'Not saved: the change could not be written.' : saved}</p>{/if}
+  {#if saved}<p class={['var-popover-note var-popover-saved', { 'var-popover-failed': saved === 'Not saved' }]} role="status">
+      {saved === 'Not saved' ? 'Not saved: the change could not be written.' : saved}
+    </p>{/if}
   {#if removes}
-    <p class="var-popover-note">Removes <code>{variableKey}</code> from {suggestion.source ? variableSourceLabel(suggestion.source) : 'this scope'}.</p>
+    <p class="var-popover-note">
+      Removes <code>{variableKey}</code> from {suggestion.source ? variableSourceLabel(suggestion.source) : 'this scope'}.
+    </p>
   {/if}
 {:else if suggestion}
   <p class="var-popover-value">{variableDisplayValue(suggestion) || 'Empty'}</p>
   {#if copyable}
     <div class="var-popover-actions">
-      <button class="btn btn-ghost btn-sm var-popover-copy" type="button" onclick={copyValue}><MenuIcon name="duplicate" />Copy</button>
+      <button class="btn btn-ghost btn-sm var-popover-copy" type="button" onclick={copyValue}>
+        <MenuIcon name="duplicate" />Copy
+      </button>
     </div>
     {#if saved === 'Copied'}<p class="var-popover-note var-popover-saved" role="status">Copied</p>{/if}
   {/if}
@@ -192,7 +190,9 @@
     <form class="var-popover-form" onsubmit={submit}>
       {@render valueField(false, 'Value')}
       <div class="var-popover-actions">
-        <button class="btn btn-primary btn-sm" type="submit" disabled={!isDirty}><span>Add to {addTarget.name}</span></button>
+        <button class="btn btn-primary btn-sm" type="submit" disabled={!isDirty}>
+          <span>Add to {addTarget.name}</span>
+        </button>
       </div>
     </form>
   {/if}

@@ -11,11 +11,4 @@
   const idle = $derived(responseIdleState(kind));
 </script>
 
-<EmptyState
-  icon="bird"
-  title={idle.title}
-  hint={{ combo: vm.shortcutCombo('send-request'), label: idle.hint }}
-  className="response-placeholder response-empty-state response-idle"
-  testId="response-idle"
-  {children}
-/>
+<EmptyState icon="bird" title={idle.title} hint={{ combo: vm.shortcutCombo('send-request'), label: idle.hint }} className="response-placeholder response-empty-state response-idle" testId="response-idle" {children} />

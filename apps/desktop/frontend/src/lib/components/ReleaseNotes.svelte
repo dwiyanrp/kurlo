@@ -6,13 +6,29 @@
 
   let blocks = $derived(formatSectionBlocks(body));
   let intro = $derived(blocks.length ? sectionIntro(body) : '');
-  let plain = $derived(blocks.length ? [] : String(body || '').split('\n').map(line => line.replace(/^#+\s*/, '').trim()).filter(Boolean));
+  let plain = $derived(
+    blocks.length
+      ? []
+      : String(body || '')
+          .split('\n')
+          .map(line => line.replace(/^#+\s*/, '').trim())
+          .filter(Boolean),
+  );
 </script>
 
-{#snippet rich(text: string)}{#each inlineSegments(text) as segment, segmentIndex (segmentIndex)}{#if segment.url}<a class="release-notes-link" href={segment.url} onclick={(event) => { event.preventDefault(); openExternalURL(segment.url ?? ''); }}>{segment.text}</a>{:else}{segment.text}{/if}{/each}{/snippet}
+{#snippet rich(text: string)}{#each inlineSegments(text) as segment, segmentIndex (segmentIndex)}{#if segment.url}<a
+        class="release-notes-link"
+        href={segment.url}
+        onclick={event => {
+          event.preventDefault();
+          openExternalURL(segment.url ?? '');
+        }}
+      >
+        {segment.text}
+      </a>{:else}{segment.text}{/if}{/each}{/snippet}
 
 {#if blocks.length}
-  <div class="release-notes" class:preview>
+  <div class={['release-notes', { preview }]}>
     {#if intro}
       <p class="release-notes-intro">{@render rich(intro)}</p>
     {/if}
@@ -42,7 +58,7 @@
     {/each}
   </div>
 {:else if plain.length}
-  <div class="release-notes" class:preview>
+  <div class={['release-notes', { preview }]}>
     {#each plain as line, lineIndex (lineIndex)}
       <p class="release-notes-plain">{@render rich(line)}</p>
     {/each}

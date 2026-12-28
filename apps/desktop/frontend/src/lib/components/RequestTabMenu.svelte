@@ -54,44 +54,50 @@
 </script>
 
 {#if request}
-  <div
-    class="menu request-tab-menu"
-    role="menu"
-    aria-label="Tab"
-    tabindex="-1"
-    bind:this={node}
-    style:left={`${left}px`}
-    style:top={`${top}px`}
-    onkeydown={(event) => handleMenuKeydown(event, onclose)}
-    oncontextmenu={(event) => event.preventDefault()}
-  >
+  <div class="menu request-tab-menu" role="menu" aria-label="Tab" tabindex="-1" bind:this={node} style:left={`${left}px`} style:top={`${top}px`} onkeydown={event => handleMenuKeydown(event, onclose)} oncontextmenu={event => event.preventDefault()}>
     {#if !request.isDraft && !request.isInvalid}
-      <button class="menu-item" role="menuitem" type="button" onclick={() => run(() => vm.toggleTabPin(requestId))}><PinIcon />{isPinned ? 'Unpin tab' : 'Pin tab'}</button>
+      <button class="menu-item" role="menuitem" type="button" onclick={() => run(() => vm.toggleTabPin(requestId))}>
+        <PinIcon />{isPinned ? 'Unpin tab' : 'Pin tab'}
+      </button>
       <div class="menu-separator" role="separator"></div>
     {/if}
     {#if isPinned}
-      <button class="menu-item" role="menuitem" type="button" onclick={() => run(() => vm.unpinAndCloseTab(requestId))}>Unpin and close</button>
+      <button class="menu-item" role="menuitem" type="button" onclick={() => run(() => vm.unpinAndCloseTab(requestId))}> Unpin and close </button>
     {:else}
-      <button class="menu-item" role="menuitem" type="button" onclick={() => run(() => vm.closeRequestTab(requestId))}>Close</button>
+      <button class="menu-item" role="menuitem" type="button" onclick={() => run(() => vm.closeRequestTab(requestId))}> Close </button>
     {/if}
-    <button class="menu-item" role="menuitem" type="button" disabled={!others.length} onclick={() => run(() => vm.closeRequestTabs(others))}>Close other tabs</button>
-    <button class="menu-item" role="menuitem" type="button" disabled={!toTheRight.length} onclick={() => run(() => vm.closeRequestTabs(toTheRight))}>Close tabs to the right</button>
-    <button class="menu-item" role="menuitem" type="button" disabled={!unpinned.length} onclick={() => run(() => vm.closeRequestTabs(unpinned))}>{pinned.size ? 'Close unpinned tabs' : 'Close all tabs'}</button>
+    <button class="menu-item" role="menuitem" type="button" disabled={!others.length} onclick={() => run(() => vm.closeRequestTabs(others))}> Close other tabs </button>
+    <button class="menu-item" role="menuitem" type="button" disabled={!toTheRight.length} onclick={() => run(() => vm.closeRequestTabs(toTheRight))}> Close tabs to the right </button>
+    <button class="menu-item" role="menuitem" type="button" disabled={!unpinned.length} onclick={() => run(() => vm.closeRequestTabs(unpinned))}>
+      {pinned.size ? 'Close unpinned tabs' : 'Close all tabs'}
+    </button>
     {#if vm.hasUnsavedRequestWork}
-      <button class="menu-item" role="menuitem" type="button" onclick={() => run(() => vm.saveAllRequests())}>Save all requests</button>
+      <button class="menu-item" role="menuitem" type="button" onclick={() => run(() => vm.saveAllRequests())}> Save all requests </button>
     {/if}
     <div class="menu-separator" role="separator"></div>
-    <button class="menu-item" role="menuitem" type="button" disabled={requestId === vm.activeRequestId} onclick={() => run(() => vm.openRequestToSide(requestId))}><MenuIcon name="split" />Open to the side</button>
-    <button class="menu-item" role="menuitem" type="button" onclick={() => run(() => vm.duplicateRequest(requestId))}><MenuIcon name="duplicate" />Duplicate</button>
+    <button class="menu-item" role="menuitem" type="button" disabled={requestId === vm.activeRequestId} onclick={() => run(() => vm.openRequestToSide(requestId))}>
+      <MenuIcon name="split" />Open to the side
+    </button>
+    <button class="menu-item" role="menuitem" type="button" onclick={() => run(() => vm.duplicateRequest(requestId))}>
+      <MenuIcon name="duplicate" />Duplicate
+    </button>
     {#if requestKindFor(request) === 'http'}
-      <button class="menu-item" role="menuitem" type="button" onclick={() => run(() => vm.duplicateRequestAs(requestId))}><MenuIcon name="duplicate" />Duplicate as…</button>
+      <button class="menu-item" role="menuitem" type="button" onclick={() => run(() => vm.duplicateRequestAs(requestId))}>
+        <MenuIcon name="duplicate" />Duplicate as…
+      </button>
     {/if}
-    <button class="menu-item" role="menuitem" type="button" disabled={!request.url} onclick={() => run(() => writeClipboard(request.url))}><MenuIcon name="link" />Copy URL</button>
+    <button class="menu-item" role="menuitem" type="button" disabled={!request.url} onclick={() => run(() => writeClipboard(request.url))}>
+      <MenuIcon name="link" />Copy URL
+    </button>
     {#if requestSupportsCurl(request)}
-      <button class="menu-item" role="menuitem" type="button" onclick={() => run(() => vm.copyRequestCurl(requestId))}><MenuIcon name="copy" />Copy as cURL</button>
+      <button class="menu-item" role="menuitem" type="button" onclick={() => run(() => vm.copyRequestCurl(requestId))}>
+        <MenuIcon name="copy" />Copy as cURL
+      </button>
     {/if}
     {#if revealLabel && !request.isDraft}
-      <button class="menu-item" role="menuitem" type="button" onclick={() => run(() => vm.revealInFileManager('request', requestId))}><MenuIcon name="open" />{revealLabel}</button>
+      <button class="menu-item" role="menuitem" type="button" onclick={() => run(() => vm.revealInFileManager('request', requestId))}>
+        <MenuIcon name="open" />{revealLabel}
+      </button>
     {/if}
   </div>
 {/if}

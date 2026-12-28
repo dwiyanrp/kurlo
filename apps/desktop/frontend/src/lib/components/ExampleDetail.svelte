@@ -53,10 +53,7 @@
         min="100"
         max="599"
         value={example.response.statusCode}
-        oninput={(event) =>
-          vm.updateExampleResponse(example.id, {
-            statusCode: Number((event.currentTarget as HTMLInputElement).value) || 0,
-          })}
+        oninput={event => vm.updateExampleResponse(example.id, { statusCode: Number((event.currentTarget as HTMLInputElement).value) || 0 })}
       />
     </label>
     <label class="examples-field examples-field-grow">
@@ -65,8 +62,7 @@
         class="field field-md examples-text-input"
         value={example.response.status}
         placeholder="201 Created"
-        oninput={(event) =>
-          vm.updateExampleResponse(example.id, { status: (event.currentTarget as HTMLInputElement).value })}
+        oninput={event => vm.updateExampleResponse(example.id, { status: (event.currentTarget as HTMLInputElement).value })}
         autocomplete="off"
         autocorrect="off"
         autocapitalize="none"
@@ -81,7 +77,11 @@
   {/if}
 
   <div class="examples-meta">
-    <span class="examples-meta-item"><strong>Request</strong> {example.snapshot.method} {example.snapshot.url || '—'}</span>
+    <span class="examples-meta-item">
+      <strong>Request</strong>
+      {example.snapshot.method}
+      {example.snapshot.url || '—'}
+    </span>
     <span class="examples-meta-item"><strong>Match</strong> {example.match.pathTemplate}</span>
     {#if example.response.bodyMediaType}
       <span class="examples-meta-item"><strong>Type</strong> {example.response.bodyMediaType}</span>
@@ -105,13 +105,6 @@
   {/if}
 
   <div class="examples-body">
-    <CodeEditor
-      bind:value={bodyDraft}
-      viewStateKey={example.id ? `example-body:${example.id}` : ''}
-      language={bodyLanguage}
-      placeholder="The response body this example returns."
-      ariaLabel="Example response body"
-      fillHeight
-    />
+    <CodeEditor bind:value={bodyDraft} viewStateKey={example.id ? `example-body:${example.id}` : ''} language={bodyLanguage} placeholder="The response body this example returns." ariaLabel="Example response body" fillHeight />
   </div>
 </div>

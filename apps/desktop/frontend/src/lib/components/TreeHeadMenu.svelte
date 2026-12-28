@@ -1,13 +1,10 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import { tick, type Snippet } from 'svelte';
   import { floatingMenu } from '../floatingMenu';
   import { handleMenuKeydown } from '../menuKeyboard';
 
-  let { label, trigger = $bindable(), children }: {
-    label: string;
-    trigger?: HTMLButtonElement;
-    children: Snippet<[() => void]>;
-  } = $props();
+  let { label, trigger = $bindable(), children }: { label: string; trigger?: HTMLButtonElement; children: Snippet<[() => void]> } = $props();
 
   let open = $state(false);
   let root: HTMLDivElement;
@@ -52,15 +49,34 @@
   }
 </script>
 
-<svelte:window onpointerdown={event => { if (open && !holds(event.target)) open = false; }} />
+<svelte:window
+  onpointerdown={event => {
+    if (open && !holds(event.target)) open = false;
+  }}
+/>
 
 <div bind:this={root} onfocusout={closeOnFocusOut}>
-  <button class="btn btn-ghost btn-icon btn-sm" type="button" bind:this={trigger} aria-label={label} aria-haspopup="menu" aria-expanded={open}
-    onpointerdown={() => (openAtPointerDown = open)} onclick={toggle} onkeydown={event => { if (event.key === 'ArrowDown') { event.preventDefault(); event.stopPropagation(); void show(); } }}>
+  <button
+    class="btn btn-ghost btn-icon btn-sm"
+    type="button"
+    bind:this={trigger}
+    aria-label={label}
+    aria-haspopup="menu"
+    aria-expanded={open}
+    onpointerdown={() => (openAtPointerDown = open)}
+    onclick={toggle}
+    onkeydown={event => {
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        event.stopPropagation();
+        void show();
+      }
+    }}
+  >
     •••
   </button>
   {#if open}
-    <div class="menu request-menu" role="menu" tabindex="-1" aria-label={label} bind:this={menu} use:placeOverWindow onfocusout={closeOnFocusOut} onkeydown={event => handleMenuKeydown(event, close)}>
+    <div class="menu request-menu" role="menu" tabindex="-1" aria-label={label} bind:this={menu} {@attach fromAction(placeOverWindow)} onfocusout={closeOnFocusOut} onkeydown={event => handleMenuKeydown(event, close)}>
       {@render children(close)}
     </div>
   {/if}

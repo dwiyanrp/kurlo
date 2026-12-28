@@ -31,19 +31,7 @@
     type DateParts,
   } from '../dateTime';
 
-  let {
-    value = $bindable(''),
-    ariaLabel,
-    placeholder = 'Not set',
-    presets = DEFAULT_DATE_TIME_PRESETS,
-    disabled = false,
-  }: {
-    value?: string;
-    ariaLabel: string;
-    placeholder?: string;
-    presets?: DateTimePreset[];
-    disabled?: boolean;
-  } = $props();
+  let { value = $bindable(''), ariaLabel, placeholder = 'Not set', presets = DEFAULT_DATE_TIME_PRESETS, disabled = false }: { value?: string; ariaLabel: string; placeholder?: string; presets?: DateTimePreset[]; disabled?: boolean } = $props();
 
   const EDGE_GAP_REM = 0.5;
   const weekdays = weekdayLabels();
@@ -139,10 +127,7 @@
 
   function currentTime(): { hour: number; minute: number } {
     const fallback = selected ?? defaultTime(Date.now());
-    return {
-      hour: clampTimePart(hourText, 23) ?? fallback.hour,
-      minute: clampTimePart(minuteText, 59) ?? fallback.minute,
-    };
+    return { hour: clampTimePart(hourText, 23) ?? fallback.hour, minute: clampTimePart(minuteText, 59) ?? fallback.minute };
   }
 
   function selectDay(day: DateParts) {
@@ -247,9 +232,7 @@
 
 <div class="date-field" bind:this={root}>
   <button
-    class="field date-field-trigger"
-    class:open
-    class:empty={!selected}
+    class={['field date-field-trigger', { open, empty: !selected }]}
     bind:this={trigger}
     type="button"
     aria-label={ariaLabel}
@@ -261,8 +244,8 @@
   >
     <span class="date-field-value">{selected ? formatDateTimeLabel(value) : placeholder}</span>
     <svg class="date-field-icon" width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <rect x="2.25" y="3.25" width="11.5" height="10.5" rx="2" stroke="currentColor" stroke-width="1.3"/>
-      <path d="M2.5 6.5h11M5.5 1.75v3M10.5 1.75v3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+      <rect x="2.25" y="3.25" width="11.5" height="10.5" rx="2" stroke="currentColor" stroke-width="1.3" />
+      <path d="M2.5 6.5h11M5.5 1.75v3M10.5 1.75v3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
     </svg>
   </button>
 
@@ -270,11 +253,15 @@
     <div class="menu date-picker" bind:this={popover} style:top="{popTop}px" style:left="{popLeft}px" style:visibility={placed ? 'visible' : 'hidden'} role="dialog" aria-label="{ariaLabel} date" tabindex="-1">
       <div class="date-picker-head">
         <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Previous month" onclick={() => shiftMonth(-1)}>
-          <svg width="0.75rem" height="0.75rem" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <svg width="0.75rem" height="0.75rem" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <path d="M7.5 2.5 4 6l3.5 3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
         </button>
         <span class="date-picker-month" aria-live="polite">{monthLabel(viewYear, viewMonth)}</span>
         <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Next month" onclick={() => shiftMonth(1)}>
-          <svg width="0.75rem" height="0.75rem" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M4.5 2.5 8 6 4.5 9.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <svg width="0.75rem" height="0.75rem" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <path d="M4.5 2.5 8 6 4.5 9.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
         </button>
       </div>
 
@@ -287,11 +274,10 @@
         {#each rows as row, rowIndex (rowIndex)}
           <div class="date-picker-row" role="row">
             {#each row as day (dayKey(day))}
+              {const __cls0 = $derived(sameDay(day, today))}
+              {const __cls1 = $derived(sameDay(day, selected))}
               <button
-                class="date-picker-day"
-                class:outside={!day.inMonth}
-                class:today={sameDay(day, today)}
-                class:selected={sameDay(day, selected)}
+                class={['date-picker-day', { outside: !day.inMonth, today: __cls0, selected: __cls1 }]}
                 type="button"
                 role="gridcell"
                 aria-selected={sameDay(day, selected)}
@@ -299,7 +285,9 @@
                 tabindex={sameDay(day, focusDay) ? 0 : -1}
                 data-day={dayKey(day)}
                 onclick={() => selectDay(day)}
-              >{day.day}</button>
+              >
+                {day.day}
+              </button>
             {/each}
           </div>
         {/each}
@@ -307,22 +295,57 @@
 
       <div class="date-picker-time">
         <span class="date-picker-label">Time</span>
-        <input class="field field-sm field-mono date-picker-time-input" bind:value={hourText} inputmode="numeric" maxlength="2" spellcheck="false" aria-label="Hour" onblur={commitTime} onkeydown={(event) => onTimeKeydown(event, 'hour')} autocomplete="off" autocorrect="off" autocapitalize="none" />
+        <input
+          class="field field-sm field-mono date-picker-time-input"
+          bind:value={hourText}
+          inputmode="numeric"
+          maxlength="2"
+          spellcheck="false"
+          aria-label="Hour"
+          onblur={commitTime}
+          onkeydown={event => onTimeKeydown(event, 'hour')}
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="none"
+        />
         <span class="date-picker-colon" aria-hidden="true">:</span>
-        <input class="field field-sm field-mono date-picker-time-input" bind:value={minuteText} inputmode="numeric" maxlength="2" spellcheck="false" aria-label="Minute" onblur={commitTime} onkeydown={(event) => onTimeKeydown(event, 'minute')} autocomplete="off" autocorrect="off" autocapitalize="none" />
+        <input
+          class="field field-sm field-mono date-picker-time-input"
+          bind:value={minuteText}
+          inputmode="numeric"
+          maxlength="2"
+          spellcheck="false"
+          aria-label="Minute"
+          onblur={commitTime}
+          onkeydown={event => onTimeKeydown(event, 'minute')}
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="none"
+        />
       </div>
 
       {#if presets.length}
         <div class="date-picker-presets">
           {#each presets as preset (preset.label)}
-            <button class="btn btn-secondary btn-sm" type="button" onclick={() => applyPreset(preset)}>{preset.label}</button>
+            <button class="btn btn-secondary btn-sm" type="button" onclick={() => applyPreset(preset)}>
+              {preset.label}
+            </button>
           {/each}
         </div>
       {/if}
 
       <div class="date-picker-foot">
         <button class="btn btn-ghost btn-sm" type="button" onclick={clearValue} disabled={!selected}>Clear</button>
-        <button class="btn btn-primary btn-sm" type="button" onclick={() => { commitTime(); closePicker(); }}>Done</button>
+        <button
+          class="btn btn-primary btn-sm"
+          type="button"
+          onclick={() => {
+            commitTime();
+            closePicker();
+          }}
+        >
+          Done
+        </button>
       </div>
     </div>
   {/if}
@@ -413,7 +436,9 @@
     font-size: var(--text-label);
     font-variant-numeric: tabular-nums;
     cursor: pointer;
-    transition: background var(--dur-fast), color var(--dur-fast);
+    transition:
+      background var(--dur-fast),
+      color var(--dur-fast);
   }
 
   .date-picker-day:hover {

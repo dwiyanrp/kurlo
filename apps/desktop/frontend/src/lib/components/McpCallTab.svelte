@@ -4,13 +4,7 @@
   import CodeEditor from '../CodeEditor.svelte';
   import Select from './Select.svelte';
   import { editorVm } from '../stores/editorVm';
-  import {
-    MCP_METHODS,
-    mcpMethodNeedsName,
-    mcpMethodTakesArguments,
-    mcpNameLabelFor,
-    mcpSessionProtocolVersion,
-  } from '../stores/features/mcp';
+  import { MCP_METHODS, mcpMethodNeedsName, mcpMethodTakesArguments, mcpNameLabelFor, mcpSessionProtocolVersion } from '../stores/features/mcp';
 
   const vm = editorVm();
 
@@ -35,22 +29,13 @@
   const nameOptions = $derived.by(() => {
     const empty = { value: '', label: `Choose a ${nameLabel.toLowerCase()}` };
     if (vm.mcpMethod === 'tools/call') {
-      return [empty, ...(catalog?.tools ?? []).map(tool => ({
-        value: tool.name,
-        label: tool.rejected ? `${tool.title || tool.name} — unusable` : (tool.title || tool.name),
-      }))];
+      return [empty, ...(catalog?.tools ?? []).map(tool => ({ value: tool.name, label: tool.rejected ? `${tool.title || tool.name} — unusable` : tool.title || tool.name }))];
     }
     if (vm.mcpMethod === 'resources/read') {
-      return [empty, ...(catalog?.resources ?? []).map(resource => ({
-        value: resource.uri,
-        label: resource.title || resource.name || resource.uri,
-      }))];
+      return [empty, ...(catalog?.resources ?? []).map(resource => ({ value: resource.uri, label: resource.title || resource.name || resource.uri }))];
     }
     if (vm.mcpMethod === 'prompts/get') {
-      return [empty, ...(catalog?.prompts ?? []).map(prompt => ({
-        value: prompt.name,
-        label: prompt.title || prompt.name,
-      }))];
+      return [empty, ...(catalog?.prompts ?? []).map(prompt => ({ value: prompt.name, label: prompt.title || prompt.name }))];
     }
     return [];
   });
@@ -67,9 +52,7 @@
     return rows;
   });
 
-  const detail = $derived(
-    (needsName ? selectedTool?.description : '') || catalog?.instructions || '',
-  );
+  const detail = $derived((needsName ? selectedTool?.description : '') || catalog?.instructions || '');
 
   const sessionProtocol = $derived(mcpSessionProtocolVersion(catalog));
 
@@ -83,24 +66,14 @@
   <div class="mcp-call-bar">
     <div class="mcp-field mcp-field-method">
       <span class="mcp-field-label">Method</span>
-      <Select
-        value={vm.mcpMethod}
-        options={METHOD_OPTIONS}
-        className="mcp-select"
-        onChange={value => vm.selectMcpMethod(value)}
-      />
+      <Select value={vm.mcpMethod} options={METHOD_OPTIONS} className="mcp-select" onChange={value => vm.selectMcpMethod(value)} />
     </div>
 
     {#if needsName}
       <div class="mcp-field mcp-field-name">
         <span class="mcp-field-label">{nameLabel}</span>
         {#if nameOptions.length > 1}
-          <Select
-            value={vm.mcpName}
-            options={nameOptions}
-            className="mcp-select"
-            onChange={chooseName}
-          />
+          <Select value={vm.mcpName} options={nameOptions} className="mcp-select" onChange={chooseName} />
         {:else}
           <input
             class="field field-md mcp-name-input"
@@ -117,12 +90,7 @@
       </div>
     {/if}
 
-    <button
-      class="btn btn-secondary btn-lg mcp-discover"
-      type="button"
-      onclick={() => void vm.discoverMcpServer()}
-      disabled={vm.mcpCatalogLoading}
-    >
+    <button class="btn btn-secondary btn-lg mcp-discover" type="button" onclick={() => void vm.discoverMcpServer()} disabled={vm.mcpCatalogLoading}>
       {#if vm.mcpCatalogLoading}<BirdSpinner />{/if}
       Discover
     </button>
@@ -268,7 +236,6 @@
     overflow: hidden;
   }
 
-
   .mcp-arguments {
     display: flex;
     flex-direction: column;
@@ -298,5 +265,4 @@
     border-radius: var(--radius-md);
     overflow: hidden;
   }
-
 </style>

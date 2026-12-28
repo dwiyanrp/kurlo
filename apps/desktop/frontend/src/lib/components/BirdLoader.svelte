@@ -2,19 +2,7 @@
   import type { Snippet } from 'svelte';
   import KurloBird from './KurloBird.svelte';
 
-  let {
-    label = 'Loading',
-    envelope = false,
-    size = envelope ? '3.25rem' : '2.75rem',
-    className = '',
-    children,
-  }: {
-    label?: string;
-    envelope?: boolean;
-    size?: string;
-    className?: string;
-    children?: Snippet;
-  } = $props();
+  let { label = 'Loading', envelope = false, size = envelope ? '3.25rem' : '2.75rem', className = '', children }: { label?: string; envelope?: boolean; size?: string; className?: string; children?: Snippet } = $props();
 </script>
 
 <div class="bird-loader {className}" role="status" aria-label={label}>
@@ -39,8 +27,14 @@
     animation: bird-loader-in var(--dur-base) ease-out 0.3s forwards;
   }
   @keyframes bird-loader-in {
-    from { opacity: 0; transform: translateY(0.375rem); }
-    to { opacity: 1; transform: none; }
+    from {
+      opacity: 0;
+      transform: translateY(0.375rem);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     .bird-loader-bird {

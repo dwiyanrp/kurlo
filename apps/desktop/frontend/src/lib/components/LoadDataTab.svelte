@@ -12,13 +12,7 @@
     problems = [],
     onChoose,
     onPreview,
-  }: {
-    draft: LoadTest;
-    disabled?: boolean;
-    problems?: string[];
-    onChoose: () => Promise<LoadDataPreview | null>;
-    onPreview: (path: string) => Promise<LoadDataPreview>;
-  } = $props();
+  }: { draft: LoadTest; disabled?: boolean; problems?: string[]; onChoose: () => Promise<LoadDataPreview | null>; onPreview: (path: string) => Promise<LoadDataPreview> } = $props();
 
   const MODES = [
     { value: 'per-vu', label: 'One row per user', hint: 'Each virtual user keeps its own row, for example its own login.' },
@@ -42,17 +36,22 @@
     loading = Boolean(path);
     if (!path) return;
     const timer = setTimeout(() => {
-      void onPreview(path).then(result => {
-        if (current !== request) return;
-        preview = result;
-        loading = false;
-      }).catch(() => {
-        if (current !== request) return;
-        selectionError = 'Could not read the test data file.';
-        loading = false;
-      });
+      void onPreview(path)
+        .then(result => {
+          if (current !== request) return;
+          preview = result;
+          loading = false;
+        })
+        .catch(() => {
+          if (current !== request) return;
+          selectionError = 'Could not read the test data file.';
+          loading = false;
+        });
     }, 300);
-    return () => { clearTimeout(timer); request++; };
+    return () => {
+      clearTimeout(timer);
+      request++;
+    };
   });
 
   async function choose() {
@@ -117,13 +116,28 @@
 <div class="loadtest-data">
   <section class="loadtest-section">
     <h2 class="loadtest-section-title">Test data</h2>
-    <p class="loadtest-hint">A CSV or JSON file in the workspace folder. Each column becomes a variable, so <code>{'{{'}email{'}}'}</code> in a request takes the value from the row.</p>
+    <p class="loadtest-hint">
+      A CSV or JSON file in the workspace folder. Each column becomes a variable, so <code>{'{{'}email{'}}'}</code> in a request takes the value from the row.
+    </p>
     <div class="loadtest-row loadtest-data-file">
-    <label class="loadtest-field">
-      <span class="loadtest-label">File</span>
-      <input class="field field-mono loadtest-path" value={draft.data?.path ?? ''} placeholder="data/users.csv" aria-invalid={problems.some(problem => !problem.includes('timeout')) || Boolean(selectionError || preview?.error)} spellcheck="false" {disabled} oninput={(event) => setPath(inputValue(event))} autocomplete="off" autocorrect="off" autocapitalize="none" />
-    </label>
-    <button class="btn btn-secondary" type="button" disabled={disabled || choosing} onclick={choose}>{#if choosing}<BirdSpinner />{/if}Choose file…</button>
+      <label class="loadtest-field">
+        <span class="loadtest-label">File</span>
+        <input
+          class="field field-mono loadtest-path"
+          value={draft.data?.path ?? ''}
+          placeholder="data/users.csv"
+          aria-invalid={problems.some(problem => !problem.includes('timeout')) || Boolean(selectionError || preview?.error)}
+          spellcheck="false"
+          {disabled}
+          oninput={event => setPath(inputValue(event))}
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="none"
+        />
+      </label>
+      <button class="btn btn-secondary" type="button" disabled={disabled || choosing} onclick={choose}>
+        {#if choosing}<BirdSpinner />{/if}Choose file…
+      </button>
     </div>
     <LoadValidationMessages problems={problems.filter(problem => !problem.includes('timeout'))} />
     {#if loading}<BirdLoader label="Reading test data" />{/if}
@@ -132,8 +146,16 @@
       <p class="loadtest-hint" role="status">{preview.total} rows · showing first {preview.rows.length}</p>
       <div class="loadrun-table-wrap loadtest-data-preview">
         <table class="loadrun-table" aria-label="Test data preview">
-          <thead><tr>{#each preview.columns as column (column)}<th>{column}</th>{/each}</tr></thead>
-          <tbody>{#each preview.rows as row, index (index)}<tr>{#each preview.columns as column, columnIndex (column)}<td>{row[columnIndex] ?? ''}</td>{/each}</tr>{/each}</tbody>
+          <thead>
+            <tr>
+              {#each preview.columns as column (column)}<th>{column}</th>{/each}
+            </tr>
+          </thead>
+          <tbody>
+            {#each preview.rows as row, index (index)}<tr>
+                {#each preview.columns as column, columnIndex (column)}<td>{row[columnIndex] ?? ''}</td>{/each}
+              </tr>{/each}
+          </tbody>
         </table>
       </div>
     {/if}
@@ -142,7 +164,9 @@
         <span class="loadtest-label">Rows</span>
         <div class="segmented segmented-md" role="radiogroup" aria-label="Rows">
           {#each MODES as option (option.value)}
-            <button class="segmented-item" type="button" role="radio" aria-checked={mode === option.value} {disabled} onclick={() => setMode(option.value)}>{option.label}</button>
+            <button class="segmented-item" type="button" role="radio" aria-checked={mode === option.value} {disabled} onclick={() => setMode(option.value)}>
+              {option.label}
+            </button>
           {/each}
         </div>
         <span class="loadtest-hint">{MODES.find(option => option.value === mode)?.hint ?? ''}</span>
@@ -154,11 +178,22 @@
     <h2 class="loadtest-section-title">Request options</h2>
     <label class="loadtest-field">
       <span class="loadtest-label">Timeout per request</span>
-      <input class="field field-mono loadtest-duration" value={draft.settings.timeoutMs ? formatDuration(draft.settings.timeoutMs) : ''} placeholder="60s" aria-invalid={problems.some(problem => problem.includes('timeout'))} spellcheck="false" {disabled} onchange={setRequestTimeout} autocomplete="off" autocorrect="off" autocapitalize="none" />
+      <input
+        class="field field-mono loadtest-duration"
+        value={draft.settings.timeoutMs ? formatDuration(draft.settings.timeoutMs) : ''}
+        placeholder="60s"
+        aria-invalid={problems.some(problem => problem.includes('timeout'))}
+        spellcheck="false"
+        {disabled}
+        onchange={setRequestTimeout}
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="none"
+      />
     </label>
     <LoadValidationMessages problems={problems.filter(problem => problem.includes('timeout'))} />
     <label class="check-label">
-      <input class="check" type="checkbox" checked={Boolean(draft.settings.insecure)} {disabled} onchange={(event) => setInsecure(event.currentTarget.checked)} />
+      <input class="check" type="checkbox" checked={Boolean(draft.settings.insecure)} {disabled} onchange={event => setInsecure(event.currentTarget.checked)} />
       Skip TLS certificate checks
     </label>
   </section>

@@ -71,7 +71,10 @@
     const items = Array.from(menu?.querySelectorAll<HTMLButtonElement>('[role="option"]') ?? []);
     if (!items.length) return;
     const index = items.indexOf(document.activeElement as HTMLButtonElement);
-    const selectedIndex = Math.max(0, filteredOptions.findIndex(option => option.value === value));
+    const selectedIndex = Math.max(
+      0,
+      filteredOptions.findIndex(option => option.value === value),
+    );
     const next = !wasOpen ? selectedIndex : event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
     items[next]?.focus();
   }
@@ -190,13 +193,10 @@
   }
 </script>
 
-<div class="app-select {className}" class:open bind:this={wrap} onfocusout={onFocusOut}>
+<div class={[['app-select ', className].join(''), { open }]} bind:this={wrap} onfocusout={onFocusOut}>
+  {const __cls0 = $derived(!triggerIcon && Boolean(selected?.color))}
   <button
-    class={triggerIcon ? 'btn btn-ghost btn-icon app-select-trigger' : 'field select-trigger app-select-trigger'}
-    class:field-sm={size === 'sm'}
-    class:field-md={size === 'md'}
-    class:open
-    class:env-colored={!triggerIcon && Boolean(selected?.color)}
+    class={[triggerIcon ? 'btn btn-ghost btn-icon app-select-trigger' : 'field select-trigger app-select-trigger', { 'field-sm': size === 'sm', 'field-md': size === 'md', open, 'env-colored': __cls0 }]}
     style:--env-color={selected?.color}
     type="button"
     bind:this={triggerButton}
@@ -204,7 +204,9 @@
     aria-haspopup="listbox"
     aria-expanded={open}
     aria-label={ariaLabel ? `${ariaLabel}: ${selected?.label ?? value}` : undefined}
-    onmousedown={(event) => { if (open && event.button === 0) event.preventDefault(); }}
+    onmousedown={event => {
+      if (open && event.button === 0) event.preventDefault();
+    }}
     onclick={() => void toggle()}
     onkeydown={navigate}
   >
@@ -212,27 +214,42 @@
       {@render triggerIcon()}
     {:else}
       {#if selected?.color}<span class="env-color-dot" aria-hidden="true"></span>{/if}
-      <span class:with-icon={!!optionIcon}>{@render optionIcon?.(value)}{selected?.label ?? value}</span>
+      <span class={{ 'with-icon': !!optionIcon }}>{@render optionIcon?.(value)}{selected?.label ?? value}</span>
       <Chevron class="app-select-chevron" />
     {/if}
   </button>
   {#if open}
-    <div class="menu app-select-menu" class:app-select-menu-floating={floating} role="listbox" tabindex="-1" bind:this={menu} style={floating && !menuStyle ? 'visibility:hidden' : menuStyle} onkeydown={navigate} aria-label={ariaLabel}>
+    <div class={['menu app-select-menu', { 'app-select-menu-floating': floating }]} role="listbox" tabindex="-1" bind:this={menu} style={floating && !menuStyle ? 'visibility:hidden' : menuStyle} onkeydown={navigate} aria-label={ariaLabel}>
       {#if searchable}
-        <input class="field field-sm" type="search" bind:value={search} bind:this={searchInput} aria-label={searchPlaceholder ? searchPlaceholder.replace(/…$/, '') : `Filter ${ariaLabel || 'options'}`} placeholder={searchPlaceholder || 'Filter…'} spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="none" />
+        <input
+          class="field field-sm"
+          type="search"
+          bind:value={search}
+          bind:this={searchInput}
+          aria-label={searchPlaceholder ? searchPlaceholder.replace(/…$/, '') : `Filter ${ariaLabel || 'options'}`}
+          placeholder={searchPlaceholder || 'Filter…'}
+          spellcheck="false"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="none"
+        />
       {/if}
       {#each filteredOptions as opt (opt.value)}
         {#if opt.separated}<hr class="menu-separator" />{/if}
         <button
-          class="menu-item app-select-option"
-          class:active={opt.value === value}
+          class={['menu-item app-select-option', { active: opt.value === value }]}
           type="button"
           role="option"
           aria-selected={opt.value === value}
-          onmousedown={(e) => e.preventDefault()}
-          onclick={(event) => { event.preventDefault(); choose(opt.value); }}
+          onmousedown={e => e.preventDefault()}
+          onclick={event => {
+            event.preventDefault();
+            choose(opt.value);
+          }}
         >
-          <span class="app-select-check">{#if opt.value === value}<CheckIcon />{/if}</span>
+          <span class="app-select-check">
+            {#if opt.value === value}<CheckIcon />{/if}
+          </span>
           {#if opt.color}<span class="env-color-dot" style:--env-color={opt.color} aria-hidden="true"></span>{/if}
           {#if hasIcons}<span class="app-select-icon" aria-hidden="true">{opt.icon ?? ''}</span>{/if}
           {@render optionIcon?.(opt.value)}

@@ -11,13 +11,15 @@
 
   let { setting = false, disabled = false, fallback }: { setting?: boolean; disabled?: boolean; fallback?: Snippet } = $props();
   let contexts = $state<NatsContext[]>([]);
-  let options = $derived([
-    { value: '', label: 'Choose a context' },
-    ...contexts.map(({ name, description }) => ({ value: name, label: description && description !== name ? `${name} · ${description}` : name })),
-  ]);
+  let options = $derived([{ value: '', label: 'Choose a context' }, ...contexts.map(({ name, description }) => ({ value: name, label: description && description !== name ? `${name} · ${description}` : name }))]);
 
   onMount(() => {
-    listNatsContexts().then(found => { contexts = found; }, () => {});
+    listNatsContexts().then(
+      found => {
+        contexts = found;
+      },
+      () => {},
+    );
   });
 
   async function apply(name: string) {

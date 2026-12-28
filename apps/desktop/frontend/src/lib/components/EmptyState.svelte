@@ -42,7 +42,9 @@
 {#if size === 'inline'}
   <p class={['empty-state-inline', className]} role={role === 'none' ? undefined : role} data-testid={testId}>
     <span class="empty-state-title">{title}</span>
-    {#if typeof text === 'string'}<span class="empty-state-text">{text}</span>{:else if text}<span class="empty-state-text">{@render text()}</span>{/if}
+    {#if typeof text === 'string'}<span class="empty-state-text">{text}</span>{:else if text}<span class="empty-state-text">
+        {@render text()}
+      </span>{/if}
     {#if children}{@render children()}{/if}
   </p>
 {:else}
@@ -55,7 +57,9 @@
       <span class="empty-state-icon">{@render icon()}</span>
     {/if}
     <p class="empty-state-title">{title}</p>
-    {#if typeof text === 'string'}<p class="empty-state-text">{text}</p>{:else if text}<p class="empty-state-text">{@render text()}</p>{/if}
+    {#if typeof text === 'string'}<p class="empty-state-text">{text}</p>{:else if text}<p class="empty-state-text">
+        {@render text()}
+      </p>{/if}
     {#if hint && hint.combo}
       <p class="empty-state-hint"><Keycaps combo={hint.combo} runtime={vm.appRuntime} /> {hint.label}</p>
     {/if}

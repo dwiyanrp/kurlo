@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import type { VariableSuggestion } from '../variables';
   import { VAULT_TEMPLATE_PREFIX, matchVariableSuggestions, templateVariableKey, variableDisplayValue } from '../variables';
   import { isDynamicVariableName } from '../dynamicVariables';
@@ -228,14 +229,13 @@
       return firstIndex.get(key) === index && (!needle || key.includes(needle));
     });
     if (!needle) return options;
-    return options
-      .sort((a, b) => {
-        const al = a.toLowerCase();
-        const bl = b.toLowerCase();
-        const ap = needle && al.startsWith(needle) ? 0 : 1;
-        const bp = needle && bl.startsWith(needle) ? 0 : 1;
-        return ap - bp || a.localeCompare(b);
-      });
+    return options.sort((a, b) => {
+      const al = a.toLowerCase();
+      const bl = b.toLowerCase();
+      const ap = needle && al.startsWith(needle) ? 0 : 1;
+      const bp = needle && bl.startsWith(needle) ? 0 : 1;
+      return ap - bp || a.localeCompare(b);
+    });
   });
 
   function wheelScrollAction(node: HTMLInputElement) {
@@ -298,7 +298,7 @@
   $effect(() => () => clearTimeout(menuHoverTimer));
 
   function menuValue(variable: VariableSuggestion) {
-    return variable.key === VAULT_TEMPLATE_PREFIX ? variable.description ?? '' : variableDisplayValue(variable);
+    return variable.key === VAULT_TEMPLATE_PREFIX ? (variable.description ?? '') : variableDisplayValue(variable);
   }
 
   let menuListEl = $state<HTMLDivElement | undefined>();
@@ -513,19 +513,12 @@
   }
 </script>
 
-<div
-  class="variable-input-wrap"
-  class:has-var-highlights={hasUnresolved}
-  class:has-validation-error={Boolean(validationMessage)}
-  bind:this={wrap}
-  onfocusout={onFocusOut}
-  onmousemove={onWrapMouseMove}
-  onmouseleave={scheduleHide}
-  role="presentation"
->
+{const __cls0 = $derived(Boolean(validationMessage))}
+<div class={['variable-input-wrap', { 'has-var-highlights': hasUnresolved, 'has-validation-error': __cls0 }]} bind:this={wrap} onfocusout={onFocusOut} onmousemove={onWrapMouseMove} onmouseleave={scheduleHide} role="presentation">
   {#if backdropHtml}
-    <!-- eslint-disable-next-line svelte/no-at-html-tags -->
+    <!-- eslint-disable svelte/no-at-html-tags -->
     <div class="var-backdrop" bind:this={backdropEl} aria-hidden="true">{@html backdropHtml}</div>
+    <!-- eslint-enable svelte/no-at-html-tags -->
   {/if}
   <input
     bind:this={inputRef}
@@ -546,12 +539,24 @@
     oninput={onInput}
     onfocus={onFocus}
     onclick={onClick}
-    ondblclick={ondblclick}
-    onkeyup={() => { updateCaret(); if (!suppressRefresh) { refreshMenu(); refreshPicker(); } }}
+    {ondblclick}
+    onkeyup={() => {
+      updateCaret();
+      if (!suppressRefresh) {
+        refreshMenu();
+        refreshPicker();
+      }
+    }}
     onkeydown={onKeydown}
-    onpaste={(event) => { onpaste?.(event); setTimeout(() => { refreshMenu(); refreshPicker(); }, 0); }}
+    onpaste={event => {
+      onpaste?.(event);
+      setTimeout(() => {
+        refreshMenu();
+        refreshPicker();
+      }, 0);
+    }}
     onscroll={syncScroll}
-    use:wheelScrollAction
+    {@attach fromAction(wheelScrollAction)}
   />
   {#if validationMessage}
     <button class="input-validation-anchor" type="button" aria-label={validationMessage}>
@@ -560,21 +565,14 @@
     </button>
   {/if}
   {#if pickerOpen && pickerMatches.length}
-    <div
-      use:portal
-      class="menu variable-menu input-picker-menu"
-      role="listbox"
-      aria-label={pickerLabel}
-      style={popupStyle}
-    >
+    <div {@attach fromAction(portal)} class="menu variable-menu input-picker-menu" role="listbox" aria-label={pickerLabel} style={popupStyle}>
       {#each pickerMatches as option, index (option)}
         <button
-          class:active={index === pickerActiveIndex}
-          class="menu-item input-picker-option"
+          class={['menu-item input-picker-option', { active: index === pickerActiveIndex }]}
           type="button"
           role="option"
           aria-selected={index === pickerActiveIndex}
-          onmousedown={(event) => event.preventDefault()}
+          onmousedown={event => event.preventDefault()}
           onclick={() => choosePickerOption(option)}
         >
           <span class="input-picker-value">{option}</span>
@@ -584,7 +582,7 @@
   {/if}
   {#if hover}
     <div
-      use:portal
+      {@attach fromAction(portal)}
       bind:this={popoverEl}
       class="var-popover"
       role="dialog"
@@ -597,20 +595,20 @@
       onfocusout={onPopoverFocusOut}
     >
       {#key hover.index}
-        <VariableHoverCard variableKey={hover.key} suggestion={hoverSuggestion} ondirty={(dirty) => (hoverDirty = dirty)} onnavigate={() => closeHover()} />
+        <VariableHoverCard variableKey={hover.key} suggestion={hoverSuggestion} ondirty={dirty => (hoverDirty = dirty)} onnavigate={() => closeHover()} />
       {/key}
     </div>
   {/if}
   {#if open && matches.length}
-    <div use:portal bind:this={menuPanelEl} class="menu variable-menu variable-menu-panel" style={popupStyle} role="presentation" onmousedown={(event) => event.preventDefault()}>
+    <div {@attach fromAction(portal)} bind:this={menuPanelEl} class="menu variable-menu variable-menu-panel" style={popupStyle} role="presentation" onmousedown={event => event.preventDefault()}>
       <div class="variable-menu-list" bind:this={menuListEl} role="listbox" aria-label="Environment variables" tabindex="-1" onmouseleave={() => clearTimeout(menuHoverTimer)}>
         {#each matches as variable, index (variable.key)}
-          <button class="menu-item"
-            class:active={index === activeIndex}
+          <button
+            class={['menu-item', { active: index === activeIndex }]}
             type="button"
             role="option"
             aria-selected={index === activeIndex}
-            onmousedown={(event) => event.preventDefault()}
+            onmousedown={event => event.preventDefault()}
             onmousemove={() => pointMenuItem(index)}
             onclick={() => choose(variable)}
           >

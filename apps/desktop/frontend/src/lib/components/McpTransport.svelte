@@ -5,9 +5,18 @@
 </script>
 
 <div class="mcp-transport">
-  <Select size="md" floating {disabled} ariaLabel="MCP transport" value={value === 'stdio' ? 'stdio' : 'http'}
-    options={[{ value: 'http', label: 'HTTP' }, { value: 'stdio', label: 'stdio' }]}
-    onChange={next => onChange(next === 'stdio' ? 'stdio' : '')} />
+  <Select
+    size="md"
+    floating
+    {disabled}
+    ariaLabel="MCP transport"
+    value={value === 'stdio' ? 'stdio' : 'http'}
+    options={[
+      { value: 'http', label: 'HTTP' },
+      { value: 'stdio', label: 'stdio' },
+    ]}
+    onChange={next => onChange(next === 'stdio' ? 'stdio' : '')}
+  />
 </div>
 
 <style>

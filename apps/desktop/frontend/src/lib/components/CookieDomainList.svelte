@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import VirtualList from './VirtualList.svelte';
   import AddCloseIcon from './AddCloseIcon.svelte';
   import { vm } from '../stores/app.svelte';
@@ -65,17 +66,12 @@
 <div class="cookie-panel">
   <div class="cookie-panel-head">
     <span>Domains</span>
-    <button class="btn btn-ghost btn-icon btn-sm" type="button" onclick={startAddingDomain} aria-label="Add domain" disabled={workspaceBlocked}><AddCloseIcon add /></button>
+    <button class="btn btn-ghost btn-icon btn-sm" type="button" onclick={startAddingDomain} aria-label="Add domain" disabled={workspaceBlocked}>
+      <AddCloseIcon add />
+    </button>
   </div>
 
-  <button
-    class="cookie-nav-item cookie-sync-item"
-    class:active={cookieView.section === 'sync'}
-    type="button"
-    aria-current={cookieView.section === 'sync' ? 'page' : undefined}
-    onclick={selectCookieSync}
-    disabled={workspaceBlocked}
-  >
+  <button class={['cookie-nav-item cookie-sync-item', { active: cookieView.section === 'sync' }]} type="button" aria-current={cookieView.section === 'sync' ? 'page' : undefined} onclick={selectCookieSync} disabled={workspaceBlocked}>
     <span class="environment-dot cookie-sync-dot" data-state={syncState} aria-hidden="true"></span>
     <span class="cookie-nav-text">
       <span>Browser sync</span>
@@ -91,10 +87,17 @@
         placeholder="example.com"
         spellcheck="false"
         aria-label="New domain"
-        use:focusOnMount
-        onkeydown={(event) => {
-          if (event.key === 'Enter') { event.preventDefault(); addDomain(); }
-          if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); stopAddingDomain(); }
+        {@attach fromAction(focusOnMount)}
+        onkeydown={event => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            addDomain();
+          }
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            stopAddingDomain();
+          }
         }}
         autocomplete="off"
         autocorrect="off"
@@ -111,18 +114,19 @@
   {#if allGroups.length}
     <div class="field field-md field-wrap sidebar-search cookie-domain-filter">
       <svg width="0.75rem" height="0.75rem" viewBox="0 0 13 13" fill="none" aria-hidden="true">
-        <circle cx="5.8" cy="5.8" r="3.8" stroke="currentColor" stroke-width="1.3"/>
-        <path d="M8.7 8.7l2.7 2.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+        <circle cx="5.8" cy="5.8" r="3.8" stroke="currentColor" stroke-width="1.3" />
+        <path d="M8.7 8.7l2.7 2.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
       </svg>
       <input bind:value={cookieView.filter} placeholder="Filter domains…" aria-label="Filter domains" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="none" />
     </div>
     {#if rows.length}
       <VirtualList {rows} rowHeight={DOMAIN_ROW_HEIGHT} className="cookie-domain-list" role="list" ariaLabel="Cookie domains">
         {#snippet row(item)}
-          {@const active = cookieView.section === 'domains' && currentDomain === item.group.domain}
+          {const active = $derived(cookieView.section === 'domains' && currentDomain === item.group.domain)}
           <div class="cookie-domain-item" role="listitem">
-            <button class="cookie-nav-item" class:active type="button" aria-current={active ? 'page' : undefined} onclick={() => openDomain(item.group.domain)} disabled={workspaceBlocked}>
-              <span class="environment-dot cookie-domain-dot" class:active class:warning={item.group.cookies.some(cookie => cookieValueIsMissingSecret(cookie.value))} class:empty={!item.group.cookies.length} aria-hidden="true"></span>
+            <button class={['cookie-nav-item', { active }]} type="button" aria-current={active ? 'page' : undefined} onclick={() => openDomain(item.group.domain)} disabled={workspaceBlocked}>
+              {const __cls0 = $derived(item.group.cookies.some(cookie => cookieValueIsMissingSecret(cookie.value)))}
+              <span class={['environment-dot cookie-domain-dot', { active, warning: __cls0, empty: !item.group.cookies.length }]} aria-hidden="true"></span>
               <span class="cookie-nav-text">
                 <span>{item.group.domain}</span>
                 <small>{domainDetail(item.group)}</small>

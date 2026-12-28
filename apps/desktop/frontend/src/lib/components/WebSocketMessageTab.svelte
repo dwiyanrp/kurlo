@@ -27,7 +27,7 @@
 </script>
 
 <div class="body-section">
-  <div class="body-editor-wrap ws-body-editor-wrap" class:connected-message-editor={vm.webSocketConnected} role="presentation" onkeydowncapture={onKeydown}>
+  <div class={['body-editor-wrap ws-body-editor-wrap', { 'connected-message-editor': vm.webSocketConnected }]} role="presentation" onkeydowncapture={onKeydown}>
     <div class="body-editor-toolbar ws-message-toolbar">
       <Select
         className="raw-type-menu ws-type-menu"
@@ -42,9 +42,7 @@
 
       <div class="ws-message-actions">
         <SavedMessagesMenu canSend={vm.webSocketConnected} />
-        <button class="btn btn-secondary btn-sm toolbar-btn ws-toolbar-btn" type="button" disabled={!vm.webSocketConnected} onclick={() => vm.webSocketSendControl('ping')}>
-          Ping
-        </button>
+        <button class="btn btn-secondary btn-sm toolbar-btn ws-toolbar-btn" type="button" disabled={!vm.webSocketConnected} onclick={() => vm.webSocketSendControl('ping')}> Ping </button>
         <button class="btn btn-primary btn-sm ws-message-send" type="button" disabled={!vm.webSocketConnected} onclick={vm.webSocketSendCurrentMessage}>
           Send
           {#if vm.webSocketConnected}<RequestShortcutHint />{/if}

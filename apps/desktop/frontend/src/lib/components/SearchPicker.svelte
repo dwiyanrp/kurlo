@@ -13,16 +13,7 @@
     disabled = false,
     className = '',
     onChoose = () => {},
-  }: {
-    options: PickerOption[];
-    placeholder?: string;
-    searchPlaceholder?: string;
-    ariaLabel: string;
-    emptyText?: string;
-    disabled?: boolean;
-    className?: string;
-    onChoose?: (value: string) => void;
-  } = $props();
+  }: { options: PickerOption[]; placeholder?: string; searchPlaceholder?: string; ariaLabel: string; emptyText?: string; disabled?: boolean; className?: string; onChoose?: (value: string) => void } = $props();
 
   const LIST_MIN_REM = 6;
   const LIST_MAX_REM = 17.5;
@@ -167,7 +158,7 @@
     <Chevron />
   </button>
   {#if open}
-    <div class="search-picker-menu" class:search-picker-up={upward} bind:this={menu} role="dialog" aria-label={ariaLabel} tabindex="-1" onkeydown={onKeydown}>
+    <div class={['search-picker-menu', { 'search-picker-up': upward }]} bind:this={menu} role="dialog" aria-label={ariaLabel} tabindex="-1" onkeydown={onKeydown}>
       <input
         class="field search-picker-search"
         bind:this={search}
@@ -184,8 +175,7 @@
         <div class="search-picker-list" bind:this={list} role="listbox" aria-label={ariaLabel} style:max-height={listMaxHeight || undefined}>
           {#each filtered as option, index (option.value)}
             <button
-              class="search-picker-option"
-              class:active={index === highlighted}
+              class={['search-picker-option', { active: index === highlighted }]}
               data-index={index}
               role="option"
               aria-selected={index === highlighted}
@@ -194,7 +184,9 @@
               onmousemove={() => (highlighted = index)}
               onclick={() => choose(option)}
             >
-              <span class="search-picker-option-label">{#if option.color}<span class="env-color-dot" style:--env-color={option.color} aria-hidden="true"></span>{/if}{option.label}</span>
+              <span class="search-picker-option-label">
+                {#if option.color}<span class="env-color-dot" style:--env-color={option.color} aria-hidden="true"></span>{/if}{option.label}
+              </span>
               {#if option.hint}<span class="search-picker-option-hint">{option.hint}</span>{/if}
             </button>
           {/each}
@@ -224,7 +216,9 @@
     color: var(--text-3);
     transition: transform var(--dur-fast);
   }
-  .search-picker-trigger[aria-expanded='true'] :global(svg) { transform: rotate(180deg); }
+  .search-picker-trigger[aria-expanded='true'] :global(svg) {
+    transform: rotate(180deg);
+  }
   .search-picker-placeholder {
     flex: 1 1 auto;
     min-width: 0;
@@ -254,7 +248,9 @@
     bottom: calc(100% + var(--space-1));
     flex-direction: column-reverse;
   }
-  .search-picker-search { width: 100%; }
+  .search-picker-search {
+    width: 100%;
+  }
   .search-picker-list {
     max-height: 17.5rem;
     overflow-y: auto;
@@ -276,7 +272,9 @@
     text-align: left;
     cursor: pointer;
   }
-  .search-picker-option.active { background: var(--hover); }
+  .search-picker-option.active {
+    background: var(--hover);
+  }
   .search-picker-option-label {
     min-width: 0;
     overflow: clip;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import EmptyState from './EmptyState.svelte';
   import { overflowFade } from '../overflowFade';
   import { DEFAULT_AUTOSAVE_DELAY_MS } from '../autosaveDelay';
@@ -107,11 +108,7 @@
     onEdits?: (collectionId: string, test: LoadTest, dirty: boolean, baseFingerprint?: string) => void;
   } = $props();
 
-  const DATA_MODES: Record<string, string> = {
-    'per-vu': 'one row per user',
-    'per-iteration': 'next row each iteration',
-    random: 'random row',
-  };
+  const DATA_MODES: Record<string, string> = { 'per-vu': 'one row per user', 'per-iteration': 'next row each iteration', random: 'random row' };
   const RESULT_LABELS: Record<string, string> = { passed: 'passed', failed: 'failed', stopped: 'stopped', error: 'did not finish' };
 
   let draft = $state<LoadTest>({ id: '', name: '', scenarios: [], settings: {} });
@@ -188,9 +185,14 @@
     void draftFingerprint;
     let cancelled = false;
     const timer = setTimeout(() => {
-      void onValidate(collectionId, snapshot).then(result => { if (!cancelled) problems = result; });
+      void onValidate(collectionId, snapshot).then(result => {
+        if (!cancelled) problems = result;
+      });
     }, VALIDATE_DEBOUNCE_MS);
-    return () => { cancelled = true; clearTimeout(timer); };
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   });
 
   $effect(() => {
@@ -215,7 +217,12 @@
   }
 
   function summaryName() {
-    return `${(loadTest?.name ?? 'load-test').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'load-test'}-summary.json`;
+    return `${
+      (loadTest?.name ?? 'load-test')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || 'load-test'
+    }-summary.json`;
   }
 
   function load(next: LoadTest, restore = false) {
@@ -305,9 +312,12 @@
               aria-invalid={nameProblems.length > 0}
               spellcheck="false"
               disabled={editingLocked}
-              oninput={(event) => (draft.name = inputValue(event))}
-              onkeydown={(event) => {
-                if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur(); }
+              oninput={event => (draft.name = inputValue(event))}
+              onkeydown={event => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  event.currentTarget.blur();
+                }
               }}
               autocomplete="off"
               autocorrect="off"
@@ -319,7 +329,9 @@
             {:else if !autosave}
               <SaveActions saveDirty={dirty} canRevert={dirty} disabled={editingLocked || savingInFlight} onSave={save} onRevert={() => load(loadTest)} />
             {:else}
-              <span class="loadtest-save-status">{saveState === 'saving' ? 'Saving changes…' : dirty ? 'Unsaved changes' : 'Saved'}</span>
+              <span class="loadtest-save-status">
+                {saveState === 'saving' ? 'Saving changes…' : dirty ? 'Unsaved changes' : 'Saved'}
+              </span>
             {/if}
           </div>
           <LoadValidationMessages problems={nameProblems} />
@@ -336,21 +348,37 @@
             disabled={editingLocked}
             onChange={setEnvironment}
           />
-          <div class="loadtest-run-split" class:running={runningHere}>
+          <div class={['loadtest-run-split', { running: runningHere }]}>
             {#if runningHere}
-              <button class="btn btn-secondary btn-danger loadtest-run-action" type="button" disabled={run.stopping} onclick={onStop}>{run.stopping ? 'Stopping…' : 'Stop'}</button>
+              <button class="btn btn-secondary btn-danger loadtest-run-action" type="button" disabled={run.stopping} onclick={onStop}>
+                {run.stopping ? 'Stopping…' : 'Stop'}
+              </button>
             {:else}
               <button class="btn btn-primary loadtest-run-action" type="button" disabled={workspaceBlocked || runningElsewhere} onclick={runDraft}>
-                <svg width="0.75rem" height="0.75rem" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5v14l11-7z"/></svg>
+                <svg width="0.75rem" height="0.75rem" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M7 5v14l11-7z" />
+                </svg>
                 Run with k6
               </button>
             {/if}
-            <button class="btn {runningHere ? 'btn-secondary' : 'btn-primary'} loadtest-run-caret" class:open={runMenuOpen} type="button" bind:this={runMenuTrigger} aria-label="More run options" aria-haspopup="menu" aria-expanded={runMenuOpen} onclick={() => void toggleRunMenu()}>
-              <svg width="0.75rem" height="0.75rem" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+            <button
+              class={[['btn ', runningHere ? 'btn-secondary' : 'btn-primary', ' loadtest-run-caret'].join(''), { open: runMenuOpen }]}
+              type="button"
+              bind:this={runMenuTrigger}
+              aria-label="More run options"
+              aria-haspopup="menu"
+              aria-expanded={runMenuOpen}
+              onclick={() => void toggleRunMenu()}
+            >
+              <svg width="0.75rem" height="0.75rem" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m4 6 4 4 4-4" />
+              </svg>
             </button>
             {#if runMenuOpen}
               <div class="menu loadtest-run-menu" role="menu" aria-label="Run options" tabindex="-1" bind:this={runMenu} onkeydown={event => handleMenuKeydown(event, closeRunMenu)}>
-                <button class="menu-item" type="button" role="menuitem" onclick={openExport}><MenuIcon name="export" />Export k6 script</button>
+                <button class="menu-item" type="button" role="menuitem" onclick={openExport}>
+                  <MenuIcon name="export" />Export k6 script
+                </button>
               </div>
             {/if}
           </div>
@@ -359,26 +387,47 @@
       {#if externalUpdate}
         <div class="loadtest-row">
           <span class="loadtest-hint">Updated elsewhere</span>
-          <button class="btn btn-secondary btn-sm" type="button" onclick={() => load(loadTest)} disabled={editingLocked}>Reload</button>
+          <button class="btn btn-secondary btn-sm" type="button" onclick={() => load(loadTest)} disabled={editingLocked}> Reload </button>
         </div>
       {/if}
     </header>
     <div class="loadtest-tabbar">
-      <div class="tab-bar tab-bar-scroll tabs loadtest-tabs" role="tablist" use:tabListKeyboard use:overflowFade>
-        <button class="tab" role="tab" aria-selected={loadTestTab === 'flow'} tabindex={loadTestTab === 'flow' ? 0 : -1} type="button" onclick={() => selectTab('flow')}>Flow{#if stepCount}<span class="badge">{stepCount}</span>{/if}{#if flowProblems.some(problem => problem !== 'Add at least one request to the flow.') || nameProblems.length}<span class="loadtest-tab-issue"></span>{/if}</button>
-        <button class="tab" role="tab" aria-selected={loadTestTab === 'load'} tabindex={loadTestTab === 'load' ? 0 : -1} type="button" onclick={() => selectTab('load')}>Load &amp; thresholds{#if thresholdCount}<span class="badge">{thresholdCount}</span>{/if}{#if profileProblems.length}<span class="loadtest-tab-issue"></span>{/if}</button>
-        <button class="tab" role="tab" aria-selected={loadTestTab === 'data'} tabindex={loadTestTab === 'data' ? 0 : -1} type="button" onclick={() => selectTab('data')}>Data &amp; options{#if dataProblems.length}<span class="loadtest-tab-issue"></span>{/if}</button>
-        <button class="tab" role="tab" aria-selected={loadTestTab === 'results'} tabindex={loadTestTab === 'results' ? 0 : -1} type="button" onclick={() => selectTab('results')}>Results{#if runningHere}<span class="badge badge-on">running</span>{:else if result}<span class="loadtest-result-badge {result.status}">{RESULT_LABELS[result.status] ?? result.status}</span>{/if}</button>
+      <div class="tab-bar tab-bar-scroll tabs loadtest-tabs" role="tablist" {@attach fromAction(tabListKeyboard)} {@attach fromAction(overflowFade)}>
+        <button class="tab" role="tab" aria-selected={loadTestTab === 'flow'} tabindex={loadTestTab === 'flow' ? 0 : -1} type="button" onclick={() => selectTab('flow')}>
+          Flow{#if stepCount}<span class="badge">
+              {stepCount}
+            </span>{/if}{#if flowProblems.some(problem => problem !== 'Add at least one request to the flow.') || nameProblems.length}<span class="loadtest-tab-issue"></span>{/if}
+        </button>
+        <button class="tab" role="tab" aria-selected={loadTestTab === 'load'} tabindex={loadTestTab === 'load' ? 0 : -1} type="button" onclick={() => selectTab('load')}>
+          Load &amp; thresholds{#if thresholdCount}<span class="badge">
+              {thresholdCount}
+            </span>{/if}{#if profileProblems.length}<span class="loadtest-tab-issue"></span>{/if}
+        </button>
+        <button class="tab" role="tab" aria-selected={loadTestTab === 'data'} tabindex={loadTestTab === 'data' ? 0 : -1} type="button" onclick={() => selectTab('data')}>
+          Data &amp; options{#if dataProblems.length}<span class="loadtest-tab-issue"></span>{/if}
+        </button>
+        <button class="tab" role="tab" aria-selected={loadTestTab === 'results'} tabindex={loadTestTab === 'results' ? 0 : -1} type="button" onclick={() => selectTab('results')}>
+          Results{#if runningHere}<span class="badge badge-on">running</span>{:else if result}<span class="loadtest-result-badge {result.status}">
+              {RESULT_LABELS[result.status] ?? result.status}
+            </span>{/if}
+        </button>
       </div>
       <div class="loadtest-plan" role="group" aria-label="Test plan">
         {#if peak}
-          <button class="btn btn-ghost btn-xs loadtest-plan-chip" type="button" onclick={() => selectTab('load')}>{ramps ? 'up to ' : ''}<b>{peak}</b> {loadUnit}</button>
+          <button class="btn btn-ghost btn-xs loadtest-plan-chip" type="button" onclick={() => selectTab('load')}>
+            {ramps ? 'up to ' : ''}<b>{peak}</b>
+            {loadUnit}
+          </button>
         {/if}
         {#if totalMs}
-          <button class="btn btn-ghost btn-xs loadtest-plan-chip" type="button" onclick={() => selectTab('load')}><b>{formatDuration(totalMs)}</b> total</button>
+          <button class="btn btn-ghost btn-xs loadtest-plan-chip" type="button" onclick={() => selectTab('load')}>
+            <b>{formatDuration(totalMs)}</b> total
+          </button>
         {/if}
         {#if dataName}
-          <button class="btn btn-ghost btn-xs loadtest-plan-chip" type="button" onclick={() => selectTab('data')}><code>{dataName}</code> · {DATA_MODES[draft.data?.mode ?? 'per-vu'] ?? 'one row per user'}</button>
+          <button class="btn btn-ghost btn-xs loadtest-plan-chip" type="button" onclick={() => selectTab('data')}>
+            <code>{dataName}</code> · {DATA_MODES[draft.data?.mode ?? 'per-vu'] ?? 'one row per user'}
+          </button>
         {/if}
       </div>
     </div>
@@ -410,20 +459,26 @@
         info={k6Info}
         onChoose={onChooseK6}
         onCheckAgain={onCheckK6}
-        onExportOnly={() => { k6MissingOpen = false; exportOpen = true; }}
+        onExportOnly={() => {
+          k6MissingOpen = false;
+          exportOpen = true;
+        }}
         onOpenGuide={onOpenK6Guide}
         {onCopy}
         onClose={() => (k6MissingOpen = false)}
       />
     {/if}
     {#if exportOpen}
-      {@const snapshot = $state.snapshot(draft) as LoadTest}
+      {const snapshot = $derived($state.snapshot(draft) as LoadTest)}
       <K6ExportModal
         loadTest={snapshot}
         onExport={(inlineSecrets, folder) => onExport(collection.id, snapshot, inlineSecrets, folder)}
-        onSaveFolder={(inlineSecrets) => onSaveFolder(collection.id, snapshot, inlineSecrets)}
+        onSaveFolder={inlineSecrets => onSaveFolder(collection.id, snapshot, inlineSecrets)}
         runDisabled={workspaceBlocked || run.running}
-        onRun={() => { exportOpen = false; runDraft(); }}
+        onRun={() => {
+          exportOpen = false;
+          runDraft();
+        }}
         onSave={onSaveScript}
         {onCopy}
         onClose={() => (exportOpen = false)}

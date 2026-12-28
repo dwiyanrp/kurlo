@@ -36,19 +36,23 @@
 {#if compact}
   <div class="agent-change-overview">
     <span>{counts}</span>
-    <button class="btn btn-ghost btn-xs" type="button" onclick={() => setAll(!allOpen)}>{allOpen ? 'Collapse all' : 'Expand all'}</button>
+    <button class="btn btn-ghost btn-xs" type="button" onclick={() => setAll(!allOpen)}>
+      {allOpen ? 'Collapse all' : 'Expand all'}
+    </button>
   </div>
 {/if}
 <ul class="agent-change-list" aria-label="Changes">
   {#each changes as change (change.path)}
-    {@const summary = change.summary}
-    {@const open = isOpen(change.path)}
-    {@const status = agentChangeStatus(change)}
+    {const summary = $derived(change.summary)}
+    {const open = $derived(isOpen(change.path))}
+    {const status = $derived(agentChangeStatus(change))}
     <li class="agent-change">
       <button class="agent-change-head" type="button" aria-expanded={open} onclick={() => toggle(change.path)}>
         <Chevron direction="right" class="agent-change-chevron" {open} />
         {#if summary}
-          {#if agentChangeKindLabel(summary.kind) !== summary.name}<span class="agent-change-kind">{agentChangeKindLabel(summary.kind)}</span>{/if}
+          {#if agentChangeKindLabel(summary.kind) !== summary.name}<span class="agent-change-kind">
+              {agentChangeKindLabel(summary.kind)}
+            </span>{/if}
           <span class="agent-change-name">{summary.name}</span>
           {#if summary.location}<span class="agent-change-location">{summary.location}</span>{/if}
         {:else}
@@ -67,7 +71,9 @@
                   <li>
                     <span class="agent-change-field">{field.label}</span>
                     {#if field.before && field.after}
-                      <span class="agent-change-value"><del>{field.before}</del><span aria-hidden="true">→</span><span>{field.after}</span></span>
+                      <span class="agent-change-value">
+                        <del>{field.before}</del><span aria-hidden="true">→</span><span>{field.after}</span>
+                      </span>
                     {:else if field.after}
                       <span class="agent-change-value">{field.after}</span>
                     {:else}
@@ -79,7 +85,9 @@
             {:else if status === 'Changed'}
               <p class="agent-change-note">Only internal details such as ids or order change.</p>
             {/if}
-            <button class="btn btn-ghost btn-xs agent-change-yaml" type="button" aria-expanded={yaml.has(change.path)} onclick={() => toggleYaml(change.path)}>{yaml.has(change.path) ? 'Hide file changes' : 'Show file changes'}</button>
+            <button class="btn btn-ghost btn-xs agent-change-yaml" type="button" aria-expanded={yaml.has(change.path)} onclick={() => toggleYaml(change.path)}>
+              {yaml.has(change.path) ? 'Hide file changes' : 'Show file changes'}
+            </button>
             {#if yaml.has(change.path)}<AgentFileDiff {change} />{/if}
           {:else}
             <AgentFileDiff {change} />

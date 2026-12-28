@@ -73,9 +73,9 @@
   });
 
   let docsTarget = $state.raw<{ id: string; workspace: string; epoch: number; linkScopes: string[] | null } | null>(null);
-  const docsCollection = $derived(docsTarget && docsTarget.workspace === vm.activeWorkspaceId && docsTarget.epoch === vm.requestStorePersistEpoch
-    ? vm.collections.find(collection => collection.id === docsTarget?.id && collection.workspaceId === vm.activeWorkspaceId)
-    : undefined);
+  const docsCollection = $derived(
+    docsTarget && docsTarget.workspace === vm.activeWorkspaceId && docsTarget.epoch === vm.requestStorePersistEpoch ? vm.collections.find(collection => collection.id === docsTarget?.id && collection.workspaceId === vm.activeWorkspaceId) : undefined,
+  );
 
   async function openDocs(id: string) {
     vm.closeFloatingMenus();
@@ -174,9 +174,7 @@
     vm.welcomeHidesSidebar = welcomeOpen;
   });
 
-  let tabRequests = $derived(welcomeOpen
-    ? vm.openRequestsForTabs.filter(request => !(request.isDraft && !vm.draftWasEdited(request)))
-    : vm.openRequestsForTabs);
+  let tabRequests = $derived(welcomeOpen ? vm.openRequestsForTabs.filter(request => !(request.isDraft && !vm.draftWasEdited(request))) : vm.openRequestsForTabs);
 
   async function welcomeImport() {
     const collections = vm.collections;
@@ -227,7 +225,7 @@
     agentSeen = true;
     try {
       localStorage.setItem(AGENT_SEEN_KEY, '1');
-    } catch {  }
+    } catch {}
   });
 
   const LAZY_WARM_DELAY_MS = 2500;
@@ -254,7 +252,7 @@
     if (isReleaseVersion(version)) {
       try {
         localStorage.setItem(LAST_SEEN_VERSION_KEY, version);
-      } catch {  }
+      } catch {}
     }
   }
 
@@ -285,7 +283,6 @@
     return { title, unsaved };
   });
 
-
   let updateInfo = $state<UpdateInfo | null>(null);
   let updateReady = $state(false);
   let updateMode = $state(loadUpdateMode());
@@ -297,7 +294,10 @@
   let codePanelAvailable = $derived(vm.codePanelAvailable);
   let untitledTabNumbers = new Map<string, number>();
   let requestTabNumbers = $derived.by(() => {
-    untitledTabNumbers = numberDuplicateTabLabels(untitledTabNumbers, vm.openRequestsForTabs.map(req => ({ id: req.id, label: requestTabLabel(req) })));
+    untitledTabNumbers = numberDuplicateTabLabels(
+      untitledTabNumbers,
+      vm.openRequestsForTabs.map(req => ({ id: req.id, label: requestTabLabel(req) })),
+    );
     return untitledTabNumbers;
   });
   const numberedRequestTabLabel = (req: SavedRequest) => numberedTabLabel(requestTabLabel(req), requestTabNumbers.get(req.id));
@@ -407,7 +407,12 @@
 
   function isPendingVersionNewer(pending: string, current: string): boolean {
     if (!pending || !current || pending === current) return false;
-    const norm = (v: string) => v.replace(/^v/, '').split('-')[0]?.split('.').map(n => parseInt(n, 10) || 0) ?? [];
+    const norm = (v: string) =>
+      v
+        .replace(/^v/, '')
+        .split('-')[0]
+        ?.split('.')
+        .map(n => parseInt(n, 10) || 0) ?? [];
     const p = norm(pending);
     const c = norm(current);
     const len = Math.max(p.length, c.length);
@@ -491,7 +496,9 @@
     untrack(() => vm.scheduleResponseSearchCount());
   });
 
-  $effect(() => { if (vm.perfDockOpen) void lazy.loadPerformanceDock(); });
+  $effect(() => {
+    if (vm.perfDockOpen) void lazy.loadPerformanceDock();
+  });
 
   $effect(() => {
     lazy.preloadForAppShell({
@@ -609,9 +616,7 @@
       void lazy.warmEditor();
       void lazy.warmRequestTabs();
     };
-    const warmEditorIdle = typeof window.requestIdleCallback === 'function'
-      ? window.requestIdleCallback(warmEditor, { timeout: 1500 })
-      : undefined;
+    const warmEditorIdle = typeof window.requestIdleCallback === 'function' ? window.requestIdleCallback(warmEditor, { timeout: 1500 }) : undefined;
     const warmEditorTimer = warmEditorIdle === undefined ? setTimeout(warmEditor, 800) : undefined;
     const beforeUnload = (event: BeforeUnloadEvent) => {
       vm.flushPendingPersist();
@@ -623,30 +628,19 @@
     };
     const flushOnPageHide = () => vm.flushPendingPersist();
     const rememberFocusedElement = (event: FocusEvent) => {
-      if (
-        event.target instanceof HTMLElement
-        && event.target !== document.body
-        && event.target !== document.documentElement
-      ) {
+      if (event.target instanceof HTMLElement && event.target !== document.body && event.target !== document.documentElement) {
         focusedBeforeWindowBlur = event.target;
       }
     };
     const rememberWindowFocus = () => {
       const active = document.activeElement;
-      if (
-        active instanceof HTMLElement
-        && active !== document.body
-        && active !== document.documentElement
-      ) {
+      if (active instanceof HTMLElement && active !== document.body && active !== document.documentElement) {
         focusedBeforeWindowBlur = active;
       }
     };
     const restoreWindowFocus = () => {
       const active = document.activeElement;
-      if (
-        focusedBeforeWindowBlur?.isConnected
-        && (active === document.body || active === document.documentElement || active === null)
-      ) {
+      if (focusedBeforeWindowBlur?.isConnected && (active === document.body || active === document.documentElement || active === null)) {
         focusedBeforeWindowBlur.focus({ preventScroll: true });
       }
       if (vm.topView === 'git') void vm.refreshGitQuietly();
@@ -681,16 +675,20 @@
       try {
         await vm.loadRequestWorkspace();
         const forceWelcome = new URLSearchParams(window.location.search).get('welcome') === '1';
-        if (forceWelcome || shouldShowWelcome({
-          seen: readStoredFlag(WELCOME_SEEN_KEY) === '1',
-          lastSeenVersion: readStoredFlag(LAST_SEEN_VERSION_KEY),
-          requestCount: vm.requests.filter(request => !request.isDraft || vm.draftWasEdited(request)).length,
-          historyCount: vm.requestHistory.length,
-          environmentCount: vm.environments.length,
-          collectionCount: vm.collections.length,
-          workspaceCount: vm.workspaces.length,
-          blocked: vm.workspaceBlocked,
-        })) showWelcome();
+        if (
+          forceWelcome ||
+          shouldShowWelcome({
+            seen: readStoredFlag(WELCOME_SEEN_KEY) === '1',
+            lastSeenVersion: readStoredFlag(LAST_SEEN_VERSION_KEY),
+            requestCount: vm.requests.filter(request => !request.isDraft || vm.draftWasEdited(request)).length,
+            historyCount: vm.requestHistory.length,
+            environmentCount: vm.environments.length,
+            collectionCount: vm.collections.length,
+            workspaceCount: vm.workspaces.length,
+            blocked: vm.workspaceBlocked,
+          })
+        )
+          showWelcome();
         else writeStoredValue(WELCOME_SEEN_KEY, '1');
       } finally {
         hideBootScreen();
@@ -755,15 +753,7 @@
   });
 </script>
 
-<svelte:window
-  bind:innerWidth={windowWidth}
-  on:keydown={vm.onKeydown}
-  on:contextmenu={preventNativeContextMenu}
-  on:mousedown={vm.onWindowMouseDown}
-  on:click={vm.onWindowMouseDown}
-  on:mousemove={vm.onWindowMouseMove}
-  on:mouseup={vm.onWindowMouseUp}
-/>
+<svelte:window bind:innerWidth={windowWidth} onkeydown={vm.onKeydown} oncontextmenu={preventNativeContextMenu} onmousedown={vm.onWindowMouseDown} onclick={vm.onWindowMouseDown} onmousemove={vm.onWindowMouseMove} onmouseup={vm.onWindowMouseUp} />
 
 {#if updateInfo}
   <UpdateBanner
@@ -771,7 +761,9 @@
     ready={updateReady}
     installing={autoUpdateInstalling}
     onDismiss={() => (updateInfo = null)}
-    onOpen={() => { vm.openSettings('about'); }}
+    onOpen={() => {
+      vm.openSettings('about');
+    }}
     onDownload={downloadPackagedUpdate}
     onRestart={restartForInstalledUpdate}
   />
@@ -779,14 +771,17 @@
 
 <AppToasts />
 {#if docsCollection}
-  <CollectionDocsModal collection={docsCollection} linkScopes={docsTarget?.linkScopes ?? null}
+  <CollectionDocsModal
+    collection={docsCollection}
+    linkScopes={docsTarget?.linkScopes ?? null}
     requests={vm.requests.filter(request => request.collectionId === docsCollection?.id && !request.isDraft)}
-    onClose={() => docsTarget = null}
+    onClose={() => (docsTarget = null)}
     onGenerate={(ids, linkBaseUrl) => {
       const collection = docsCollection;
       docsTarget = null;
       if (collection) void vm.buildCollectionDocs(collection.id, ids, linkBaseUrl);
-    }} />
+    }}
+  />
 {/if}
 
 <AppOverlays
@@ -807,23 +802,21 @@
 {/if}
 
 <main
-  class="shell"
-  class:resizing-sidebar={vm.sidebarResizing}
-  class:resizing-col={vm.colResizing !== null || vm.splitResizing || vm.panesResizing}
-  class:resizing-row={vm.panelResizing}
-  class:resizing-code={vm.codePanelResizing}
-  class:code-open={vm.codePanelOpen && codePanelAvailable}
-  class:sidebar-hidden={vm.sidebarHidden}
-  class:sidebar-gone={!switcherInSidebar}
+  class={[
+    'shell',
+    {
+      'resizing-sidebar': vm.sidebarResizing,
+      'resizing-col': vm.colResizing !== null || vm.splitResizing || vm.panesResizing,
+      'resizing-row': vm.panelResizing,
+      'resizing-code': vm.codePanelResizing,
+      'code-open': vm.codePanelOpen && codePanelAvailable,
+      'sidebar-hidden': vm.sidebarHidden,
+      'sidebar-gone': !switcherInSidebar,
+    },
+  ]}
   style="--sidebar-w: {rem(shownSidebarWidth)}; --sidebar-slide-w: {rem(slideSidebarWidth)}; --code-requested-w: {rem(vm.codePanelWidth)}"
 >
-  <input
-    class="hidden-file-input"
-    bind:this={vm._postmanImportInput}
-    type="file"
-    accept=".json,.yaml,.yml,.bru,.http,.rest,.har,.wsdl,.xml,application/json,application/yaml,text/yaml,text/x-yaml"
-    onchange={vm.onPostmanImportFile}
-  />
+  <input class="hidden-file-input" bind:this={vm._postmanImportInput} type="file" accept=".json,.yaml,.yml,.bru,.http,.rest,.har,.wsdl,.xml,application/json,application/yaml,text/yaml,text/x-yaml" onchange={vm.onPostmanImportFile} />
 
   <ActivityRail
     bind:sidebarView={vm.sidebarView}
@@ -871,7 +864,7 @@
     renameCollection={vm.renameCollection}
     openCollectionSettings={vm.openCollectionSettings}
     openOpenApiSettings={vm.openOpenApiSettings}
-    openApiUpdates={(id: string) => vm.openApiHasUpdates(id) ? vm.openApiStatus(id).summary : ''}
+    openApiUpdates={(id: string) => (vm.openApiHasUpdates(id) ? vm.openApiStatus(id).summary : '')}
     openFolderSettings={vm.openFolderSettings}
     buildCollectionDocs={openDocs}
     exportCollection={vm.exportCollection}
@@ -926,7 +919,7 @@
     openHistoryEntry={vm.openHistoryEntry}
     openHistoryDetail={vm.openHistoryDetail}
     activeHistoryId={vm.topView === 'history' ? vm.historyDetailId : ''}
-    saveHistoryEntryAsExample={(id) => vm.saveHistoryEntryAsExample(id)}
+    saveHistoryEntryAsExample={id => vm.saveHistoryEntryAsExample(id)}
     historyTitle={vm.historyTitle}
     {statusClass}
     toggleHistoryEntryMenu={vm.toggleHistoryEntryMenu}
@@ -945,13 +938,7 @@
     workspaceBlocked={vm.workspaceBlocked}
   />
 
-  <button
-    class="panel-divider panel-divider-vertical sidebar-divider"
-    type="button"
-    onmousedown={vm.startSidebarResize}
-    onkeydown={vm.onSidebarDividerKeydown}
-    aria-label="Resize sidebar"
-  ></button>
+  <button class="panel-divider panel-divider-vertical sidebar-divider" type="button" onmousedown={vm.startSidebarResize} onkeydown={vm.onSidebarDividerKeydown} aria-label="Resize sidebar"></button>
 
   <div class="workspace">
     <WorkspaceChrome
@@ -1058,14 +1045,14 @@
         history={vm.requestHistory}
         environmentCount={vm.activeWorkspaceEnvironments.length}
         storedInGit={vm.gitStatus.isRepo}
-        shortcutCombo={(id) => vm.shortcutCombo(id)}
+        shortcutCombo={id => vm.shortcutCombo(id)}
         appRuntime={vm.appRuntime}
         updateWorkspaceDescription={vm.updateWorkspaceDescription}
         autosave={vm.autosave}
         readmeDraft={vm.activeWorkspace ? vm.workspaceReadmeDrafts[vm.activeWorkspace.id] : undefined}
         saveReadme={vm.saveWorkspaceReadmes}
         discardReadme={vm.discardWorkspaceReadmes}
-        setWorkspaceName={(name) => vm.setWorkspaceName(name)}
+        setWorkspaceName={name => vm.setWorkspaceName(name)}
         createWorkspace={vm.createWorkspace}
         openSettings={vm.openSettings}
         createCollection={vm.createCollection}
@@ -1074,65 +1061,65 @@
         openImport={vm.openPostmanImport}
         openGlobalSearch={vm.openGlobalSearch}
         openCollectionRunner={() => vm.openCollectionRunner()}
-        openCollection={(id) => vm.openCollectionSettings(id)}
-        switchRequest={(id) => vm.switchRequest(id)}
-        sendRequest={(id) => vm.openAndRunRequest(id)}
+        openCollection={id => vm.openCollectionSettings(id)}
+        switchRequest={id => vm.switchRequest(id)}
+        sendRequest={id => vm.openAndRunRequest(id)}
       />
     {:else if vm.topView === 'git'}
       {#if lazy.GitWorkspaceComponent}
-      <lazy.GitWorkspaceComponent
-        status={vm.gitStatus}
-        branches={vm.gitBranches}
-        diff={vm.gitDiff}
-        conflict={vm.gitConflict}
-        commits={vm.gitLog}
-        selectedCommit={vm.gitSelectedCommit}
-        selectedPath={vm.gitSelectedPath}
-        loading={vm.gitLoading}
-        action={vm.gitAction}
-        diffLoading={vm.gitDiffLoading}
-        error={vm.gitError}
-        output={vm.gitOutput}
-        workspaceBlocked={vm.workspaceBlocked}
-        workspaceDiagnostics={vm.workspaceDiagnostics}
-        workspaceDiagnosticScopeLabel={vm.workspaceDiagnosticScopeLabel}
-        onEditWorkspaceDiagnostic={vm.openWorkspaceYAMLEditor}
-        workspaceDiagnosticKey={vm.workspaceDiagnosticKey}
-        workspaceDiagnosticLocation={vm.workspaceDiagnosticLocation}
-        onRefresh={vm.refreshGitStatus}
-        onUseLocal={vm.useLocalWorkspace}
-        onUseAppStorage={vm.useAppStorage}
-        onCreateLocal={vm.createLocalFolderWorkspace}
-        onOpen={vm.openGitWorkspace}
-        onClone={vm.cloneGitWorkspace}
-        onFetch={vm.fetchGitWorkspace}
-        onPull={vm.pullGitWorkspace}
-        onPullBranch={vm.pullGitBranch}
-        onResolveConflict={vm.resolveGitConflict}
-        onContinueOperation={vm.continueGitOperation}
-        onAbortOperation={vm.abortGitOperation}
-        onStash={vm.stashGitWorkspace}
-        onPopStash={vm.popGitStash}
-        onInit={vm.initGitWorkspace}
-        onAddRemote={vm.addGitRemote}
-        onTestRemote={vm.testGitRemote}
-        onCheckoutBranch={vm.checkoutGitBranch}
-        onCreateBranch={vm.createGitBranch}
-        onCreateBranchFromRemote={vm.createGitBranchFromRemote}
-        onDeleteBranch={vm.deleteGitBranch}
-        onRenameBranch={vm.renameGitBranch}
-        onCommit={vm.commitGitWorkspace}
-        onViewOutgoing={vm.viewGitOutgoingChanges}
-        onLoadMoreLog={vm.loadMoreGitLog}
-        logLoadingMore={vm.gitLogLoadingMore}
-        onSelectCommit={vm.selectGitCommit}
-        onPush={vm.pushGitWorkspace}
-        onForcePush={vm.forcePushGitWorkspace}
-        onDiscardFile={vm.discardSelectedGitFile}
-        onDiscardFiles={vm.discardSelectedGitFiles}
-        onDiscardAll={vm.discardGitWorkspaceChanges}
-        onSelectFile={vm.selectGitFile}
-      />
+        <lazy.GitWorkspaceComponent
+          status={vm.gitStatus}
+          branches={vm.gitBranches}
+          diff={vm.gitDiff}
+          conflict={vm.gitConflict}
+          commits={vm.gitLog}
+          selectedCommit={vm.gitSelectedCommit}
+          selectedPath={vm.gitSelectedPath}
+          loading={vm.gitLoading}
+          action={vm.gitAction}
+          diffLoading={vm.gitDiffLoading}
+          error={vm.gitError}
+          output={vm.gitOutput}
+          workspaceBlocked={vm.workspaceBlocked}
+          workspaceDiagnostics={vm.workspaceDiagnostics}
+          workspaceDiagnosticScopeLabel={vm.workspaceDiagnosticScopeLabel}
+          onEditWorkspaceDiagnostic={vm.openWorkspaceYAMLEditor}
+          workspaceDiagnosticKey={vm.workspaceDiagnosticKey}
+          workspaceDiagnosticLocation={vm.workspaceDiagnosticLocation}
+          onRefresh={vm.refreshGitStatus}
+          onUseLocal={vm.useLocalWorkspace}
+          onUseAppStorage={vm.useAppStorage}
+          onCreateLocal={vm.createLocalFolderWorkspace}
+          onOpen={vm.openGitWorkspace}
+          onClone={vm.cloneGitWorkspace}
+          onFetch={vm.fetchGitWorkspace}
+          onPull={vm.pullGitWorkspace}
+          onPullBranch={vm.pullGitBranch}
+          onResolveConflict={vm.resolveGitConflict}
+          onContinueOperation={vm.continueGitOperation}
+          onAbortOperation={vm.abortGitOperation}
+          onStash={vm.stashGitWorkspace}
+          onPopStash={vm.popGitStash}
+          onInit={vm.initGitWorkspace}
+          onAddRemote={vm.addGitRemote}
+          onTestRemote={vm.testGitRemote}
+          onCheckoutBranch={vm.checkoutGitBranch}
+          onCreateBranch={vm.createGitBranch}
+          onCreateBranchFromRemote={vm.createGitBranchFromRemote}
+          onDeleteBranch={vm.deleteGitBranch}
+          onRenameBranch={vm.renameGitBranch}
+          onCommit={vm.commitGitWorkspace}
+          onViewOutgoing={vm.viewGitOutgoingChanges}
+          onLoadMoreLog={vm.loadMoreGitLog}
+          logLoadingMore={vm.gitLogLoadingMore}
+          onSelectCommit={vm.selectGitCommit}
+          onPush={vm.pushGitWorkspace}
+          onForcePush={vm.forcePushGitWorkspace}
+          onDiscardFile={vm.discardSelectedGitFile}
+          onDiscardFiles={vm.discardSelectedGitFiles}
+          onDiscardAll={vm.discardGitWorkspaceChanges}
+          onSelectFile={vm.selectGitFile}
+        />
       {/if}
     {:else if vm.topView === 'globals'}
       <GlobalsWorkspace
@@ -1146,157 +1133,159 @@
         save={vm.saveGlobals}
         discard={vm.discardGlobalsChanges}
       />
-
     {:else if vm.topView === 'cookies'}
       {#if lazy.CookieWorkspaceComponent}
         <lazy.CookieWorkspaceComponent />
       {/if}
-
     {:else if vm.topView === 'secrets'}
       {#if lazy.SecretProvidersWorkspaceComponent}
         <lazy.SecretProvidersWorkspaceComponent />
       {/if}
-
     {:else if vm.topView === 'environment'}
       {#if lazy.EnvironmentWorkspaceComponent}
-      <lazy.EnvironmentWorkspaceComponent
-        importKey={vm.postmanTarget?.kind === 'activeEnvironment' && vm.activeEnvironmentId === vm.postmanTarget.id ? vm.postmanTarget.variable : undefined}
-        activeEnvironment={vm.activeEnvironment}
-        activeEnvironmentId={vm.activeEnvironmentId}
-        autosave={vm.autosave}
-        environmentSaveState={vm.environmentSaveState}
-        createEnvironment={vm.createEnvironment}
-        renameEnvironment={vm.renameEnvironment}
-        setEnvironmentConfirmSend={vm.setEnvironmentConfirmSend}
-        setEnvironmentProtected={vm.setEnvironmentProtected}
-        setEnvironmentSandbox={vm.setEnvironmentSandbox}
-        setEnvironmentSecretSources={vm.setEnvironmentSecretSources}
-        setEnvironmentColor={vm.setEnvironmentColor}
-        setEnvironmentParent={vm.setEnvironmentParent}
-        deleteEnvironment={vm.deleteEnvironment}
-        saveEnvironment={vm.saveEnvironment}
-        discardEnvironment={vm.discardEnvironmentChanges}
-        updateEnvironmentRow={vm.updateEnvironmentRow}
-        replaceEnvironmentRows={vm.replaceEnvironmentRows}
-        removeEnvironmentRow={vm.removeEnvironmentRow}
-        importEnvFromFile={vm.importEnvFromFile}
-        exportEnvironment={vm.exportEnvironmentToPostman}
-        environments={vm.activeWorkspaceEnvironments}
-        environmentView={vm.environmentView}
-        setEnvironmentView={vm.setEnvironmentView}
-        openEnvironment={vm.openEnvironment}
-        setMatrixValue={vm.setEnvironmentMatrixValue}
-        unsetMatrixValue={vm.unsetEnvironmentMatrixValue}
-        setVariableSecret={vm.setEnvironmentVariableSecret}
-        renameVariable={vm.renameEnvironmentVariable}
-        addVariable={vm.addEnvironmentVariable}
-        removeVariable={vm.removeEnvironmentVariable}
-      />
+        <lazy.EnvironmentWorkspaceComponent
+          importKey={vm.postmanTarget?.kind === 'activeEnvironment' && vm.activeEnvironmentId === vm.postmanTarget.id ? vm.postmanTarget.variable : undefined}
+          activeEnvironment={vm.activeEnvironment}
+          activeEnvironmentId={vm.activeEnvironmentId}
+          autosave={vm.autosave}
+          environmentSaveState={vm.environmentSaveState}
+          createEnvironment={vm.createEnvironment}
+          renameEnvironment={vm.renameEnvironment}
+          setEnvironmentConfirmSend={vm.setEnvironmentConfirmSend}
+          setEnvironmentProtected={vm.setEnvironmentProtected}
+          setEnvironmentSandbox={vm.setEnvironmentSandbox}
+          setEnvironmentSecretSources={vm.setEnvironmentSecretSources}
+          setEnvironmentColor={vm.setEnvironmentColor}
+          setEnvironmentParent={vm.setEnvironmentParent}
+          deleteEnvironment={vm.deleteEnvironment}
+          saveEnvironment={vm.saveEnvironment}
+          discardEnvironment={vm.discardEnvironmentChanges}
+          updateEnvironmentRow={vm.updateEnvironmentRow}
+          replaceEnvironmentRows={vm.replaceEnvironmentRows}
+          removeEnvironmentRow={vm.removeEnvironmentRow}
+          importEnvFromFile={vm.importEnvFromFile}
+          exportEnvironment={vm.exportEnvironmentToPostman}
+          environments={vm.activeWorkspaceEnvironments}
+          environmentView={vm.environmentView}
+          setEnvironmentView={vm.setEnvironmentView}
+          openEnvironment={vm.openEnvironment}
+          setMatrixValue={vm.setEnvironmentMatrixValue}
+          unsetMatrixValue={vm.unsetEnvironmentMatrixValue}
+          setVariableSecret={vm.setEnvironmentVariableSecret}
+          renameVariable={vm.renameEnvironmentVariable}
+          addVariable={vm.addEnvironmentVariable}
+          removeVariable={vm.removeEnvironmentVariable}
+        />
       {/if}
     {:else if vm.topView === 'collection'}
       {#if lazy.CollectionWorkspaceComponent}
-      <lazy.CollectionWorkspaceComponent
-        bind:this={vm._collectionWorkspaceRef}
-        collection={vm.activeCollectionSettings}
-        environments={vm.activeWorkspaceEnvironments}
-        requestCount={vm.activeCollectionSettings ? vm.collectionRequestCount(vm.activeCollectionSettings.id) : 0}
-        lastRun={activeCollectionLastRun}
-        onOpenRunner={vm.openCollectionRunner}
-        bind:collectionSettingsTab={vm.collectionSettingsTab}
-        autosave={vm.autosave}
-        autosaveDelayMs={vm.autosaveDelayMs}
-        saveState={vm.collectionSettingsSaveState}
-        workspaceBlocked={vm.workspaceBlocked}
-        variableSuggestions={vm.variableSuggestions}
-        onSave={vm.saveCollectionSettings}
-        onReset={vm.resetCollectionSettings}
-        onCreateRequest={vm.createNewRequest}
-        folderPath={vm.activeFolderSettingsPath}
-        folderRequestCount={vm.activeCollectionSettings && vm.activeFolderSettingsPath.length ? vm.requests.filter(request => !request.isDraft && request.collectionId === vm.activeCollectionSettings?.id && vm.folderPathMatches(request.folderPath ?? [], vm.activeFolderSettingsPath)).length : 0}
-        onSaveFolder={vm.saveFolderSettings}
-        onResetFolder={vm.resetFolderSettings}
-        onCreateRequestInFolder={vm.createRequestInFolder}
-        onBuildDocs={openDocs}
-        onExport={vm.exportCollection}
-        onDelete={vm.deleteCollection}
-      />
+        <lazy.CollectionWorkspaceComponent
+          bind:this={vm._collectionWorkspaceRef}
+          collection={vm.activeCollectionSettings}
+          environments={vm.activeWorkspaceEnvironments}
+          requestCount={vm.activeCollectionSettings ? vm.collectionRequestCount(vm.activeCollectionSettings.id) : 0}
+          lastRun={activeCollectionLastRun}
+          onOpenRunner={vm.openCollectionRunner}
+          bind:collectionSettingsTab={vm.collectionSettingsTab}
+          autosave={vm.autosave}
+          autosaveDelayMs={vm.autosaveDelayMs}
+          saveState={vm.collectionSettingsSaveState}
+          workspaceBlocked={vm.workspaceBlocked}
+          variableSuggestions={vm.variableSuggestions}
+          onSave={vm.saveCollectionSettings}
+          onReset={vm.resetCollectionSettings}
+          onCreateRequest={vm.createNewRequest}
+          folderPath={vm.activeFolderSettingsPath}
+          folderRequestCount={vm.activeCollectionSettings && vm.activeFolderSettingsPath.length
+            ? vm.requests.filter(request => !request.isDraft && request.collectionId === vm.activeCollectionSettings?.id && vm.folderPathMatches(request.folderPath ?? [], vm.activeFolderSettingsPath)).length
+            : 0}
+          onSaveFolder={vm.saveFolderSettings}
+          onResetFolder={vm.resetFolderSettings}
+          onCreateRequestInFolder={vm.createRequestInFolder}
+          onBuildDocs={openDocs}
+          onExport={vm.exportCollection}
+          onDelete={vm.deleteCollection}
+        />
       {/if}
     {:else if vm.topView === 'proxy'}
       <ProxyWorkspace />
     {:else if vm.topView === 'apispec'}
       {#if lazy.ApiSpecWorkspaceComponent}
-      <lazy.ApiSpecWorkspaceComponent />
+        <lazy.ApiSpecWorkspaceComponent />
       {/if}
     {:else if vm.topView === 'mock'}
       {#if lazy.MockServerWorkspaceComponent}
-      <lazy.MockServerWorkspaceComponent
-        status={vm.mockServer}
-        routes={vm.mockServerRoutes()}
-        routesPending={vm.mockServerRoutesPending()}
-        collections={vm.mockServerCollectionOptions()}
-        selectedCollectionId={vm.mockServerTargetCollectionId()}
-        port={vm.mockServerPort}
-        simulateLatency={vm.mockServerSimulateLatency}
-        busy={vm.mockServerBusy}
-        error={vm.mockServerError}
-        log={vm.mockServerLog}
-        onToggle={vm.toggleMockServer}
-        onSelectCollection={vm.selectMockServerCollection}
-        onPortChange={vm.setMockServerPort}
-        onSimulateLatencyChange={(value: boolean) => (vm.mockServerSimulateLatency = value)}
-        onClearLog={vm.clearMockServerLog}
-        onCopy={(text: string) => void clipboardSet(text)}
-        onOpenExample={(exampleId: string, requestId: string) => void vm.openMockRouteExample(exampleId, requestId)}
-      />
+        <lazy.MockServerWorkspaceComponent
+          status={vm.mockServer}
+          routes={vm.mockServerRoutes()}
+          routesPending={vm.mockServerRoutesPending()}
+          collections={vm.mockServerCollectionOptions()}
+          selectedCollectionId={vm.mockServerTargetCollectionId()}
+          port={vm.mockServerPort}
+          simulateLatency={vm.mockServerSimulateLatency}
+          busy={vm.mockServerBusy}
+          error={vm.mockServerError}
+          log={vm.mockServerLog}
+          onToggle={vm.toggleMockServer}
+          onSelectCollection={vm.selectMockServerCollection}
+          onPortChange={vm.setMockServerPort}
+          onSimulateLatencyChange={(value: boolean) => (vm.mockServerSimulateLatency = value)}
+          onClearLog={vm.clearMockServerLog}
+          onCopy={(text: string) => void clipboardSet(text)}
+          onOpenExample={(exampleId: string, requestId: string) => void vm.openMockRouteExample(exampleId, requestId)}
+        />
       {/if}
     {:else if vm.topView === 'loadtest'}
       {#if lazy.LoadTestWorkspaceComponent}
-      {@const active = vm.activeLoadTest()}
-      <lazy.LoadTestWorkspaceComponent
-        collection={active?.collection}
-        loadTest={active?.loadTest}
-        isDraft={active?.isDraft ?? false}
-        requests={active ? vm.loadTestRequestOptions(active.collection.id) : []}
-        environments={vm.activeWorkspaceEnvironments}
-        activeEnvironmentId={vm.activeEnvironmentId}
-        bind:loadTestTab={vm.loadTestTab}
-        autosave={vm.autosave}
-        autosaveDelayMs={vm.autosaveDelayMs}
-        saveState={vm.loadTestSaveState}
-        workspaceBlocked={vm.workspaceBlocked}
-        onSave={vm.saveLoadTest}
-        onValidate={vm.validateLoadTestDraft}
-        onOpenRequest={(requestId: string) => void vm.switchRequest(requestId)}
-        onChooseData={vm.chooseLoadTestData}
-        onPreviewData={vm.previewLoadTestData}
-        onSaveFolder={vm.saveLoadTestK6Folder}
-        onExport={vm.exportLoadTestK6}
-        onSaveScript={(fileName: string, script: string) => vm.saveTextFile(fileName, script)}
-        onCopy={(text: string) => void clipboardSet(text)}
-        run={vm.loadRun}
-        logLines={vm.loadRunLogLines}
-        logKey={vm.loadRunLogKey}
-        result={active ? vm.loadRunResults[loadRunKey(active.collection.id, active.loadTest.id)] ?? null : null}
-        k6Info={vm.k6Info}
-        bind:k6MissingOpen={vm.k6MissingOpen}
-        onRun={(collectionId: string, draft: LoadTest) => void vm.runLoadTest(collectionId, draft)}
-        onStop={() => void vm.stopLoadTest()}
-        onLoadResult={(collectionId: string, loadTestId: string) => void vm.loadLastLoadRun(collectionId, loadTestId)}
-        onOpenDashboard={(url: string) => openExternalURL(url)}
-        onOpenReport={(collectionId: string, loadTestId: string) => void vm.openLoadTestReport(collectionId, loadTestId)}
-        onSaveSummary={(collectionId: string, loadTestId: string, fileName: string) => void vm.saveLoadTestSummary(collectionId, loadTestId, fileName)}
-        onChooseK6={() => void vm.chooseK6Binary()}
-        onCheckK6={() => void vm.checkK6().then(info => { if (info.found) vm.k6MissingOpen = false; })}
-        onOpenK6Guide={() => openExternalURL('https://grafana.com/docs/k6/latest/set-up/install-k6/')}
-        pendingEdits={vm.loadTestEdits?.collectionId === active?.collection.id ? vm.loadTestEdits?.test ?? null : null}
-        onEdits={(collectionId: string, test: LoadTest, dirty: boolean, baseFingerprint?: string) => vm.reportLoadTestEdits(collectionId, test, dirty, baseFingerprint)}
-        exportRequestId={vm.loadTestExportRequestId}
-        onExportRequestHandled={() => (vm.loadTestExportRequestId = '')}
-      />
+        {const active = $derived(vm.activeLoadTest())}
+        <lazy.LoadTestWorkspaceComponent
+          collection={active?.collection}
+          loadTest={active?.loadTest}
+          isDraft={active?.isDraft ?? false}
+          requests={active ? vm.loadTestRequestOptions(active.collection.id) : []}
+          environments={vm.activeWorkspaceEnvironments}
+          activeEnvironmentId={vm.activeEnvironmentId}
+          bind:loadTestTab={vm.loadTestTab}
+          autosave={vm.autosave}
+          autosaveDelayMs={vm.autosaveDelayMs}
+          saveState={vm.loadTestSaveState}
+          workspaceBlocked={vm.workspaceBlocked}
+          onSave={vm.saveLoadTest}
+          onValidate={vm.validateLoadTestDraft}
+          onOpenRequest={(requestId: string) => void vm.switchRequest(requestId)}
+          onChooseData={vm.chooseLoadTestData}
+          onPreviewData={vm.previewLoadTestData}
+          onSaveFolder={vm.saveLoadTestK6Folder}
+          onExport={vm.exportLoadTestK6}
+          onSaveScript={(fileName: string, script: string) => vm.saveTextFile(fileName, script)}
+          onCopy={(text: string) => void clipboardSet(text)}
+          run={vm.loadRun}
+          logLines={vm.loadRunLogLines}
+          logKey={vm.loadRunLogKey}
+          result={active ? (vm.loadRunResults[loadRunKey(active.collection.id, active.loadTest.id)] ?? null) : null}
+          k6Info={vm.k6Info}
+          bind:k6MissingOpen={vm.k6MissingOpen}
+          onRun={(collectionId: string, draft: LoadTest) => void vm.runLoadTest(collectionId, draft)}
+          onStop={() => void vm.stopLoadTest()}
+          onLoadResult={(collectionId: string, loadTestId: string) => void vm.loadLastLoadRun(collectionId, loadTestId)}
+          onOpenDashboard={(url: string) => openExternalURL(url)}
+          onOpenReport={(collectionId: string, loadTestId: string) => void vm.openLoadTestReport(collectionId, loadTestId)}
+          onSaveSummary={(collectionId: string, loadTestId: string, fileName: string) => void vm.saveLoadTestSummary(collectionId, loadTestId, fileName)}
+          onChooseK6={() => void vm.chooseK6Binary()}
+          onCheckK6={() =>
+            void vm.checkK6().then(info => {
+              if (info.found) vm.k6MissingOpen = false;
+            })}
+          onOpenK6Guide={() => openExternalURL('https://grafana.com/docs/k6/latest/set-up/install-k6/')}
+          pendingEdits={vm.loadTestEdits?.collectionId === active?.collection.id ? (vm.loadTestEdits?.test ?? null) : null}
+          onEdits={(collectionId: string, test: LoadTest, dirty: boolean, baseFingerprint?: string) => vm.reportLoadTestEdits(collectionId, test, dirty, baseFingerprint)}
+          exportRequestId={vm.loadTestExportRequestId}
+          onExportRequestHandled={() => (vm.loadTestExportRequestId = '')}
+        />
       {/if}
     {:else if vm.topView === 'history' && vm.historyDetailEntry}
-      {@const historyEntry = vm.historyDetailEntry}
-      {@const sourceRequest = historyEntry.sourceRequestId ? vm.requests.find(request => request.id === historyEntry.sourceRequestId && !request.isDraft) : undefined}
+      {const historyEntry = $derived(vm.historyDetailEntry)}
+      {const sourceRequest = $derived(historyEntry.sourceRequestId ? vm.requests.find(request => request.id === historyEntry.sourceRequestId && !request.isDraft) : undefined)}
       <HistoryDetail
         entry={historyEntry}
         response={vm.historyDetailResponse}
@@ -1309,7 +1298,7 @@
         canCopyCurl={requestSupportsCurl(historyEntry.request)}
         workspaceBlocked={vm.workspaceBlocked}
         onOpenInEditor={() => vm.openHistoryEntry(historyEntry.id)}
-        onGoToSource={(id) => vm.switchRequest(id)}
+        onGoToSource={id => vm.switchRequest(id)}
         onCopyCurl={() => vm.copyHistoryEntryCurl(historyEntry.id)}
         onDelete={() => vm.deleteHistoryEntry(historyEntry.id)}
       />
@@ -1317,71 +1306,66 @@
       <AgentWorkspace workspaceBlocked={vm.workspaceBlocked} />
     {:else if vm.topView === 'runner'}
       {#if lazy.CollectionRunnerWorkspaceComponent}
-      <lazy.CollectionRunnerWorkspaceComponent
-        heading={vm.collectionRunnerTitle || 'Collection runner'}
-        collections={vm.collectionRunnerCollections}
-        selectedCollectionId={vm.collectionRunnerEffectiveCollectionId}
-        filteredRequests={vm.collectionRunnerFilteredRequests}
-        selectedRequestIds={vm.collectionRunnerSelectedRequestIds}
-        selectedCount={vm.collectionRunnerSelectedCount}
-        delayMs={vm.collectionRunnerDelayMs}
-        includeTags={vm.collectionRunnerIncludeTags}
-        excludeTags={vm.collectionRunnerExcludeTags}
-        iterations={vm.collectionRunnerRunIterations}
-        dataFileName={vm.collectionRunnerDataFileName}
-        dataRowCount={vm.collectionRunnerDataRows.length}
-        dataError={vm.collectionRunnerDataError}
-        parallel={vm.collectionRunnerParallel}
-        concurrency={vm.collectionRunnerConcurrency}
-        running={vm.collectionRunnerRunning}
-        preflighting={vm.collectionRunnerPreflighting}
-        dataLoading={vm.collectionRunnerDataLoading}
-        preflightFailures={vm.collectionRunnerPreflightFailures}
-        onDismissPreflightFailures={() => (vm.collectionRunnerPreflightFailures = [])}
-        results={vm.collectionRunnerResults}
-        summary={vm.collectionRunnerSummary}
-        lastRunAt={vm.collectionRunnerShowingLastRun ? vm.collectionRunnerFinishedAt : 0}
-        {methodColor}
-        {requestTabLabel}
-        {requestTransportLabel}
-        requestTags={vm.collectionRunnerRequestTags}
-        isRequestSkipped={vm.savedRequestIsRunnerSkipped}
-        onSelectCollection={vm.setCollectionRunnerCollection}
-        onSetDelayMs={vm.setCollectionRunnerDelayMs}
-        onSetIncludeTags={vm.setCollectionRunnerIncludeTags}
-        onSetExcludeTags={vm.setCollectionRunnerExcludeTags}
-        onSetIterations={vm.setCollectionRunnerIterations}
-        onSelectDataFile={vm.selectCollectionRunnerDataFile}
-        onClearDataFile={vm.clearCollectionRunnerDataFile}
-        onSetParallel={vm.setCollectionRunnerParallel}
-        onSetConcurrency={vm.setCollectionRunnerConcurrency}
-        onToggleRequest={vm.toggleCollectionRunnerRequest}
-        onSetRequestsSelected={vm.setCollectionRunnerRequestsSelected}
-        onSelectFailed={vm.selectFailedCollectionRunnerRequests}
-        onSelectAll={vm.selectAllCollectionRunnerRequests}
-        onDeselectAll={vm.deselectAllCollectionRunnerRequests}
-        onReset={vm.resetCollectionRunner}
-        onDownloadReport={vm.downloadCollectionRunnerReport}
-        onRun={vm.startCollectionRunnerFromSelection}
-        onStop={vm.stopCollectionRunner}
-      />
+        <lazy.CollectionRunnerWorkspaceComponent
+          heading={vm.collectionRunnerTitle || 'Collection runner'}
+          collections={vm.collectionRunnerCollections}
+          selectedCollectionId={vm.collectionRunnerEffectiveCollectionId}
+          filteredRequests={vm.collectionRunnerFilteredRequests}
+          selectedRequestIds={vm.collectionRunnerSelectedRequestIds}
+          selectedCount={vm.collectionRunnerSelectedCount}
+          delayMs={vm.collectionRunnerDelayMs}
+          includeTags={vm.collectionRunnerIncludeTags}
+          excludeTags={vm.collectionRunnerExcludeTags}
+          iterations={vm.collectionRunnerRunIterations}
+          dataFileName={vm.collectionRunnerDataFileName}
+          dataRowCount={vm.collectionRunnerDataRows.length}
+          dataError={vm.collectionRunnerDataError}
+          parallel={vm.collectionRunnerParallel}
+          concurrency={vm.collectionRunnerConcurrency}
+          running={vm.collectionRunnerRunning}
+          preflighting={vm.collectionRunnerPreflighting}
+          dataLoading={vm.collectionRunnerDataLoading}
+          preflightFailures={vm.collectionRunnerPreflightFailures}
+          onDismissPreflightFailures={() => (vm.collectionRunnerPreflightFailures = [])}
+          results={vm.collectionRunnerResults}
+          summary={vm.collectionRunnerSummary}
+          lastRunAt={vm.collectionRunnerShowingLastRun ? vm.collectionRunnerFinishedAt : 0}
+          {methodColor}
+          {requestTabLabel}
+          {requestTransportLabel}
+          requestTags={vm.collectionRunnerRequestTags}
+          isRequestSkipped={vm.savedRequestIsRunnerSkipped}
+          onSelectCollection={vm.setCollectionRunnerCollection}
+          onSetDelayMs={vm.setCollectionRunnerDelayMs}
+          onSetIncludeTags={vm.setCollectionRunnerIncludeTags}
+          onSetExcludeTags={vm.setCollectionRunnerExcludeTags}
+          onSetIterations={vm.setCollectionRunnerIterations}
+          onSelectDataFile={vm.selectCollectionRunnerDataFile}
+          onClearDataFile={vm.clearCollectionRunnerDataFile}
+          onSetParallel={vm.setCollectionRunnerParallel}
+          onSetConcurrency={vm.setCollectionRunnerConcurrency}
+          onToggleRequest={vm.toggleCollectionRunnerRequest}
+          onSetRequestsSelected={vm.setCollectionRunnerRequestsSelected}
+          onSelectFailed={vm.selectFailedCollectionRunnerRequests}
+          onSelectAll={vm.selectAllCollectionRunnerRequests}
+          onDeselectAll={vm.deselectAllCollectionRunnerRequests}
+          onReset={vm.resetCollectionRunner}
+          onDownloadReport={vm.downloadCollectionRunnerReport}
+          onRun={vm.startCollectionRunnerFromSelection}
+          onStop={vm.stopCollectionRunner}
+        />
       {/if}
     {:else}
-      <div
-        class="request-panes"
-        style:--editor-share={vm.sideRequest ? (vm.sideRequestOnLeft ? 1 - vm.panesRatio : vm.panesRatio) : 1}
-        style:--side-share={vm.sideRequestOnLeft ? vm.panesRatio : 1 - vm.panesRatio}
-      >
-        <RequestPane {requestTabNumbers} onlayout={(onRight, tooNarrow) => { responseOnRight = onRight; responseRightTooNarrow = tooNarrow; }} />
+      <div class="request-panes" style:--editor-share={vm.sideRequest ? (vm.sideRequestOnLeft ? 1 - vm.panesRatio : vm.panesRatio) : 1} style:--side-share={vm.sideRequestOnLeft ? vm.panesRatio : 1 - vm.panesRatio}>
+        <RequestPane
+          {requestTabNumbers}
+          onlayout={(onRight, tooNarrow) => {
+            responseOnRight = onRight;
+            responseRightTooNarrow = tooNarrow;
+          }}
+        />
         {#if vm.sideRequest}
-          <button
-            class="panel-divider panel-divider-vertical request-panes-divider"
-            class:on-left={vm.sideRequestOnLeft}
-            type="button"
-            onmousedown={vm.startPanesResize}
-            onkeydown={vm.onPanesDividerKeydown}
-            aria-label="Resize split view"
-          ></button>
+          <button class={['panel-divider panel-divider-vertical request-panes-divider', vm.sideRequestOnLeft && 'on-left']} type="button" onmousedown={vm.startPanesResize} onkeydown={vm.onPanesDividerKeydown} aria-label="Resize split view"></button>
           {#key vm.sideRequest.id}<SideRequestPane request={vm.sideRequest} {requestTabNumbers} onLeft={vm.sideRequestOnLeft} />{/key}
         {/if}
       </div>

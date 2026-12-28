@@ -12,29 +12,15 @@
     url = '',
     variant = 'sidebar',
     invalid = false,
-  }: {
-    request?: Pick<SavedRequest, 'method' | 'requestType' | 'url'>;
-    method?: string;
-    requestType?: RequestType;
-    url?: string;
-    variant?: BadgeVariant;
-    invalid?: boolean;
-  } = $props();
+  }: { request?: Pick<SavedRequest, 'method' | 'requestType' | 'url'>; method?: string; requestType?: RequestType; url?: string; variant?: BadgeVariant; invalid?: boolean } = $props();
 
   function input() {
-    return {
-      method: request?.method ?? method,
-      requestType: request?.requestType ?? requestType,
-      url: request?.url ?? url,
-    };
+    return { method: request?.method ?? method, requestType: request?.requestType ?? requestType, url: request?.url ?? url };
   }
 
   let currentKind = $derived(requestKindFor(input()));
   let currentLabel = $derived(requestBadgeLabel(input()));
-  const SIDEBAR_METHOD_LABELS: Record<string, string> = {
-    DELETE: 'DEL',
-    OPTIONS: 'OPT',
-  };
+  const SIDEBAR_METHOD_LABELS: Record<string, string> = { DELETE: 'DEL', OPTIONS: 'OPT' };
 
   let isProtocol = $derived(currentKind !== 'http' && currentKind !== 'sse');
   let shortLabel = $derived((variant === 'sidebar' ? SIDEBAR_METHOD_LABELS[currentLabel] : undefined) ?? currentLabel);
@@ -42,19 +28,23 @@
 </script>
 
 <span
-  class="request-kind-badge {invalid ? '' : currentMethodClass}"
-  class:request-kind-badge--sidebar={variant === 'sidebar'}
-  class:request-kind-badge--tab={variant === 'tab'}
-  class:request-kind-badge--search={variant === 'search'}
-  class:request-kind-badge--protocol={!invalid && isProtocol}
-  class:request-kind-badge--invalid={invalid}
+  class={[
+    ['request-kind-badge ', invalid ? '' : currentMethodClass].join(''),
+    {
+      'request-kind-badge--sidebar': variant === 'sidebar',
+      'request-kind-badge--tab': variant === 'tab',
+      'request-kind-badge--search': variant === 'search',
+      'request-kind-badge--protocol': !invalid && isProtocol,
+      'request-kind-badge--invalid': invalid,
+    },
+  ]}
   aria-label={invalid ? 'Invalid request' : currentLabel}
 >
   {#if invalid}
     <svg width="1rem" height="1rem" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-      <path d="M9 2.2l7 12.1H2L9 2.2z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
-      <path d="M9 7v3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-      <circle cx="9" cy="12.4" r="0.95" fill="currentColor"/>
+      <path d="M9 2.2l7 12.1H2L9 2.2z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+      <path d="M9 7v3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+      <circle cx="9" cy="12.4" r="0.95" fill="currentColor" />
     </svg>
   {:else if isProtocol}
     <RequestTypeIcon kind={currentKind} />

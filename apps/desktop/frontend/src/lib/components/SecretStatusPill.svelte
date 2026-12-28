@@ -4,4 +4,6 @@
   let { state, label = '' }: { state: SecretProviderState; label?: string } = $props();
 </script>
 
-<span class="secret-status secret-status-{state}"><span class="secret-status-dot" aria-hidden="true"></span>{label || SECRET_PROVIDER_STATE_LABELS[state]}</span>
+<span class="secret-status secret-status-{state}">
+  <span class="secret-status-dot" aria-hidden="true"></span>{label || SECRET_PROVIDER_STATE_LABELS[state]}
+</span>

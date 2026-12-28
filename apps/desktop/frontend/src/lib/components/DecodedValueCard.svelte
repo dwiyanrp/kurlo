@@ -71,7 +71,11 @@
     }
     clearTimeout(openTimer);
     host = next;
-    if (decoded && !closeTimer) closeTimer = setTimeout(() => { closeTimer = undefined; decoded = null; }, CLOSE_DELAY_MS);
+    if (decoded && !closeTimer)
+      closeTimer = setTimeout(() => {
+        closeTimer = undefined;
+        decoded = null;
+      }, CLOSE_DELAY_MS);
     if (next) openTimer = setTimeout(() => void open(next), OPEN_DELAY_MS);
   }
 
@@ -81,12 +85,16 @@
   }
 
   onMount(() => {
-    const move = (event: PointerEvent) => { pointer = { x: event.clientX, y: event.clientY }; };
+    const move = (event: PointerEvent) => {
+      pointer = { x: event.clientX, y: event.clientY };
+    };
     const dismiss = (event: Event) => {
       if (event.target instanceof Node && card?.contains(event.target)) return;
       close();
     };
-    const keydown = (event: KeyboardEvent) => { if (event.key === 'Escape') close(); };
+    const keydown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') close();
+    };
     const leave = () => close();
     document.addEventListener('pointerover', onPointerOver);
     document.addEventListener('pointermove', move, { passive: true });
@@ -110,31 +118,45 @@
   <div class="decoded-card" role="dialog" aria-label="Decoded value" bind:this={card} style:left={`${left}px`} style:top={`${top}px`}>
     <div class="decoded-head">
       {#if decoded.kind === 'jwt'}
-        {@const lifetime = jwtLifetime(decoded.payload, clock())}
+        {const lifetime = $derived(jwtLifetime(decoded.payload, clock()))}
         <span class="decoded-title">JWT</span>
-        <span class="tag" class:tag-success={lifetime.state === 'valid'} class:tag-danger={lifetime.state === 'invalid'}>{lifetime.label}</span>
+        <span class={['tag', { 'tag-success': lifetime.state === 'valid', 'tag-danger': lifetime.state === 'invalid' }]}>
+          {lifetime.label}
+        </span>
       {:else if decoded.kind === 'time'}
         <span class="decoded-title">Unix time</span>
         <span class="tag">{relativeTime(decoded.timestamp, clock())}</span>
       {:else}
         <span class="decoded-title">Base64</span>
       {/if}
-      <button class="btn btn-ghost btn-xs decoded-copy" type="button" onclick={copy}>{copied ? 'Copied' : copyLabel}</button>
+      <button class="btn btn-ghost btn-xs decoded-copy" type="button" onclick={copy}>
+        {copied ? 'Copied' : copyLabel}
+      </button>
     </div>
     <div class="decoded-body">
       {#if decoded.kind === 'jwt'}
         <dl>
           {#each jwtClaimRows(decoded.payload) as [key, value] (key)}
-            {@const date = formatJwtNumericDate(key, value)}
-            <dt>{key}</dt><dd>{formatJwtClaimValue(value)}{#if date}<small>{date}</small>{/if}</dd>
+            {const date = $derived(formatJwtNumericDate(key, value))}
+            <dt>{key}</dt>
+            <dd>
+              {formatJwtClaimValue(value)}{#if date}<small>{date}</small>{/if}
+            </dd>
           {/each}
         </dl>
-        <p>{[decoded.header.alg, decoded.header.kid].filter(Boolean).join(' · ') || 'No algorithm'}. Signature not verified.</p>
+        <p>
+          {[decoded.header.alg, decoded.header.kid].filter(Boolean).join(' · ') || 'No algorithm'}. Signature not verified.
+        </p>
       {:else if decoded.kind === 'time'}
         <dl>
-          <dt>UTC</dt><dd>{new Date(decoded.timestamp).toISOString()}</dd>
-          <dt>Local</dt><dd>{new Date(decoded.timestamp).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'long', hourCycle: 'h23' })}</dd>
-          <dt>Unit</dt><dd>{decoded.unit}</dd>
+          <dt>UTC</dt>
+          <dd>{new Date(decoded.timestamp).toISOString()}</dd>
+          <dt>Local</dt>
+          <dd>
+            {new Date(decoded.timestamp).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'long', hourCycle: 'h23' })}
+          </dd>
+          <dt>Unit</dt>
+          <dd>{decoded.unit}</dd>
         </dl>
       {:else}
         <pre>{decoded.text.length > MAX_TEXT ? `${decoded.text.slice(0, MAX_TEXT)}…` : decoded.text}</pre>

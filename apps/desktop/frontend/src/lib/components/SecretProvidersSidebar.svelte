@@ -22,16 +22,18 @@
 
 <div class="secret-sidebar">
   <div class="collections-head">
-    <button class="secret-sidebar-title" type="button" class:active={active && !secretProviders.selectedId && !secretProviders.draft} onclick={() => openSecretProviders()} disabled={workspaceBlocked}>Secret providers</button>
+    <button class={['secret-sidebar-title', { active: active && !secretProviders.selectedId && !secretProviders.draft }]} type="button" onclick={() => openSecretProviders()} disabled={workspaceBlocked}> Secret providers </button>
     <div class="collections-head-actions">
-      <button class="btn btn-ghost btn-icon btn-sm collection-add" type="button" onclick={openAddSecretProvider} aria-label="Add secret provider" disabled={workspaceBlocked}><AddCloseIcon add /></button>
+      <button class="btn btn-ghost btn-icon btn-sm collection-add" type="button" onclick={openAddSecretProvider} aria-label="Add secret provider" disabled={workspaceBlocked}>
+        <AddCloseIcon add />
+      </button>
     </div>
   </div>
   {#if secretProviders.providers.length}
     <div class="secret-sidebar-list">
       {#each secretProviders.providers as provider (provider.id)}
-        {@const providerState = secretProviderState(provider, secretProviders.statuses[provider.id])}
-        <button class="secret-sidebar-item" class:active={active && secretProviders.selectedId === provider.id} type="button" onclick={() => openSecretProviders(provider.id)} disabled={workspaceBlocked}>
+        {const providerState = $derived(secretProviderState(provider, secretProviders.statuses[provider.id]))}
+        <button class={['secret-sidebar-item', { active: active && secretProviders.selectedId === provider.id }]} type="button" onclick={() => openSecretProviders(provider.id)} disabled={workspaceBlocked}>
           <ProviderLogo type={provider.type} size="sm" />
           <span class="secret-sidebar-text">
             <span>{provider.name || provider.id}</span>
@@ -42,6 +44,6 @@
       {/each}
     </div>
   {:else}
-    <button class="secret-sidebar-empty" type="button" onclick={openAddSecretProvider} disabled={workspaceBlocked}>Link variables to Vault, 1Password, AWS and more</button>
+    <button class="secret-sidebar-empty" type="button" onclick={openAddSecretProvider} disabled={workspaceBlocked}> Link variables to Vault, 1Password, AWS and more </button>
   {/if}
 </div>

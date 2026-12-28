@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import Notice from './Notice.svelte';
   import BirdLoader from './BirdLoader.svelte';
   import ErrorState from './ErrorState.svelte';
@@ -22,23 +23,8 @@
   const vm = editorVm();
 
   type GrpcResponseRow =
-    | {
-        kind: 'message';
-        key: string;
-        timestamp: number;
-        sortIndex: number;
-        message: GrpcMessage;
-        preview: string;
-        body: string;
-      }
-    | {
-        kind: 'cancelled' | 'error' | 'rejected';
-        key: string;
-        timestamp: number;
-        sortIndex: number;
-        title: string;
-        detail: string;
-      };
+    | { kind: 'message'; key: string; timestamp: number; sortIndex: number; message: GrpcMessage; preview: string; body: string }
+    | { kind: 'cancelled' | 'error' | 'rejected'; key: string; timestamp: number; sortIndex: number; title: string; detail: string };
 
   const PAGE_SIZE = 200;
   const filterOptions = streamFilterOptions('message', { system: false });
@@ -149,24 +135,13 @@
   let shownMessages = $derived(clearActive ? (response?.messages ?? []).filter(message => message.index > cleared!.through) : (response?.messages ?? []));
   let receivedCount = $derived(Math.max(shownMessages.length, (response?.messages?.at(-1)?.index ?? 0) - (clearActive ? cleared!.through : 0)));
   let streamSize = $derived(clearActive ? shownMessages.reduce((total, message) => total + byteLength(message.body ?? ''), 0) : (response?.size ?? 0));
-  let hasScripts = $derived(Boolean(
-    response?.testResult?.tests?.length ||
-    response?.preRequestResult?.tests?.length ||
-    response?.preRequestResult?.logs?.length ||
-    response?.testResult?.logs?.length ||
-    response?.preRequestResult?.error ||
-    response?.testResult?.error,
-  ));
+  let hasScripts = $derived(
+    Boolean(response?.testResult?.tests?.length || response?.preRequestResult?.tests?.length || response?.preRequestResult?.logs?.length || response?.testResult?.logs?.length || response?.preRequestResult?.error || response?.testResult?.error),
+  );
   let preRequestTests = $derived(response?.preRequestResult?.tests ?? []);
   let scriptProblems = $derived(scriptProblemCount(response?.preRequestResult, response?.testResult));
   let scriptLogCount = $derived((response?.preRequestResult?.logs?.length ?? 0) + (response?.testResult?.logs?.length ?? 0));
-  let scriptErrorMessage = $derived(
-    response?.preRequestResult?.error
-      ? `Pre-request script failed: ${response.preRequestResult.error}`
-      : response?.testResult?.error
-        ? `Post-response script failed: ${response.testResult.error}`
-        : '',
-  );
+  let scriptErrorMessage = $derived(response?.preRequestResult?.error ? `Pre-request script failed: ${response.preRequestResult.error}` : response?.testResult?.error ? `Post-response script failed: ${response.testResult.error}` : '');
   let allTestSummary = $derived.by(() => {
     const tests = [...preRequestTests, ...(response?.testResult?.tests ?? [])];
     if (!tests.length) return null;
@@ -176,50 +151,31 @@
   let grpcRows = $derived.by(() => {
     const current = response;
     if (!current) return [];
-    const rows: GrpcResponseRow[] = shownMessages.map((message): GrpcResponseRow => message.direction === 'error'
-      ? {
-          kind: 'rejected',
-          key: `rejected-${message.index}-${message.timestamp}`,
-          timestamp: message.timestamp || current.timestamp || 0,
-          sortIndex: message.index,
-          title: message.body,
-          detail: message.body,
-        }
-      : {
-          kind: 'message',
-          key: `message-${message.index}-${message.timestamp}`,
-          timestamp: message.timestamp || current.timestamp || 0,
-          sortIndex: message.index,
-          message,
-          preview: compactGrpcJson(message.body),
-          body: prettyGrpcJson(message.body),
-        });
-    const terminalTimestamp = current.timestamp || Math.max(0, ...rows.map((row) => row.timestamp)) + 1 || Date.now();
+    const rows: GrpcResponseRow[] = shownMessages.map((message): GrpcResponseRow =>
+      message.direction === 'error'
+        ? { kind: 'rejected', key: `rejected-${message.index}-${message.timestamp}`, timestamp: message.timestamp || current.timestamp || 0, sortIndex: message.index, title: message.body, detail: message.body }
+        : {
+            kind: 'message',
+            key: `message-${message.index}-${message.timestamp}`,
+            timestamp: message.timestamp || current.timestamp || 0,
+            sortIndex: message.index,
+            message,
+            preview: compactGrpcJson(message.body),
+            body: prettyGrpcJson(message.body),
+          },
+    );
+    const terminalTimestamp = current.timestamp || Math.max(0, ...rows.map(row => row.timestamp)) + 1 || Date.now();
     if (isGrpcCancelled(current.grpcCode, current.error)) {
-      rows.push({
-        kind: 'cancelled',
-        key: `cancelled-${terminalTimestamp}`,
-        timestamp: terminalTimestamp,
-        sortIndex: Number.MAX_SAFE_INTEGER,
-        title: 'Operation cancelled',
-        detail: 'Cancelled on client',
-      });
+      rows.push({ kind: 'cancelled', key: `cancelled-${terminalTimestamp}`, timestamp: terminalTimestamp, sortIndex: Number.MAX_SAFE_INTEGER, title: 'Operation cancelled', detail: 'Cancelled on client' });
     } else if (current.error) {
-      rows.push({
-        kind: 'error',
-        key: `error-${terminalTimestamp}`,
-        timestamp: terminalTimestamp,
-        sortIndex: Number.MAX_SAFE_INTEGER,
-        title: friendlyGrpcError(current.error),
-        detail: friendlyGrpcError(current.error),
-      });
+      rows.push({ kind: 'error', key: `error-${terminalTimestamp}`, timestamp: terminalTimestamp, sortIndex: Number.MAX_SAFE_INTEGER, title: friendlyGrpcError(current.error), detail: friendlyGrpcError(current.error) });
     }
-    return rows.sort((a, b) => (b.timestamp - a.timestamp) || (b.sortIndex - a.sortIndex));
+    return rows.sort((a, b) => b.timestamp - a.timestamp || b.sortIndex - a.sortIndex);
   });
   let filteredGrpcRows = $derived.by(() => {
     const query = searchQuery.trim().toLowerCase();
     if (!query && messageFilter === 'all') return grpcRows;
-    return grpcRows.filter((row) => {
+    return grpcRows.filter(row => {
       const direction = row.kind === 'message' ? grpcMessageDirection(row.message) : 'system';
       if (messageFilter !== 'all' && !matchesStreamFilter(messageFilter, direction)) return false;
       return !query || grpcRowSearchText(row).toLowerCase().includes(query);
@@ -282,13 +238,21 @@
   function compactGrpcJson(body = '') {
     const trimmed = body.trim();
     if (!trimmed) return '{}';
-    try { return JSON.stringify(JSON.parse(trimmed)); } catch { return trimmed.replace(/\s+/g, ' '); }
+    try {
+      return JSON.stringify(JSON.parse(trimmed));
+    } catch {
+      return trimmed.replace(/\s+/g, ' ');
+    }
   }
 
   function prettyGrpcJson(body = '') {
     const trimmed = body.trim();
     if (!trimmed) return '{}';
-    try { return JSON.stringify(JSON.parse(trimmed), null, 2); } catch { return trimmed; }
+    try {
+      return JSON.stringify(JSON.parse(trimmed), null, 2);
+    } catch {
+      return trimmed;
+    }
   }
 
   function formatGrpcTime(timestamp = Date.now()) {
@@ -323,20 +287,19 @@
   }
 
   function toggleRow(key: string) {
-    expandedIds = expandedIds.has(key)
-      ? new Set([...expandedIds].filter(item => item !== key))
-      : new Set([...expandedIds, key]);
+    expandedIds = expandedIds.has(key) ? new Set([...expandedIds].filter(item => item !== key)) : new Set([...expandedIds, key]);
   }
 
   function renderGrpcBodyHtml(body: string) {
-    return renderResponseBodyLines(body, 'json', vm.responseSearch, -1).map(line => line.html).join('\n');
+    return renderResponseBodyLines(body, 'json', vm.responseSearch, -1)
+      .map(line => line.html)
+      .join('\n');
   }
 
   function grpcTrailerSummary() {
     const count = response?.trailers?.length ?? 0;
     return count > 0 ? `${count} trailer${count === 1 ? '' : 's'} received.` : 'No trailer received.';
   }
-
 </script>
 
 {#snippet grpcStatus()}
@@ -349,28 +312,44 @@
 
 {#snippet grpcMeta()}
   {#if response}
-    {#if response.skipped && response.skipReason}<span class="stream-meta-item"><span class="sse-summary-dot"></span><span>{response.skipReason}</span></span>{/if}
+    {#if response.skipped && response.skipReason}<span class="stream-meta-item">
+        <span class="sse-summary-dot"></span><span>{response.skipReason}</span>
+      </span>{/if}
     <span class="stream-meta-item"><span class="sse-summary-dot"></span><span>{response.duration} ms</span></span>
-    {#if response.method?.fullName}<span class="stream-meta-item"><span class="sse-summary-dot"></span><span class="grpc-status-method">{response.method.fullName}</span></span>{/if}
+    {#if response.method?.fullName}<span class="stream-meta-item">
+        <span class="sse-summary-dot"></span><span class="grpc-status-method">{response.method.fullName}</span>
+      </span>{/if}
     {#if allTestSummary}
-      <span class="stream-meta-item"><span class="sse-summary-dot"></span><span class="test-summary-pill" class:all-passed={allTestSummary.allPassed}>{allTestSummary.passed}/{allTestSummary.total} tests</span></span>
+      <span class="stream-meta-item">
+        <span class="sse-summary-dot"></span><span class={['test-summary-pill', { 'all-passed': allTestSummary.allPassed }]}>
+          {allTestSummary.passed}/{allTestSummary.total} tests
+        </span>
+      </span>
     {/if}
   {/if}
 {/snippet}
 
 {#snippet grpcActions()}
-  <button class="btn btn-icon" class:feedback-ok={vm.copiedBody} aria-label={vm.copiedBody ? 'Copied response' : 'Copy response'} onclick={vm.copyGrpcResponseBody} type="button">
+  <button class={['btn btn-icon', { 'feedback-ok': vm.copiedBody }]} aria-label={vm.copiedBody ? 'Copied response' : 'Copy response'} onclick={vm.copyGrpcResponseBody} type="button">
     {#if vm.copiedBody}
-      <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none"><path d="M2 6.5l3 3 6-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none">
+        <path d="M2 6.5l3 3 6-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
     {:else}
-      <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none"><rect x="3" y="1" width="8" height="9" rx="1.2" stroke="currentColor" stroke-width="1.2"/><path d="M1 3.5v7a1.2 1.2 0 001.2 1.2H8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none">
+        <rect x="3" y="1" width="8" height="9" rx="1.2" stroke="currentColor" stroke-width="1.2" /><path d="M1 3.5v7a1.2 1.2 0 001.2 1.2H8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
+      </svg>
     {/if}
   </button>
-  <button class="btn btn-icon" class:feedback-ok={vm.savedResponse} aria-label={vm.savedResponse ? 'Saved response' : 'Save to file'} onclick={vm.saveGrpcResponseFile} type="button">
+  <button class={['btn btn-icon', { 'feedback-ok': vm.savedResponse }]} aria-label={vm.savedResponse ? 'Saved response' : 'Save to file'} onclick={vm.saveGrpcResponseFile} type="button">
     {#if vm.savedResponse}
-      <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none"><path d="M2 6.5l3 3 6-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none">
+        <path d="M2 6.5l3 3 6-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
     {:else}
-      <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none"><path d="M6.5 2v7M4 7l2.5 2.5L9 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 11h9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none">
+        <path d="M6.5 2v7M4 7l2.5 2.5L9 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" /><path d="M2 11h9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+      </svg>
     {/if}
   </button>
 {/snippet}
@@ -378,10 +357,8 @@
 <div class="response-area ws-panel grpc-response-area">
   {#if vm.loading && !response}
     <BirdLoader label="Invoking gRPC method" envelope className="response-loading-state" />
-
   {:else if vm.requestError && !response}
     <ErrorState role="textbox" title="Could not invoke method" message={vm.requestError} />
-
   {:else if response}
     <StreamHeader
       count={shownMessages.length}
@@ -392,22 +369,26 @@
         { id: 'messages', label: 'Messages', badge: receivedCount, controls: 'grpc-response-messages' },
         { id: 'metadata', label: 'Metadata', badge: response.headers?.length || undefined, controls: 'grpc-response-metadata' },
         { id: 'trailers', label: 'Trailers', badge: response.trailers?.length || undefined, controls: 'grpc-response-trailers' },
-        ...(hasScripts ? [{
-          id: 'scripts' as const,
-          label: 'Scripts',
-          className: 'tab-script',
-          controls: 'grpc-response-scripts',
-          badge: scriptProblems || (allTestSummary ? `${allTestSummary.passed}/${allTestSummary.total}` : scriptLogCount || undefined),
-          badgeClass: scriptProblems ? 'badge-fail' : allTestSummary ? (allTestSummary.allPassed ? 'badge-pass' : 'badge-fail') : undefined,
-          badgeLabel: scriptProblems ? `${scriptProblems} script ${scriptProblems === 1 ? 'error' : 'errors'}` : undefined,
-        }] : []),
+        ...(hasScripts
+          ? [
+              {
+                id: 'scripts' as const,
+                label: 'Scripts',
+                className: 'tab-script',
+                controls: 'grpc-response-scripts',
+                badge: scriptProblems || (allTestSummary ? `${allTestSummary.passed}/${allTestSummary.total}` : scriptLogCount || undefined),
+                badgeClass: scriptProblems ? 'badge-fail' : allTestSummary ? (allTestSummary.allPassed ? 'badge-pass' : 'badge-fail') : undefined,
+                badgeLabel: scriptProblems ? `${scriptProblems} script ${scriptProblems === 1 ? 'error' : 'errors'}` : undefined,
+              },
+            ]
+          : []),
       ]}
       tab={vm.grpcResponseTab}
-      ontab={(id) => vm.setActiveGrpcResponseTab(id)}
+      ontab={id => vm.setActiveGrpcResponseTab(id)}
       bind:filter={messageFilter}
       {filterOptions}
       bind:query={searchQuery}
-      bind:searchOpen={searchOpen}
+      bind:searchOpen
       matched={filteredGrpcRows.length}
       searchLabel="Search gRPC messages"
       canRestore={clearActive}
@@ -423,7 +404,7 @@
         {#if scriptErrorMessage}
           <Notice bar className="response-warning">
             {scriptErrorMessage}
-            {#snippet actions()}<button class="btn btn-ghost btn-xs" type="button" onclick={() => vm.setActiveGrpcResponseTab('scripts')}>Open Scripts</button>{/snippet}
+            {#snippet actions()}<button class="btn btn-ghost btn-xs" type="button" onclick={() => vm.setActiveGrpcResponseTab('scripts')}> Open Scripts </button>{/snippet}
           </Notice>
         {/if}
         {#if grpcRows.length === 0}
@@ -435,40 +416,25 @@
         {:else}
           <div class="sse-event-list ws-message-list grpc-message-list" role="log" aria-live="polite" bind:this={messagesListEl}>
             {#each visibleGrpcRows as row (row.key)}
-              {@const expanded = rowExpanded(row.key)}
-              {@const direction = row.kind === 'message' ? grpcMessageDirection(row.message) : 'system'}
-              <div
-                class="sse-event-row"
-                class:sse-event-system={row.kind !== 'message'}
-                class:sse-event-error={row.kind !== 'message'}
-              >
-                <button
-                  class="sse-event-main"
-                  type="button"
-                  aria-label={row.kind === 'message' ? `${direction === 'outgoing' ? 'Sent' : 'Received'} gRPC message` : row.title}
-                  onclick={() => toggleRow(row.key)}
-                >
-                  <span
-                    class="sse-event-arrow ws-event-arrow"
-                    class:incoming={direction === 'incoming'}
-                    class:outgoing={direction === 'outgoing'}
-                    class:system={direction === 'system'}
-                    aria-hidden="true"
-                  >
+              {const expanded = $derived(rowExpanded(row.key))}
+              {const direction = $derived(row.kind === 'message' ? grpcMessageDirection(row.message) : 'system')}
+              <div class={['sse-event-row', { 'sse-event-system': row.kind !== 'message', 'sse-event-error': row.kind !== 'message' }]}>
+                <button class="sse-event-main" type="button" aria-label={row.kind === 'message' ? `${direction === 'outgoing' ? 'Sent' : 'Received'} gRPC message` : row.title} onclick={() => toggleRow(row.key)}>
+                  <span class={['sse-event-arrow ws-event-arrow', { incoming: direction === 'incoming', outgoing: direction === 'outgoing', system: direction === 'system' }]} aria-hidden="true">
                     {#if row.kind === 'message'}
                       {#if direction === 'outgoing'}
                         <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none">
-                          <path d="M6.5 11V2M3 5l3.5-3L10 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+                          <path d="M6.5 11V2M3 5l3.5-3L10 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
                         </svg>
                       {:else}
                         <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none">
-                          <path d="M6.5 2v9M3 8l3.5 3L10 8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+                          <path d="M6.5 2v9M3 8l3.5 3L10 8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
                         </svg>
                       {/if}
                     {:else}
                       <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none">
-                        <circle cx="6.5" cy="6.5" r="5.5" stroke="currentColor" stroke-width="1.2"/>
-                        <path d="M6.5 4v3.5M6.5 9.5v.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+                        <circle cx="6.5" cy="6.5" r="5.5" stroke="currentColor" stroke-width="1.2" />
+                        <path d="M6.5 4v3.5M6.5 9.5v.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
                       </svg>
                     {/if}
                   </span>
@@ -484,8 +450,9 @@
                 {#if expanded}
                   <div class="sse-event-body">
                     {#if row.kind === 'message'}
-                      <!-- eslint-disable-next-line svelte/no-at-html-tags -->
-                      <pre use:chainWheel class="sse-event-data-viewer sse-event-pre sse-event-data-json"><code>{@html renderGrpcBodyHtml(row.body)}</code></pre>
+                      <!-- eslint-disable svelte/no-at-html-tags -->
+                      <pre {@attach fromAction(chainWheel)} class="sse-event-data-viewer sse-event-pre sse-event-data-json"><code>{@html renderGrpcBodyHtml(row.body)}</code></pre>
+                      <!-- eslint-enable svelte/no-at-html-tags -->
                     {:else if row.kind === 'rejected'}
                       <div class="rt-handshake grpc-system-detail">
                         <p class="grpc-system-reason">{row.detail}</p>
@@ -508,12 +475,13 @@
             {/each}
             <ShowMore older className="sse-pagination-row" shown={visibleGrpcRows.length} total={filteredGrpcRows.length} step={PAGE_SIZE} onmore={() => (visibleCount += PAGE_SIZE)} />
             {#if receivedCount > shownMessages.length}
-              <div class="show-more sse-pagination-row stream-dropped-note">{droppedSummary(shownMessages.length, receivedCount, 'message')}</div>
+              <div class="show-more sse-pagination-row stream-dropped-note">
+                {droppedSummary(shownMessages.length, receivedCount, 'message')}
+              </div>
             {/if}
           </div>
         {/if}
       </div>
-
     {:else if vm.grpcResponseTab === 'metadata'}
       <div class="response-headers-table" id="grpc-response-metadata" role="tabpanel" bind:this={metadataPanelEl}>
         {#if response.headers?.length}
@@ -527,7 +495,6 @@
           <EmptyState title="No response metadata" className="response-placeholder response-empty-state" />
         {/if}
       </div>
-
     {:else if vm.grpcResponseTab === 'trailers'}
       <div class="response-headers-table" id="grpc-response-trailers" role="tabpanel" bind:this={trailersPanelEl}>
         {#if response.trailers?.length}
@@ -541,13 +508,11 @@
           <EmptyState title="No response trailers" className="response-placeholder response-empty-state" />
         {/if}
       </div>
-
     {:else if vm.grpcResponseTab === 'scripts'}
       <div class="test-results-panel" id="grpc-response-scripts" role="tabpanel" bind:this={testResultsPanel}>
         <ScriptResults preRequestResult={response.preRequestResult} testResult={response.testResult} stateKey={vm.activeRequestId} scrollEl={testResultsPanel} />
       </div>
     {/if}
-
   {:else}
     <ResponseIdleState kind="grpc" />
   {/if}

@@ -16,5 +16,7 @@
     <img class="secret-logo-img" src={logo.src} alt="" draggable="false" />
   </span>
 {:else}
-  <span class="secret-logo secret-logo-{size}" class:secret-logo-wide={text.length > 2} data-provider-type={type} aria-hidden="true">{text}</span>
+  <span class={[['secret-logo secret-logo-', size].join(''), { 'secret-logo-wide': text.length > 2 }]} data-provider-type={type} aria-hidden="true">
+    {text}
+  </span>
 {/if}

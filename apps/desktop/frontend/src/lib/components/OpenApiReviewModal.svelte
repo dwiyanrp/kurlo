@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import AddCloseIcon from './AddCloseIcon.svelte';
   import { trapFocus } from '../a11y';
   import { methodColor } from '../utils';
@@ -13,15 +14,7 @@
     onAcceptAll,
     onSkip,
     onClose,
-  }: {
-    review: OpenApiReviewState;
-    collectionName: string;
-    onSelection: (selection: OpenApiSelection) => void;
-    onApply: () => void;
-    onAcceptAll: () => void;
-    onSkip: () => void;
-    onClose: () => void;
-  } = $props();
+  }: { review: OpenApiReviewState; collectionName: string; onSelection: (selection: OpenApiSelection) => void; onApply: () => void; onAcceptAll: () => void; onSkip: () => void; onClose: () => void } = $props();
 
   const GROUPS: Array<{ kind: OpenApiEndpointKind; title: string; hint: string }> = [
     { kind: 'new', title: 'New', hint: 'Added to the collection, in the folder of their first tag.' },
@@ -88,22 +81,32 @@
 {#snippet fieldDiff(fields: OpenApiFieldChange[])}
   <div class="openapi-review-fields">
     {#each fields as field (field.field)}
-      <div class="openapi-review-field" class:conflict={field.conflict}>
-        <span class="openapi-review-field-name">{field.label}{#if field.conflict}<span class="openapi-review-tag">conflict</span>{/if}</span>
+      <div class={['openapi-review-field', { conflict: field.conflict }]}>
+        <span class="openapi-review-field-name">
+          {field.label}{#if field.conflict}<span class="openapi-review-tag">conflict</span>{/if}
+        </span>
         <div class="openapi-review-values">
-          <div><span class="openapi-review-side">Yours</span><pre>{field.local}</pre></div>
-          <div><span class="openapi-review-side">Spec</span><pre>{field.spec}</pre></div>
+          <div>
+            <span class="openapi-review-side">Yours</span>
+            <pre>{field.local}</pre>
+          </div>
+          <div>
+            <span class="openapi-review-side">Spec</span>
+            <pre>{field.spec}</pre>
+          </div>
         </div>
       </div>
     {/each}
   </div>
 {/snippet}
 
-<div class="dialog-backdrop" role="presentation" onmousedown={(event) => event.target === event.currentTarget && onClose()}>
-  <div class="modal openapi-review" role="dialog" aria-modal="true" aria-labelledby="openapi-review-title" tabindex="-1" use:trapFocus onkeydown={onKeydown}>
+<div class="dialog-backdrop" role="presentation" onmousedown={event => event.target === event.currentTarget && onClose()}>
+  <div class="modal openapi-review" role="dialog" aria-modal="true" aria-labelledby="openapi-review-title" tabindex="-1" {@attach fromAction(trapFocus)} onkeydown={onKeydown}>
     <div class="modal-head">
       <h2 class="modal-title" id="openapi-review-title">Spec changes · {collectionName}</h2>
-      <button type="button" class="btn btn-ghost btn-icon" onclick={onClose} aria-label="Close dialog"><AddCloseIcon /></button>
+      <button type="button" class="btn btn-ghost btn-icon" onclick={onClose} aria-label="Close dialog">
+        <AddCloseIcon />
+      </button>
     </div>
     <div class="openapi-review-body">
       {#if review.firstSync}
@@ -120,8 +123,8 @@
               </button>
               {#if plan.collection.conflict}
                 <div class="segmented" role="radiogroup" aria-label="Collection conflict">
-                  <button class="segmented-item" type="button" role="radio" aria-checked={!selection.collectionUseSpec} onclick={() => onSelection({ ...selection, collectionUseSpec: false })}>Keep mine</button>
-                  <button class="segmented-item" type="button" role="radio" aria-checked={selection.collectionUseSpec} onclick={() => onSelection({ ...selection, collectionUseSpec: true })}>Use spec</button>
+                  <button class="segmented-item" type="button" role="radio" aria-checked={!selection.collectionUseSpec} onclick={() => onSelection({ ...selection, collectionUseSpec: false })}> Keep mine </button>
+                  <button class="segmented-item" type="button" role="radio" aria-checked={selection.collectionUseSpec} onclick={() => onSelection({ ...selection, collectionUseSpec: true })}> Use spec </button>
                 </div>
               {/if}
             </div>
@@ -134,7 +137,9 @@
           <div class="openapi-review-group-head">
             <strong>{group.title} <span class="openapi-review-count">{group.items.length}</span></strong>
             <span>{group.hint}</span>
-            <button class="btn-link" type="button" onclick={() => toggleGroup(group.items)}>{group.items.every(item => selection.selected.has(item.id)) ? 'Untick all' : 'Tick all'}</button>
+            <button class="btn-link" type="button" onclick={() => toggleGroup(group.items)}>
+              {group.items.every(item => selection.selected.has(item.id)) ? 'Untick all' : 'Tick all'}
+            </button>
           </div>
           {#each group.items as item (item.id)}
             <div class="openapi-review-item">
@@ -147,8 +152,8 @@
                 </button>
                 {#if item.kind === 'conflict'}
                   <div class="segmented" role="radiogroup" aria-label={`Conflict in ${item.key}`}>
-                    <button class="segmented-item" type="button" role="radio" aria-checked={!selection.useSpec.has(item.id)} onclick={() => choose(item.id, false)}>Keep mine</button>
-                    <button class="segmented-item" type="button" role="radio" aria-checked={selection.useSpec.has(item.id)} onclick={() => choose(item.id, true)}>Use spec</button>
+                    <button class="segmented-item" type="button" role="radio" aria-checked={!selection.useSpec.has(item.id)} onclick={() => choose(item.id, false)}> Keep mine </button>
+                    <button class="segmented-item" type="button" role="radio" aria-checked={selection.useSpec.has(item.id)} onclick={() => choose(item.id, true)}> Use spec </button>
                   </div>
                 {/if}
               </div>
@@ -161,8 +166,10 @@
     <div class="modal-foot openapi-review-foot">
       <button class="btn btn-ghost" type="button" disabled={review.applying} onclick={onSkip}>Skip this version</button>
       <span class="openapi-review-spacer"></span>
-      <button class="btn btn-secondary" type="button" disabled={review.applying} onclick={onAcceptAll}>Accept all</button>
-      <button class="btn btn-primary" type="button" disabled={review.applying} onclick={onApply}>{review.applying ? 'Applying…' : `Apply ${selectedCount || ''}`.trim()}</button>
+      <button class="btn btn-secondary" type="button" disabled={review.applying} onclick={onAcceptAll}> Accept all </button>
+      <button class="btn btn-primary" type="button" disabled={review.applying} onclick={onApply}>
+        {review.applying ? 'Applying…' : `Apply ${selectedCount || ''}`.trim()}
+      </button>
     </div>
   </div>
 </div>

@@ -22,17 +22,7 @@
   import LoadShapeChart from './LoadShapeChart.svelte';
   import LoadValidationMessages from './LoadValidationMessages.svelte';
 
-  let {
-    draft = $bindable(),
-    requests,
-    disabled = false,
-    problems = [],
-  }: {
-    draft: LoadTest;
-    requests: SavedRequest[];
-    disabled?: boolean;
-    problems?: string[];
-  } = $props();
+  let { draft = $bindable(), requests, disabled = false, problems = [] }: { draft: LoadTest; requests: SavedRequest[]; disabled?: boolean; problems?: string[] } = $props();
 
   const MODELS: Array<{ value: LoadModel; label: string; hint: string }> = [
     { value: 'vus', label: 'Virtual users', hint: 'Users loop through the flow. If the server slows down, fewer requests go out.' },
@@ -99,9 +89,7 @@
       ];
       setExecutor({ type: model === 'rate' ? 'ramping-arrival-rate' : 'ramping-vus', stages, ...pool });
     } else {
-      setExecutor(model === 'rate'
-        ? { type: 'constant-arrival-rate', rate: amount, durationMs: duration, ...pool }
-        : { type: 'constant-vus', vus: amount, durationMs: duration });
+      setExecutor(model === 'rate' ? { type: 'constant-arrival-rate', rate: amount, durationMs: duration, ...pool } : { type: 'constant-vus', vus: amount, durationMs: duration });
     }
   }
 
@@ -198,20 +186,24 @@
       <span class="loadtest-hint loadtest-section-note">The shape scales from your normal load.</span>
       <label class="loadtest-target">
         <span class="loadtest-hint">Normal load</span>
-        <input class="field field-mono loadtest-number" type="number" min="1" value={target} aria-label="Normal load" {disabled} oninput={(event) => (target = inputCount(event) || target)} />
+        <input class="field field-mono loadtest-number" type="number" min="1" value={target} aria-label="Normal load" {disabled} oninput={event => (target = inputCount(event) || target)} />
         <span class="loadtest-hint">{unit}</span>
       </label>
     </div>
     <div class="loadtest-presets">
       {#each LOAD_PRESETS as preset (preset.id)}
-        <button class="option-card loadtest-preset" class:active={activePreset === preset.id} aria-pressed={activePreset === preset.id} type="button" {disabled} onclick={() => applyPreset(preset.id)}>
-          <svg class="loadtest-preset-shape" viewBox="-1 -1 102 24" preserveAspectRatio="none" aria-hidden="true"><polyline points={presetShape(preset.id)} /></svg>
+        <button class={['option-card loadtest-preset', { active: activePreset === preset.id }]} aria-pressed={activePreset === preset.id} type="button" {disabled} onclick={() => applyPreset(preset.id)}>
+          <svg class="loadtest-preset-shape" viewBox="-1 -1 102 24" preserveAspectRatio="none" aria-hidden="true">
+            <polyline points={presetShape(preset.id)} />
+          </svg>
           <strong>{preset.label}</strong>
           <span>{preset.hint}</span>
         </button>
       {/each}
-      <div class="option-card loadtest-preset loadtest-preset-custom" class:active={!activePreset} aria-current={activePreset ? undefined : 'true'}>
-        <svg class="loadtest-preset-shape" viewBox="-1 -1 102 24" preserveAspectRatio="none" aria-hidden="true"><polyline points={stagesToPolyline(executor, 100, 22)} /></svg>
+      <div class={['option-card loadtest-preset loadtest-preset-custom', { active: !activePreset }]} aria-current={activePreset ? undefined : 'true'}>
+        <svg class="loadtest-preset-shape" viewBox="-1 -1 102 24" preserveAspectRatio="none" aria-hidden="true">
+          <polyline points={stagesToPolyline(executor, 100, 22)} />
+        </svg>
         <strong>Custom</strong>
         <span>{activePreset ? 'change any value to make it your own' : 'your own settings, not a preset'}</span>
       </div>
@@ -221,13 +213,13 @@
     <div class="loadtest-section-head">
       <h2 class="loadtest-section-title">Load</h2>
       <div class="segmented segmented-md loadtest-shape-switch" role="radiogroup" aria-label="Shape">
-        <button class="segmented-item" type="button" role="radio" aria-checked={!ramping} {disabled} onclick={() => setShape(false)}>Constant</button>
-        <button class="segmented-item" type="button" role="radio" aria-checked={ramping} {disabled} onclick={() => setShape(true)}>Stages</button>
+        <button class="segmented-item" type="button" role="radio" aria-checked={!ramping} {disabled} onclick={() => setShape(false)}> Constant </button>
+        <button class="segmented-item" type="button" role="radio" aria-checked={ramping} {disabled} onclick={() => setShape(true)}> Stages </button>
       </div>
     </div>
     <div class="loadtest-models" role="radiogroup" aria-label="Load model">
       {#each MODELS as option (option.value)}
-        <button class="option-card loadtest-model" class:active={model === option.value} type="button" role="radio" aria-checked={model === option.value} aria-label={option.label} {disabled} onclick={() => setModel(option.value)}>
+        <button class={['option-card loadtest-model', { active: model === option.value }]} type="button" role="radio" aria-checked={model === option.value} aria-label={option.label} {disabled} onclick={() => setModel(option.value)}>
           <span class="loadtest-radio-dot" aria-hidden="true"></span>
           <span class="loadtest-model-copy">
             <strong>{option.label}</strong>
@@ -253,27 +245,84 @@
             <span role="columnheader"></span>
           </div>
           {#each executor.stages ?? [] as stage, index (index)}
-            {@const previous = index ? executor.stages?.[index - 1]?.target ?? 0 : 0}
-            <div class="loadtest-stage" class:active={highlightedStage === index} role="row" tabindex="-1" onmouseenter={() => (highlightedStage = index)} onmouseleave={() => (highlightedStage = -1)} onfocusin={() => (highlightedStage = index)} onfocusout={() => (highlightedStage = -1)}>
+            {const previous = $derived(index ? (executor.stages?.[index - 1]?.target ?? 0) : 0)}
+            <div
+              class={['loadtest-stage', { active: highlightedStage === index }]}
+              role="row"
+              tabindex="-1"
+              onmouseenter={() => (highlightedStage = index)}
+              onmouseleave={() => (highlightedStage = -1)}
+              onfocusin={() => (highlightedStage = index)}
+              onfocusout={() => (highlightedStage = -1)}
+            >
               <span role="cell" class="loadtest-stage-name">{index + 1}<small>{previous} → {stage.target}</small></span>
-              <span role="cell"><input class="field field-mono loadtest-duration" value={formatDuration(stage.durationMs)} aria-label={`Stage ${index + 1} duration`} aria-invalid={problems.includes(`Stage ${index + 1} needs a duration.`)} spellcheck="false" {disabled} onchange={(event) => durationInput(event, stage.durationMs, ms => (stage.durationMs = ms))} autocomplete="off" autocorrect="off" autocapitalize="none" /></span>
-              <span role="cell"><input class="field field-mono loadtest-number" type="number" min="0" value={stage.target} aria-label={`Stage ${index + 1} target`} {disabled} oninput={(event) => (stage.target = Math.max(0, Math.round(Number(inputValue(event)) || 0)))} /></span>
-              <span role="cell"><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label={`Remove stage ${index + 1}`} {disabled} onclick={() => removeStage(index)}><AddCloseIcon /></button></span>
+              <span role="cell">
+                <input
+                  class="field field-mono loadtest-duration"
+                  value={formatDuration(stage.durationMs)}
+                  aria-label={`Stage ${index + 1} duration`}
+                  aria-invalid={problems.includes(`Stage ${index + 1} needs a duration.`)}
+                  spellcheck="false"
+                  {disabled}
+                  onchange={event => durationInput(event, stage.durationMs, ms => (stage.durationMs = ms))}
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="none"
+                />
+              </span>
+              <span role="cell">
+                <input
+                  class="field field-mono loadtest-number"
+                  type="number"
+                  min="0"
+                  value={stage.target}
+                  aria-label={`Stage ${index + 1} target`}
+                  {disabled}
+                  oninput={event => (stage.target = Math.max(0, Math.round(Number(inputValue(event)) || 0)))}
+                />
+              </span>
+              <span role="cell">
+                <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label={`Remove stage ${index + 1}`} {disabled} onclick={() => removeStage(index)}>
+                  <AddCloseIcon />
+                </button>
+              </span>
             </div>
             <LoadValidationMessages problems={problems.filter(problem => problem.startsWith(`Stage ${index + 1} `) || problem.startsWith(`Stage ${index + 1}:`))} />
           {/each}
         </div>
-        <button class="btn btn-dashed btn-sm loadtest-inline-add" type="button" {disabled} onclick={addStage}><AddCloseIcon add /> Add stage</button>
+        <button class="btn btn-dashed btn-sm loadtest-inline-add" type="button" {disabled} onclick={addStage}>
+          <AddCloseIcon add /> Add stage
+        </button>
       {:else}
         <div class="loadtest-parameter-grid">
           <label class="loadtest-field">
             <span class="loadtest-label">{model === 'rate' ? 'Iterations per second' : 'Virtual users'}</span>
-            <input class="field field-mono loadtest-number" type="number" min="1" value={model === 'rate' ? executor.rate ?? 0 : executor.vus ?? 0} aria-label={model === 'rate' ? 'Iterations per second' : 'Virtual users'} aria-invalid={problems.includes(amountProblem)} {disabled} oninput={(event) => setAmount(inputCount(event))} />
+            <input
+              class="field field-mono loadtest-number"
+              type="number"
+              min="1"
+              value={model === 'rate' ? (executor.rate ?? 0) : (executor.vus ?? 0)}
+              aria-label={model === 'rate' ? 'Iterations per second' : 'Virtual users'}
+              aria-invalid={problems.includes(amountProblem)}
+              {disabled}
+              oninput={event => setAmount(inputCount(event))}
+            />
             <LoadValidationMessages problems={problems.filter(problem => problem === amountProblem)} />
           </label>
           <label class="loadtest-field">
             <span class="loadtest-label">Duration</span>
-            <input class="field field-mono loadtest-duration" value={formatDuration(executor.durationMs ?? 0)} aria-label="Duration" aria-invalid={problems.includes('Set how long the test runs.')} spellcheck="false" {disabled} onchange={(event) => durationInput(event, executor.durationMs ?? 0, ms => (executor.durationMs = ms))} autocomplete="off" autocorrect="off" autocapitalize="none" />
+            <input
+              class="field field-mono loadtest-duration"
+              value={formatDuration(executor.durationMs ?? 0)}
+              aria-label="Duration"
+              aria-invalid={problems.includes('Set how long the test runs.')}
+              spellcheck="false"
+              {disabled}
+              onchange={event => durationInput(event, executor.durationMs ?? 0, ms => (executor.durationMs = ms))}
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="none"
+            />
             <LoadValidationMessages problems={problems.filter(problem => problem === 'Set how long the test runs.')} />
           </label>
         </div>
@@ -282,17 +331,42 @@
         <div class="loadtest-parameter-grid">
           <label class="loadtest-field">
             <span class="loadtest-label">Users prepared</span>
-            <input class="field field-mono loadtest-number" type="number" min="1" value={executor.preAllocatedVUs ?? 0} aria-label="Users prepared" aria-invalid={problems.includes('Set how many virtual users to prepare.')} {disabled} oninput={(event) => setPool('preAllocatedVUs', inputCount(event))} />
+            <input
+              class="field field-mono loadtest-number"
+              type="number"
+              min="1"
+              value={executor.preAllocatedVUs ?? 0}
+              aria-label="Users prepared"
+              aria-invalid={problems.includes('Set how many virtual users to prepare.')}
+              {disabled}
+              oninput={event => setPool('preAllocatedVUs', inputCount(event))}
+            />
             <LoadValidationMessages problems={problems.filter(problem => problem === 'Set how many virtual users to prepare.')} />
           </label>
           <label class="loadtest-field">
             <span class="loadtest-label">Users at most</span>
-            <input class="field field-mono loadtest-number" type="number" min="1" value={executor.maxVUs ?? 0} aria-label="Users at most" aria-invalid={problems.includes('The virtual user limit is lower than the number prepared.')} {disabled} oninput={(event) => setPool('maxVUs', inputCount(event))} />
+            <input
+              class="field field-mono loadtest-number"
+              type="number"
+              min="1"
+              value={executor.maxVUs ?? 0}
+              aria-label="Users at most"
+              aria-invalid={problems.includes('The virtual user limit is lower than the number prepared.')}
+              {disabled}
+              oninput={event => setPool('maxVUs', inputCount(event))}
+            />
             <LoadValidationMessages problems={problems.filter(problem => problem === 'The virtual user limit is lower than the number prepared.')} />
           </label>
         </div>
       {/if}
-      <LoadValidationMessages problems={problems.filter(problem => !problem.startsWith('Threshold ') && !problem.startsWith('Stage ') && ![amountProblem, 'Set how long the test runs.', 'Set how many virtual users to prepare.', 'The virtual user limit is lower than the number prepared.'].includes(problem))} />
+      <LoadValidationMessages
+        problems={problems.filter(
+          problem =>
+            !problem.startsWith('Threshold ') &&
+            !problem.startsWith('Stage ') &&
+            ![amountProblem, 'Set how long the test runs.', 'Set how many virtual users to prepare.', 'The virtual user limit is lower than the number prepared.'].includes(problem),
+        )}
+      />
     </div>
   </section>
   <section class="loadtest-section">
@@ -304,26 +378,40 @@
       <div class="loadtest-threshold">
         <div class="loadtest-threshold-line">
           {#if !isRate(threshold)}
-            <Select className="loadtest-stat" ariaLabel="Statistic" value={threshold.stat} options={DURATION_STATS} {disabled} onChange={(value) => (threshold.stat = value)} />
+            <Select className="loadtest-stat" ariaLabel="Statistic" value={threshold.stat} options={DURATION_STATS} {disabled} onChange={value => (threshold.stat = value)} />
           {/if}
-          <Select className="loadtest-metric" ariaLabel="Metric" value={threshold.metric} options={METRICS} {disabled} onChange={(value) => setMetric(threshold, value)} />
+          <Select className="loadtest-metric" ariaLabel="Metric" value={threshold.metric} options={METRICS} {disabled} onChange={value => setMetric(threshold, value)} />
           <span class="loadtest-word">of</span>
-          <Select className="loadtest-applies" ariaLabel="Applies to" value={threshold.step ?? ''} options={stepOptions} {disabled} onChange={(value) => setThresholdStep(threshold, value)} />
+          <Select className="loadtest-applies" ariaLabel="Applies to" value={threshold.step ?? ''} options={stepOptions} {disabled} onChange={value => setThresholdStep(threshold, value)} />
           <span class="loadtest-word">must be</span>
-          <Select className="loadtest-op" ariaLabel="Comparison" value={threshold.op} options={OPS} {disabled} onChange={(value) => (threshold.op = value)} />
-          <input class="field field-mono loadtest-number" type="number" min="0" step="any" value={thresholdValueText(threshold)} aria-label="Limit" aria-invalid={problems.includes(`Threshold ${index + 1}: the limit is out of range.`)} {disabled} oninput={(event) => setThresholdValue(threshold, inputValue(event))} />
+          <Select className="loadtest-op" ariaLabel="Comparison" value={threshold.op} options={OPS} {disabled} onChange={value => (threshold.op = value)} />
+          <input
+            class="field field-mono loadtest-number"
+            type="number"
+            min="0"
+            step="any"
+            value={thresholdValueText(threshold)}
+            aria-label="Limit"
+            aria-invalid={problems.includes(`Threshold ${index + 1}: the limit is out of range.`)}
+            {disabled}
+            oninput={event => setThresholdValue(threshold, inputValue(event))}
+          />
           <span class="loadtest-word">{isRate(threshold) ? '%' : 'ms'}</span>
           <span class="loadtest-threshold-end">
             <label class="check-label">
-              <input class="check" type="checkbox" checked={Boolean(threshold.abortOnFail)} {disabled} onchange={(event) => setAbort(threshold, event.currentTarget.checked)} />
+              <input class="check" type="checkbox" checked={Boolean(threshold.abortOnFail)} {disabled} onchange={event => setAbort(threshold, event.currentTarget.checked)} />
               Stop the test early
             </label>
-            <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Remove threshold" {disabled} onclick={() => removeThreshold(index)}><AddCloseIcon /></button>
+            <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Remove threshold" {disabled} onclick={() => removeThreshold(index)}>
+              <AddCloseIcon />
+            </button>
           </span>
         </div>
         <LoadValidationMessages problems={problems.filter(problem => problem.startsWith(`Threshold ${index + 1}:`) || problem.startsWith(`Threshold ${index + 1} `))} />
       </div>
     {/each}
-    <button class="btn btn-dashed btn-sm loadtest-inline-add" type="button" {disabled} onclick={addThreshold}><AddCloseIcon add /> Add threshold</button>
+    <button class="btn btn-dashed btn-sm loadtest-inline-add" type="button" {disabled} onclick={addThreshold}>
+      <AddCloseIcon add /> Add threshold
+    </button>
   </section>
 </div>

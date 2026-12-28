@@ -83,12 +83,12 @@
       <span></span>
     </div>
     {#if resizable}
-      <button class="kv-col-resizer kv-col-resizer--key" type="button" onmousedown={(e) => vm.startColResize('key', e)} aria-label="Resize {keyName} column"></button>
-      <button class="kv-col-resizer kv-col-resizer--value" type="button" onmousedown={(e) => vm.startColResize('val', e)} aria-label="Resize {valueName} column"></button>
+      <button class="kv-col-resizer kv-col-resizer--key" type="button" onmousedown={e => vm.startColResize('key', e)} aria-label="Resize {keyName} column"></button>
+      <button class="kv-col-resizer kv-col-resizer--value" type="button" onmousedown={e => vm.startColResize('val', e)} aria-label="Resize {valueName} column"></button>
     {/if}
     {@render before?.()}
     {#each rows as row, i (row.id)}
-      <div class="kv-row" data-testid={testId} class:inactive-row={!row.enabled && (row.key || row.value || row.description)}>
+      <div class={['kv-row', { 'inactive-row': !row.enabled && (row.key || row.value || row.description) }]} data-testid={testId}>
         <input type="checkbox" class="check" bind:checked={row.enabled} onchange={() => onchange?.()} aria-label="Enable{suffix}" disabled={!row.key && !row.value} />
         {#if keyCell}
           {@render keyCell(row, i, () => edited(i))}
@@ -109,7 +109,9 @@
         {:else}
           <span></span>
         {/if}
-        <button class="btn btn-ghost btn-icon btn-sm kv-del" type="button" onclick={() => remove(i)} aria-label="Remove{suffix}"><AddCloseIcon /></button>
+        <button class="btn btn-ghost btn-icon btn-sm kv-del" type="button" onclick={() => remove(i)} aria-label="Remove{suffix}">
+          <AddCloseIcon />
+        </button>
       </div>
     {/each}
     {@render after?.()}

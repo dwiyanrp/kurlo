@@ -39,9 +39,7 @@
     if (specId) vm.clearGrpcProtoFile();
     vm.grpcUseReflection = true;
     vm.grpcServiceError = '';
-    vm.grpcServiceStatus = methodCount
-      ? `${methodCount} method${methodCount === 1 ? '' : 's'} loaded`
-      : '';
+    vm.grpcServiceStatus = methodCount ? `${methodCount} method${methodCount === 1 ? '' : 's'} loaded` : '';
     vm.scheduleActiveRequestPersist();
     void vm.discoverGrpcServices();
   }
@@ -53,10 +51,20 @@
       <div class="grpc-spec">
         <span class="grpc-spec-label">Spec from this workspace</span>
         <div class="grpc-spec-row">
-          <Select value={specId ? specReference(specId) : ''} options={[{ value: '', label: 'None' }, ...(specId && !spec ? [{ value: specReference(specId), label: `${specId} (not in this workspace)` }] : []), ...specs.map(item => ({ value: specReference(item.id), label: item.name }))]} ariaLabel="Spec from this workspace" searchable={specs.length > 8} floating disabled={vm.grpcServiceLoading} onChange={useSpec} />
+          <Select
+            value={specId ? specReference(specId) : ''}
+            options={[{ value: '', label: 'None' }, ...(specId && !spec ? [{ value: specReference(specId), label: `${specId} (not in this workspace)` }] : []), ...specs.map(item => ({ value: specReference(item.id), label: item.name }))]}
+            ariaLabel="Spec from this workspace"
+            searchable={specs.length > 8}
+            floating
+            disabled={vm.grpcServiceLoading}
+            onChange={useSpec}
+          />
           {#if spec}
-            <span class="grpc-spec-version">{apiSpecVersionText(spec, spec.version || appVm.apiSpecStatusOf(spec.id).version)}</span>
-            <button class="btn-link" type="button" onclick={() => appVm.openApiReference({ specId, operation: vm.grpcMethod })}>Open reference</button>
+            <span class="grpc-spec-version">
+              {apiSpecVersionText(spec, spec.version || appVm.apiSpecStatusOf(spec.id).version)}
+            </span>
+            <button class="btn-link" type="button" onclick={() => appVm.openApiReference({ specId, operation: vm.grpcMethod })}> Open reference </button>
           {/if}
         </div>
       </div>
@@ -65,7 +73,8 @@
     <div class="graphql-schema-select-wrap">
       <div class="graphql-schema-select-row">
         <div class="graphql-schema-select-field">
-          <input class="field"
+          <input
+            class="field"
             value={schemaValue}
             placeholder="Select a Protobuf schema or paste link to one"
             spellcheck="false"
@@ -76,15 +85,9 @@
             autocorrect="off"
             autocapitalize="none"
           />
-          <button
-            class="btn btn-ghost btn-icon btn-sm graphql-select-toggle"
-            type="button"
-            aria-label="Choose protobuf schema"
-            onclick={vm.importGrpcProtoFile}
-            disabled={vm.grpcServiceLoading}
-          >
+          <button class="btn btn-ghost btn-icon btn-sm graphql-select-toggle" type="button" aria-label="Choose protobuf schema" onclick={vm.importGrpcProtoFile} disabled={vm.grpcServiceLoading}>
             <svg width="0.875rem" height="0.875rem" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-              <path d="M3 5l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M3 5l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </button>
         </div>
@@ -92,14 +95,7 @@
     </div>
 
     <div class="graphql-import-link-row">
-      <button
-        class="btn-link graphql-import-link-btn"
-        type="button"
-        onclick={vm.importGrpcProtoFile}
-        disabled={vm.grpcServiceLoading}
-      >
-        Import a .proto file
-      </button>
+      <button class="btn-link graphql-import-link-btn" type="button" onclick={vm.importGrpcProtoFile} disabled={vm.grpcServiceLoading}> Import a .proto file </button>
     </div>
 
     {#if !specId && (vm.grpcProtoFileName || vm.grpcProtoImportPaths.length)}
@@ -108,12 +104,14 @@
           <div class="grpc-proto-row">
             <span class="grpc-proto-icon" aria-hidden="true">&lt;/&gt;</span>
             <span class="grpc-proto-name">{vm.grpcProtoFileName}</span>
-            <button class="btn btn-ghost btn-icon btn-sm kv-del" type="button" onclick={vm.clearGrpcProtoFile} aria-label="Clear proto file"><AddCloseIcon /></button>
+            <button class="btn btn-ghost btn-icon btn-sm kv-del" type="button" onclick={vm.clearGrpcProtoFile} aria-label="Clear proto file">
+              <AddCloseIcon />
+            </button>
           </div>
         {/if}
 
         <div class="grpc-import-path-actions">
-          <button class="btn btn-secondary btn-sm toolbar-btn" type="button" onclick={vm.addGrpcProtoImportPath} disabled={vm.grpcServiceLoading}>Add import path</button>
+          <button class="btn btn-secondary btn-sm toolbar-btn" type="button" onclick={vm.addGrpcProtoImportPath} disabled={vm.grpcServiceLoading}> Add import path </button>
           {#if vm.grpcProtoFilePath.trim()}
             <button class="btn btn-secondary btn-sm toolbar-btn" type="button" onclick={vm.discoverGrpcServices} disabled={vm.grpcServiceLoading}>
               {#if vm.grpcServiceLoading}<BirdSpinner />{/if}
@@ -127,7 +125,9 @@
             {#each vm.grpcProtoImportPaths as path, index (index)}
               <span class="grpc-import-path">
                 {path}
-                <button class="btn btn-ghost btn-icon btn-xs" type="button" onclick={() => vm.removeGrpcProtoImportPath(index)} aria-label="Remove import path"><AddCloseIcon /></button>
+                <button class="btn btn-ghost btn-icon btn-xs" type="button" onclick={() => vm.removeGrpcProtoImportPath(index)} aria-label="Remove import path">
+                  <AddCloseIcon />
+                </button>
               </span>
             {/each}
           </div>
@@ -140,18 +140,13 @@
     </div>
 
     <div class="graphql-introspection-row">
-      <button
-        class="graphql-introspection-status"
-        type="button"
-        onclick={useReflection}
-        disabled={vm.grpcServiceLoading}
-      >
+      <button class="graphql-introspection-status" type="button" onclick={useReflection} disabled={vm.grpcServiceLoading}>
         {#if vm.grpcServiceLoading}
           <BirdSpinner />
         {:else}
           <span class="graphql-introspection-check" aria-hidden="true">
             <svg width="0.875rem" height="0.875rem" viewBox="0 0 14 14" fill="none">
-              <path d="M3.2 7.1l2.4 2.4 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M3.2 7.1l2.4 2.4 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </span>
         {/if}
@@ -165,7 +160,7 @@
         disabled={vm.grpcServiceLoading || (!vm.grpcUseReflection && !vm.grpcProtoFilePath.trim())}
       >
         <svg width="1.125rem" height="1.125rem" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-          <path d="M14.5 8.2A5.6 5.6 0 0 0 4.2 5.5L3 7.2M3.5 3.6v3.6h3.6M3.5 9.8a5.6 5.6 0 0 0 10.3 2.7l1.2-1.7M14.5 14.4v-3.6h-3.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M14.5 8.2A5.6 5.6 0 0 0 4.2 5.5L3 7.2M3.5 3.6v3.6h3.6M3.5 9.8a5.6 5.6 0 0 0 10.3 2.7l1.2-1.7M14.5 14.4v-3.6h-3.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
       </button>
     </div>
@@ -174,7 +169,8 @@
       <Notice>{vm.grpcServiceError}</Notice>
     {:else if vm.grpcServiceStatus}
       <span class="graphql-schema-status graphql-schema-status--standalone">
-        {vm.grpcServiceStatus}{#if vm.grpcServiceDefinition.source} · {vm.grpcServiceDefinition.source}{/if}
+        {vm.grpcServiceStatus}{#if vm.grpcServiceDefinition.source}
+          · {vm.grpcServiceDefinition.source}{/if}
       </span>
     {/if}
   </div>
@@ -263,6 +259,4 @@
     font-family: var(--font-mono);
     font-size: var(--text-caption);
   }
-
-
 </style>

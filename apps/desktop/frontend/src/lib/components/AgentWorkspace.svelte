@@ -47,5 +47,11 @@
 {/if}
 
 <style>
-  .agent-mode-workspace { display: flex; flex-direction: column; min-height: 0; height: 100%; flex: 1; }
+  .agent-mode-workspace {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+    flex: 1;
+  }
 </style>

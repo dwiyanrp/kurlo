@@ -12,17 +12,7 @@
     reveal = false,
     conceal = false,
     children,
-  }: {
-    title: string;
-    summary?: string;
-    storageKey: string;
-    defaultOpen?: boolean;
-    variant?: 'details' | 'settings';
-    forceOpen?: boolean;
-    reveal?: boolean;
-    conceal?: boolean;
-    children: Snippet;
-  } = $props();
+  }: { title: string; summary?: string; storageKey: string; defaultOpen?: boolean; variant?: 'details' | 'settings'; forceOpen?: boolean; reveal?: boolean; conceal?: boolean; children: Snippet } = $props();
 
   const key = $derived(`kurlo.disclosure.${storageKey}`);
 
@@ -46,7 +36,7 @@
   }
 </script>
 
-<section class="disclosure {variant}" class:open aria-label={title}>
+<section class={[['disclosure ', variant].join(''), { open }]} aria-label={title}>
   <h3 class="disclosure-heading">
     <button class="disclosure-toggle" type="button" aria-expanded={open} onclick={toggle}>
       <span class="disclosure-title">{title}</span>

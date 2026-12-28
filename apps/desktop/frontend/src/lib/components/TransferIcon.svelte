@@ -71,24 +71,26 @@
     --transfer-size: 1.5rem;
   }
 
-  img, .file-icon {
+  img,
+  .file-icon {
     width: var(--transfer-size, 1.25rem);
     height: var(--transfer-size, 1.25rem);
     object-fit: contain;
   }
 
-  img[data-format="bruno"], img[data-format="opencollection"] {
+  img[data-format='bruno'],
+  img[data-format='opencollection'] {
     width: 1.5rem;
     height: 1.5rem;
   }
 
-  :global([data-theme="dark"]) img[data-format="openapi"] {
+  :global([data-theme='dark']) img[data-format='openapi'] {
     padding: var(--space-0-5);
     border-radius: var(--radius-md);
     background: var(--text);
   }
 
-  :global([data-theme="dark"]) img[data-format="opencollection"] {
+  :global([data-theme='dark']) img[data-format='opencollection'] {
     filter: invert(1);
   }
 </style>

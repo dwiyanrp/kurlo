@@ -56,29 +56,41 @@
 
 {#snippet inline(nodes: MdInline[])}
   {#each nodes as node, index (index)}
-    {#if node.type === 'text'}{node.text}{:else if node.type === 'strong'}<strong>{@render inline(node.children)}</strong>{:else if node.type === 'em'}<em>{@render inline(node.children)}</em>{:else if node.type === 'del'}<del>{@render inline(node.children)}</del>{:else if node.type === 'code'}<code class="md-code">{node.text}</code>{:else if node.type === 'link'}<a class="md-link" href={node.href} aria-label={node.href} onclick={(event) => openLink(event, node.href)}>{@render inline(node.children)}</a>{:else if node.type === 'image'}{#if showsImage(node.src)}<img class="md-image" src={node.src} alt={node.alt} loading="lazy" />{:else}<a class="md-link" href={node.src} onclick={(event) => openLink(event, node.src)}>{node.alt || 'Image'}</a>{/if}{:else if node.type === 'break'}<br />{/if}
+    {#if node.type === 'text'}{node.text}{:else if node.type === 'strong'}<strong>
+        {@render inline(node.children)}
+      </strong>{:else if node.type === 'em'}<em>{@render inline(node.children)}</em>{:else if node.type === 'del'}<del>
+        {@render inline(node.children)}
+      </del>{:else if node.type === 'code'}<code class="md-code">{node.text}</code>{:else if node.type === 'link'}<a class="md-link" href={node.href} aria-label={node.href} onclick={event => openLink(event, node.href)}>
+        {@render inline(node.children)}
+      </a>{:else if node.type === 'image'}{#if showsImage(node.src)}<img class="md-image" src={node.src} alt={node.alt} loading="lazy" />{:else}<a class="md-link" href={node.src} onclick={event => openLink(event, node.src)}>
+          {node.alt || 'Image'}
+        </a>{/if}{:else if node.type === 'break'}<br />{/if}
   {/each}
 {/snippet}
 
 {#snippet blockList(items: MdBlock[], path: string)}
   {#each items as block, index (index)}
-    {@const key = `${path}.${index}`}
+    {const key = $derived(`${path}.${index}`)}
     {#if block.type === 'heading'}
-      <svelte:element this={`h${Math.min(block.level + 1, 6)}`} class="md-heading md-h{block.level}">{@render inline(block.children)}</svelte:element>
+      <svelte:element this={`h${Math.min(block.level + 1, 6)}`} class="md-heading md-h{block.level}">
+        {@render inline(block.children)}
+      </svelte:element>
     {:else if block.type === 'paragraph'}
       <p>{@render inline(block.children)}</p>
     {:else if block.type === 'code'}
       <div class="md-pre">
         <div class="md-pre-head">
           <span>{block.lang || 'code'}</span>
-          <button class="btn btn-ghost btn-xs" type="button" onclick={() => copyCode(key, block.text)}>{copiedIndex === key ? 'Copied' : 'Copy'}</button>
+          <button class="btn btn-ghost btn-xs" type="button" onclick={() => copyCode(key, block.text)}>
+            {copiedIndex === key ? 'Copied' : 'Copy'}
+          </button>
         </div>
         <pre><code>{block.text}</code></pre>
       </div>
     {:else if block.type === 'list'}
       <svelte:element this={block.ordered ? 'ol' : 'ul'} class="md-list" start={block.ordered && block.start !== 1 ? block.start : undefined}>
         {#each block.items as item, itemIndex (itemIndex)}
-          <li class:md-task={item.checked !== null}>
+          <li class={{ 'md-task': item.checked !== null }}>
             {#if item.checked !== null}<input class="check" type="checkbox" checked={item.checked} disabled aria-label={item.checked ? 'Done' : 'Not done'} />{/if}
             {@render blockList(item.children, `${key}.${itemIndex}`)}
           </li>
@@ -113,9 +125,11 @@
   {/each}
 {/snippet}
 
-<div class="md" class:md-compact={compact}>
+<div class={['md', { 'md-compact': compact }]}>
   {#if tooLong}
-    <p class="md-too-long">This text is {markdownSizeLabel(shown)}, too long to preview. Open it as text to read or edit it.</p>
+    <p class="md-too-long">
+      This text is {markdownSizeLabel(shown)}, too long to preview. Open it as text to read or edit it.
+    </p>
   {:else}
     {@render blockList(blocks, 'b')}
   {/if}

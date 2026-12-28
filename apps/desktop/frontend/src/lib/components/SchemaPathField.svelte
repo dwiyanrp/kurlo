@@ -9,15 +9,15 @@
   import FilePathField from './FilePathField.svelte';
   import Select from './Select.svelte';
 
-  let { value = $bindable(''), kinds, ariaLabel, dialogTitle, placeholder, suggestions = [], onchange }: {
-    value?: string;
-    kinds: ApiSpecKind[];
-    ariaLabel: string;
-    dialogTitle: string;
-    placeholder: string;
-    suggestions?: VariableSuggestion[];
-    onchange?: (value: string) => void;
-  } = $props();
+  let {
+    value = $bindable(''),
+    kinds,
+    ariaLabel,
+    dialogTitle,
+    placeholder,
+    suggestions = [],
+    onchange,
+  }: { value?: string; kinds: ApiSpecKind[]; ariaLabel: string; dialogTitle: string; placeholder: string; suggestions?: VariableSuggestion[]; onchange?: (value: string) => void } = $props();
 
   let root = $state<HTMLElement>();
   const specs = $derived((vm.workspaceApiSpecs()?.specs ?? []).filter(spec => kinds.includes(apiSpecKindOf(spec.kind))));
@@ -28,7 +28,9 @@
   $effect(() => {
     const element = root;
     if (!element || !choosing) return;
-    return addFileDropZone(element, paths => { void accept(paths[0]); });
+    return addFileDropZone(element, paths => {
+      void accept(paths[0]);
+    });
   });
 
   function commit(next: string) {
@@ -47,18 +49,34 @@
 </script>
 
 {#if specId}
-  <div class="spec-ref" class:missing={!spec} role="group" aria-label={ariaLabel}>
+  <div class={['spec-ref', { missing: !spec }]} role="group" aria-label={ariaLabel}>
     {#if spec}
-      <button class="btn-link spec-ref-name" type="button" aria-label={`Open the reference of ${spec.name}`} onclick={() => vm.openApiReference({ specId })}>{spec.name}</button>
-      <span class="spec-ref-version">{apiSpecVersionText(spec, spec.version || vm.apiSpecStatusOf(specId).version)}</span>
+      <button class="btn-link spec-ref-name" type="button" aria-label={`Open the reference of ${spec.name}`} onclick={() => vm.openApiReference({ specId })}>
+        {spec.name}
+      </button>
+      <span class="spec-ref-version">
+        {apiSpecVersionText(spec, spec.version || vm.apiSpecStatusOf(specId).version)}
+      </span>
     {:else}
-      <span class="spec-ref-name" role="alert">{specId.includes('{{') ? specId : `Spec ${specId} is not in this workspace`}</span>
+      <span class="spec-ref-name" role="alert">
+        {specId.includes('{{') ? specId : `Spec ${specId} is not in this workspace`}
+      </span>
     {/if}
-    <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label={`Clear ${ariaLabel.toLowerCase()}`} onclick={() => commit('')}><AddCloseIcon /></button>
+    <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label={`Clear ${ariaLabel.toLowerCase()}`} onclick={() => commit('')}>
+      <AddCloseIcon />
+    </button>
   </div>
 {:else if choosing}
   <div class="spec-choice" bind:this={root} data-file-drop-target>
-    <Select size="md" floating searchable={specs.length > 8} {ariaLabel} value="" options={[{ value: '', label: placeholder }, ...specs.map(item => ({ value: specReference(item.id), label: item.name })), { value: 'file', label: 'Choose a file…', separated: true }]} onChange={next => void pick(next)} />
+    <Select
+      size="md"
+      floating
+      searchable={specs.length > 8}
+      {ariaLabel}
+      value=""
+      options={[{ value: '', label: placeholder }, ...specs.map(item => ({ value: specReference(item.id), label: item.name })), { value: 'file', label: 'Choose a file…', separated: true }]}
+      onChange={next => void pick(next)}
+    />
   </div>
 {:else}
   <FilePathField variant="cell" {value} onchange={commit} {ariaLabel} {dialogTitle} {placeholder} {suggestions} />

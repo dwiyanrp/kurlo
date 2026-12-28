@@ -4,10 +4,7 @@
 
   const wire = { x0: -40, y0: 520, cx: 800, cy: 660, x1: 1640, y1: 470 };
   const t = 0.6;
-  const perch = {
-    x: (1 - t) ** 2 * wire.x0 + 2 * (1 - t) * t * wire.cx + t ** 2 * wire.x1,
-    y: (1 - t) ** 2 * wire.y0 + 2 * (1 - t) * t * wire.cy + t ** 2 * wire.y1,
-  };
+  const perch = { x: (1 - t) ** 2 * wire.x0 + 2 * (1 - t) * t * wire.cx + t ** 2 * wire.x1, y: (1 - t) ** 2 * wire.y0 + 2 * (1 - t) * t * wire.cy + t ** 2 * wire.y1 };
   const scale = 0.27;
   const feet = BIRD_LEGS[0].y + BIRD_LEGS[0].height;
   const birdTransform = `translate(${perch.x.toFixed(1)} ${(perch.y - scale * (feet - BIRD_CENTER.y)).toFixed(1)}) scale(${scale}) translate(${-BIRD_CENTER.x} ${-BIRD_CENTER.y})`;
@@ -82,11 +79,19 @@
   }
 
   @keyframes about-night-blink {
-    0%, 92%, 100% { transform: scaleY(1); }
-    95% { transform: scaleY(0.1); }
+    0%,
+    92%,
+    100% {
+      transform: scaleY(1);
+    }
+    95% {
+      transform: scaleY(0.1);
+    }
   }
   @keyframes about-night-breathe {
-    50% { transform: scale(1.02, 0.98); }
+    50% {
+      transform: scale(1.02, 0.98);
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

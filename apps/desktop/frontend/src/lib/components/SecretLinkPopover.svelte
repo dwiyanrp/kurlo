@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import { tick, untrack } from 'svelte';
   import AddCloseIcon from './AddCloseIcon.svelte';
   import MenuIcon from './MenuIcon.svelte';
@@ -17,22 +18,7 @@
   import type { SecretRef } from '../types/models';
   import type { SecretBrowseEntry, SecretRefTestResult } from '../wire';
 
-  let {
-    variableKey,
-    current,
-    workspaceId,
-    onLink,
-    onUnlink,
-    onClose,
-  }: {
-    variableKey: string;
-    current?: SecretRef;
-    workspaceId: string;
-    anchor?: DOMRect;
-    onLink: (ref: SecretRef) => void;
-    onUnlink: () => void;
-    onClose: () => void;
-  } = $props();
+  let { variableKey, current, workspaceId, onLink, onUnlink, onClose }: { variableKey: string; current?: SecretRef; workspaceId: string; anchor?: DOMRect; onLink: (ref: SecretRef) => void; onUnlink: () => void; onClose: () => void } = $props();
 
   const validProviders = $derived(secretProviders.workspaceId === workspaceId ? secretProviders.providers.filter(provider => provider.valid) : []);
   let providerId = $state('');
@@ -155,24 +141,37 @@
   let revealSequence = 0;
 
   $effect(() => {
-    workspaceId; variableKey; secretProviders.workspaceId;
-    providerSettings; providerId;
+    workspaceId;
+    variableKey;
+    secretProviders.workspaceId;
+    providerSettings;
+    providerId;
     itemMode = 'auto';
     selectedItem = undefined;
     typedField = undefined;
   });
 
   $effect(() => {
-    workspaceId; variableKey; secretProviders.workspaceId;
+    workspaceId;
+    variableKey;
+    secretProviders.workspaceId;
     providerSettings;
-    providerId; path; version;
+    providerId;
+    path;
+    version;
     discoveredFields = null;
   });
 
   $effect(() => {
-    workspaceId; variableKey; secretProviders.workspaceId;
+    workspaceId;
+    variableKey;
+    secretProviders.workspaceId;
     providerSettings;
-    providerId; path; field; version; searching;
+    providerId;
+    path;
+    field;
+    version;
+    searching;
     result = null;
     testing = false;
     hideValue();
@@ -244,15 +243,17 @@
     }
   }
 
-  const yaml = $derived([
-    `- key: ${secretYamlScalar(variableKey || 'variable')}`,
-    '  secret: true',
-    '  secretRef:',
-    `    provider: ${secretYamlScalar(ref.provider || '…')}`,
-    `    path: ${secretYamlScalar(pathProblem ? '…' : ref.path || '…')}`,
-    ...(ref.field ? [`    field: ${secretYamlScalar(ref.field)}`] : []),
-    ...(ref.version ? [`    version: ${secretYamlScalar(ref.version)}`] : []),
-  ].join('\n'));
+  const yaml = $derived(
+    [
+      `- key: ${secretYamlScalar(variableKey || 'variable')}`,
+      '  secret: true',
+      '  secretRef:',
+      `    provider: ${secretYamlScalar(ref.provider || '…')}`,
+      `    path: ${secretYamlScalar(pathProblem ? '…' : ref.path || '…')}`,
+      ...(ref.field ? [`    field: ${secretYamlScalar(ref.field)}`] : []),
+      ...(ref.version ? [`    version: ${secretYamlScalar(ref.version)}`] : []),
+    ].join('\n'),
+  );
 
   let height = $state(0);
 
@@ -269,126 +270,214 @@
 </script>
 
 <svelte:window onblur={hideValue} onkeydown={onKeydown} />
-<svelte:document onvisibilitychange={() => { if (document.hidden) hideValue(); }} />
+<svelte:document
+  onvisibilitychange={() => {
+    if (document.hidden) hideValue();
+  }}
+/>
 
-<div class="dialog-backdrop" role="presentation" use:portal onmousedown={(event) => event.target === event.currentTarget && onClose()}>
-<div class="secret-popover" class:passwork bind:offsetHeight={height} role="dialog" aria-modal="true" aria-labelledby="secret-link-title"
-  style="--popover-height: {height}px"
-  tabindex="-1" use:trapFocus>
-  <div class="secret-popover-head">
-    <h3 id="secret-link-title">Link {variableKey || 'variable'}</h3>
-    <button class="btn btn-ghost btn-icon btn-sm" type="button" onclick={onClose} aria-label="Close"><AddCloseIcon /></button>
-  </div>
-  {#if !validProviders.length}
-    <div class="secret-popover-body">
-      <p class="secret-popover-note">This workspace has no secret providers yet. Add Vault, 1Password, a cloud secret manager or environment variables first.</p>
+<div class="dialog-backdrop" role="presentation" {@attach fromAction(portal)} onmousedown={event => event.target === event.currentTarget && onClose()}>
+  <div class={['secret-popover', { passwork }]} bind:offsetHeight={height} role="dialog" aria-modal="true" aria-labelledby="secret-link-title" style="--popover-height: {height}px" tabindex="-1" {@attach fromAction(trapFocus)}>
+    <div class="secret-popover-head">
+      <h3 id="secret-link-title">Link {variableKey || 'variable'}</h3>
+      <button class="btn btn-ghost btn-icon btn-sm" type="button" onclick={onClose} aria-label="Close">
+        <AddCloseIcon />
+      </button>
     </div>
-    <div class="secret-popover-foot">
-      <span class="spacer"></span>
-      <button class="btn btn-secondary btn-sm" type="button" onclick={onClose}>Cancel</button>
-      <button class="btn btn-primary btn-sm" type="button" onclick={() => { onClose(); openAddSecretProvider(); }} data-autofocus=""><AddCloseIcon add /> Add provider</button>
-    </div>
-  {:else}
-    <div class="secret-popover-body">
-      <div class="secret-popover-field">
-        <span>Provider</span>
-        <div class="secret-provider-select">
-          {#if provider}<ProviderLogo type={provider.type} size="sm" />{/if}
-          <Select floating value={providerId} options={validProviders.map(item => ({ value: item.id, label: `${item.name || item.id} · ${secretProviderTypeInfo(item.type)?.short ?? item.type}` }))} ariaLabel="Secret provider" onChange={value => { providerId = value; recognized = ''; }} />
-        </div>
-        {#if provider && !provider.trusted}
-          <small>Not trusted on this device yet. <button class="btn-link" type="button" onclick={() => { onClose(); openSecretProviders(provider.id); secretProviders.trustPromptId = provider.id; }}>Review</button></small>
-        {/if}
+    {#if !validProviders.length}
+      <div class="secret-popover-body">
+        <p class="secret-popover-note">This workspace has no secret providers yet. Add Vault, 1Password, a cloud secret manager or environment variables first.</p>
       </div>
-      {#if searching}
-        {#key JSON.stringify([workspaceId, providerId, providerSettings])}
-          <PassworkItemSearch {workspaceId} {providerId} onPick={pick} onCancel={enterId} />
-        {/key}
-      {:else if itemName}
+      <div class="secret-popover-foot">
+        <span class="spacer"></span>
+        <button class="btn btn-secondary btn-sm" type="button" onclick={onClose}>Cancel</button>
+        <button
+          class="btn btn-primary btn-sm"
+          type="button"
+          onclick={() => {
+            onClose();
+            openAddSecretProvider();
+          }}
+          data-autofocus=""
+        >
+          <AddCloseIcon add /> Add provider
+        </button>
+      </div>
+    {:else}
+      <div class="secret-popover-body">
         <div class="secret-popover-field">
-          <span>Item</span>
-          <div class="secret-path-row">
-            <div class="passwork-selected"><MenuIcon name="key" /><strong>{itemName}</strong></div>
-            <button type="button" class="btn btn-secondary btn-sm" onclick={() => (itemMode = 'search')}>Change</button>
+          <span>Provider</span>
+          <div class="secret-provider-select">
+            {#if provider}<ProviderLogo type={provider.type} size="sm" />{/if}
+            <Select
+              floating
+              value={providerId}
+              options={validProviders.map(item => ({ value: item.id, label: `${item.name || item.id} · ${secretProviderTypeInfo(item.type)?.short ?? item.type}` }))}
+              ariaLabel="Secret provider"
+              onChange={value => {
+                providerId = value;
+                recognized = '';
+              }}
+            />
           </div>
-          <div class="passwork-item-head">
-            <small class="passwork-id">{path}</small>
-            <button class="btn-link" type="button" onclick={enterId}>Edit ID</button>
-          </div>
-        </div>
-      {:else}
-        <div class="secret-popover-field">
-          <label for="secret-link-path">{info?.pathLabel ?? 'Path'}</label>
-          <div class="secret-path-row">
-            <input id="secret-link-path" class="field field-mono" value={path} placeholder={info?.pathPlaceholder ?? ''} oninput={(event) => { path = inputValue(event); recognized = ''; }} onpaste={onPathPaste} onblur={() => (pathTouched = true)} aria-invalid={showPathProblem} aria-describedby="secret-link-path-hint" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" data-autofocus="" />
-            {#if canSearch}
-              <button class="btn btn-secondary btn-sm" type="button" onclick={() => (itemMode = 'search')}>Find by name</button>
-            {:else if info?.browse}
-              <button class="btn btn-secondary btn-sm" type="button" onclick={() => (browsing = !browsing)} disabled={!canBrowse} aria-expanded={browsing} aria-label="Browse the secrets of this provider"><MenuIcon name="folder" />Browse</button>
-            {/if}
-          </div>
-          {#if browsing && provider}
-            <SecretBrowser {workspaceId} providerId={provider.id} providerName={provider.name || provider.id} onPick={pick} />
+          {#if provider && !provider.trusted}
+            <small>
+              Not trusted on this device yet. <button
+                class="btn-link"
+                type="button"
+                onclick={() => {
+                  onClose();
+                  openSecretProviders(provider.id);
+                  secretProviders.trustPromptId = provider.id;
+                }}
+              >
+                Review
+              </button>
+            </small>
           {/if}
-          <small id="secret-link-path-hint" class:secret-recognized={Boolean(recognized)} class:secret-path-error={showPathProblem} role={showPathProblem ? 'alert' : recognized ? 'status' : undefined}>{showPathProblem ? pathProblem : recognized || info?.pathHint}</small>
         </div>
-      {/if}
-      <div class:secret-popover-pair={Boolean(info?.versionHint)}>
-        <div class="secret-popover-field">
-          <label for="secret-link-field">Field</label>
-          <input id="secret-link-field" class="field field-mono" value={typedField ?? fieldLabel(field)} required={info?.fieldRequired} aria-invalid={Boolean(fieldProblem)} aria-describedby={fieldProblem ? 'secret-link-field-error' : undefined} placeholder={info?.fieldHint ?? 'Field'} oninput={editField} onblur={() => (typedField = undefined)} autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" />
-          {#if fieldProblem}<small id="secret-link-field-error" class="secret-path-error" role="alert">{fieldProblem}</small>{/if}
-        </div>
-        {#if info?.versionHint}
-          <label class="secret-popover-field">
-            <span>{info.versionLabel ?? 'Version'}</span>
-            <input class="field field-mono" value={version} placeholder={info.versionPlaceholder ?? 'Latest'} oninput={(event) => (version = inputValue(event))} autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" />
-          </label>
+        {#if searching}
+          {#key JSON.stringify([workspaceId, providerId, providerSettings])}
+            <PassworkItemSearch {workspaceId} {providerId} onPick={pick} onCancel={enterId} />
+          {/key}
+        {:else if itemName}
+          <div class="secret-popover-field">
+            <span>Item</span>
+            <div class="secret-path-row">
+              <div class="passwork-selected"><MenuIcon name="key" /><strong>{itemName}</strong></div>
+              <button type="button" class="btn btn-secondary btn-sm" onclick={() => (itemMode = 'search')}> Change </button>
+            </div>
+            <div class="passwork-item-head">
+              <small class="passwork-id">{path}</small>
+              <button class="btn-link" type="button" onclick={enterId}>Edit ID</button>
+            </div>
+          </div>
+        {:else}
+          <div class="secret-popover-field">
+            <label for="secret-link-path">{info?.pathLabel ?? 'Path'}</label>
+            <div class="secret-path-row">
+              <input
+                id="secret-link-path"
+                class="field field-mono"
+                value={path}
+                placeholder={info?.pathPlaceholder ?? ''}
+                oninput={event => {
+                  path = inputValue(event);
+                  recognized = '';
+                }}
+                onpaste={onPathPaste}
+                onblur={() => (pathTouched = true)}
+                aria-invalid={showPathProblem}
+                aria-describedby="secret-link-path-hint"
+                autocomplete="off"
+                spellcheck="false"
+                autocorrect="off"
+                autocapitalize="none"
+                data-autofocus=""
+              />
+              {#if canSearch}
+                <button class="btn btn-secondary btn-sm" type="button" onclick={() => (itemMode = 'search')}> Find by name </button>
+              {:else if info?.browse}
+                <button class="btn btn-secondary btn-sm" type="button" onclick={() => (browsing = !browsing)} disabled={!canBrowse} aria-expanded={browsing} aria-label="Browse the secrets of this provider">
+                  <MenuIcon name="folder" />Browse
+                </button>
+              {/if}
+            </div>
+            {#if browsing && provider}
+              <SecretBrowser {workspaceId} providerId={provider.id} providerName={provider.name || provider.id} onPick={pick} />
+            {/if}
+            {const __cls0 = $derived(Boolean(recognized))}
+            <small id="secret-link-path-hint" class={[{ 'secret-recognized': __cls0, 'secret-path-error': showPathProblem }]} role={showPathProblem ? 'alert' : recognized ? 'status' : undefined}>
+              {showPathProblem ? pathProblem : recognized || info?.pathHint}
+            </small>
+          </div>
         {/if}
-      </div>
-      {#if visibleFieldChoices.length}
-        <div class="secret-field-choices" role="group" aria-label="Suggested fields">
-          {#each visibleFieldChoices as name (name)}
-            <button type="button" class="btn btn-secondary btn-sm" aria-pressed={field === name} onclick={() => chooseField(name)}>{passwork ? passworkFieldTitle(name, provider?.fieldLanguage) : name}</button>
-          {/each}
+        <div class={{ 'secret-popover-pair': Boolean(info?.versionHint) }}>
+          <div class="secret-popover-field">
+            <label for="secret-link-field">Field</label>
+            <input
+              id="secret-link-field"
+              class="field field-mono"
+              value={typedField ?? fieldLabel(field)}
+              required={info?.fieldRequired}
+              aria-invalid={Boolean(fieldProblem)}
+              aria-describedby={fieldProblem ? 'secret-link-field-error' : undefined}
+              placeholder={info?.fieldHint ?? 'Field'}
+              oninput={editField}
+              onblur={() => (typedField = undefined)}
+              autocomplete="off"
+              spellcheck="false"
+              autocorrect="off"
+              autocapitalize="none"
+            />
+            {#if fieldProblem}<small id="secret-link-field-error" class="secret-path-error" role="alert">
+                {fieldProblem}
+              </small>{/if}
+          </div>
+          {#if info?.versionHint}
+            <label class="secret-popover-field">
+              <span>{info.versionLabel ?? 'Version'}</span>
+              <input class="field field-mono" value={version} placeholder={info.versionPlaceholder ?? 'Latest'} oninput={event => (version = inputValue(event))} autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" />
+            </label>
+          {/if}
         </div>
-      {/if}
-      {#if result}
-        <div class="secret-popover-result" class:ok={result.ok} class:error={!result.ok} class:checking={testing} aria-busy={testing} role="status">
-          <MenuIcon name={result.ok ? 'shield' : 'warning'} />
-          <span>
+        {#if visibleFieldChoices.length}
+          <div class="secret-field-choices" role="group" aria-label="Suggested fields">
+            {#each visibleFieldChoices as name (name)}
+              <button type="button" class="btn btn-secondary btn-sm" aria-pressed={field === name} onclick={() => chooseField(name)}>
+                {passwork ? passworkFieldTitle(name, provider?.fieldLanguage) : name}
+              </button>
+            {/each}
+          </div>
+        {/if}
+        {#if result}
+          <div class={['secret-popover-result', { ok: result.ok, error: !result.ok, checking: testing }]} aria-busy={testing} role="status">
+            <MenuIcon name={result.ok ? 'shield' : 'warning'} />
+            <span>
+              {#if result.ok}
+                {`Fetched just now · ${result.length} ${result.length === 1 ? 'character' : 'characters'}`}
+              {:else}
+                {result.message}
+              {/if}
+            </span>
             {#if result.ok}
-              {`Fetched just now · ${result.length} ${result.length === 1 ? 'character' : 'characters'}`}
-            {:else}
-              {result.message}
+              {#if revealed}
+                <button class="btn btn-ghost btn-sm" type="button" onclick={hideValue}>
+                  <MenuIcon name="eye" />Hide
+                </button>
+              {:else}
+                <button class="btn btn-ghost btn-sm" type="button" onclick={reveal} disabled={testing}>
+                  <MenuIcon name="eye" />Reveal
+                </button>
+              {/if}
             {/if}
-          </span>
-          {#if result.ok}
-            {#if revealed}
-              <button class="btn btn-ghost btn-sm" type="button" onclick={hideValue}><MenuIcon name="eye" />Hide</button>
-            {:else}
-              <button class="btn btn-ghost btn-sm" type="button" onclick={reveal} disabled={testing}><MenuIcon name="eye" />Reveal</button>
-            {/if}
+          </div>
+          {#if revealed}
+            <div class="secret-popover-result">
+              <span class="secret-popover-reveal">{revealed}</span><small>hides in 30 s</small>
+            </div>
+          {:else if revealError}
+            <div class="secret-popover-result error"><span>{revealError}</span></div>
           {/if}
-        </div>
-        {#if revealed}
-          <div class="secret-popover-result"><span class="secret-popover-reveal">{revealed}</span><small>hides in 30 s</small></div>
-        {:else if revealError}
-          <div class="secret-popover-result error"><span>{revealError}</span></div>
         {/if}
-      {/if}
-      <pre class="secret-popover-yaml" aria-label="Saved in the environment file">{yaml}</pre>
-      <p class="secret-popover-note">Only the reference is saved. A value typed on this device is removed when you link, and the environment is saved right away.</p>
-    </div>
-    <div class="secret-popover-foot">
-      {#if current}
-        <button class="btn btn-ghost btn-sm secret-danger" type="button" onclick={onUnlink}><MenuIcon name="unlink" />Unlink</button>
-      {/if}
-      <span class="spacer"></span>
-      <button class="btn btn-secondary btn-sm" type="button" onclick={test} disabled={!canTest} aria-busy={testing}><MenuIcon name="refresh" />{testing ? 'Testing…' : 'Test'}</button>
-      <button class="btn btn-secondary btn-sm" type="button" onclick={onClose}>Cancel</button>
-      <button class="btn btn-primary btn-sm" type="button" onclick={() => onLink(ref)} disabled={!canLink}><MenuIcon name="link" />{current ? 'Update' : 'Link'}</button>
-    </div>
-  {/if}
-</div>
+        <pre class="secret-popover-yaml" aria-label="Saved in the environment file">{yaml}</pre>
+        <p class="secret-popover-note">Only the reference is saved. A value typed on this device is removed when you link, and the environment is saved right away.</p>
+      </div>
+      <div class="secret-popover-foot">
+        {#if current}
+          <button class="btn btn-ghost btn-sm secret-danger" type="button" onclick={onUnlink}>
+            <MenuIcon name="unlink" />Unlink
+          </button>
+        {/if}
+        <span class="spacer"></span>
+        <button class="btn btn-secondary btn-sm" type="button" onclick={test} disabled={!canTest} aria-busy={testing}>
+          <MenuIcon name="refresh" />{testing ? 'Testing…' : 'Test'}
+        </button>
+        <button class="btn btn-secondary btn-sm" type="button" onclick={onClose}>Cancel</button>
+        <button class="btn btn-primary btn-sm" type="button" onclick={() => onLink(ref)} disabled={!canLink}>
+          <MenuIcon name="link" />{current ? 'Update' : 'Link'}
+        </button>
+      </div>
+    {/if}
+  </div>
 </div>

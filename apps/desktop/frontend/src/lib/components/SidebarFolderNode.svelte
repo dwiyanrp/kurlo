@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import Chevron from './Chevron.svelte';
   import AddCloseIcon from './AddCloseIcon.svelte';
   import { MAX_FOLDER_DEPTH, MAX_FOLDER_REQUESTS } from '../constants';
@@ -77,31 +78,42 @@
 </script>
 
 <div class="collection-tree-node" style={`--tree-depth: ${depth}`}>
-  <div class="collection-subfolder" role="presentation" oncontextmenu={(event) => { event.preventDefault(); toggleFolderMenu(folder.key, event); }}>
+  <div
+    class="collection-subfolder"
+    role="presentation"
+    oncontextmenu={event => {
+      event.preventDefault();
+      toggleFolderMenu(folder.key, event);
+    }}
+  >
     <button class="subfolder-collapse" type="button" onclick={() => toggleFolderCollapsed(collectionId, folder.path)} aria-label={folder.collapsed ? 'Expand folder' : 'Collapse folder'}>
       <Chevron collapsed={folder.collapsed} />
     </button>
-    <svg class="folder-icon" width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none" aria-hidden="true"><path d="M1.5 3.2h3l1.1 1.1h5.9v5.5a1.2 1.2 0 01-1.2 1.2H2.7a1.2 1.2 0 01-1.2-1.2V3.2z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+    <svg class="folder-icon" width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none" aria-hidden="true">
+      <path d="M1.5 3.2h3l1.1 1.1h5.9v5.5a1.2 1.2 0 01-1.2 1.2H2.7a1.2 1.2 0 01-1.2-1.2V3.2z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" />
+    </svg>
     <span class="folder-title">{folder.name}</span>
     <span class="collection-count">{folder.requestCount}</span>
-    <button class="btn btn-ghost btn-icon btn-sm folder-menu-btn" type="button" onclick={(event) => toggleFolderMenu(folder.key, event)} aria-label="Folder menu">•••</button>
+    <button class="btn btn-ghost btn-icon btn-sm folder-menu-btn" type="button" onclick={event => toggleFolderMenu(folder.key, event)} aria-label="Folder menu"> ••• </button>
     {#if openFolderMenuKey === folder.key}
-      <div class="menu request-menu folder-menu" use:floatingMenu>
-        <button class="menu-item"
-          type="button"
-          disabled={!folderCanAcceptRequest(folder)}
-          onclick={() => createRequestInFolder(collectionId, folder.path)}
-        ><MenuIcon name="request" />Add request</button>
-        <button class="menu-item"
-          type="button"
-          disabled={!folderCanAcceptSubfolder(folder)}
-          onclick={() => createSubfolder(collectionId, folder.path)}
-        ><MenuIcon name="folder" />Add subfolder</button>
+      <div class="menu request-menu folder-menu" {@attach fromAction(floatingMenu)}>
+        <button class="menu-item" type="button" disabled={!folderCanAcceptRequest(folder)} onclick={() => createRequestInFolder(collectionId, folder.path)}>
+          <MenuIcon name="request" />Add request
+        </button>
+        <button class="menu-item" type="button" disabled={!folderCanAcceptSubfolder(folder)} onclick={() => createSubfolder(collectionId, folder.path)}>
+          <MenuIcon name="folder" />Add subfolder
+        </button>
         <div class="menu-separator" role="separator"></div>
-        <button class="menu-item" type="button" onclick={() => runFolder(collectionId, folder.path)}><MenuIcon name="play" />Run folder</button>
-        <button class="menu-item" type="button" onclick={() => renameFolder(collectionId, folder.path)}><MenuIcon name="rename" />Rename</button>
+        <button class="menu-item" type="button" onclick={() => runFolder(collectionId, folder.path)}>
+          <MenuIcon name="play" />Run folder
+        </button>
+        <button class="menu-item" type="button" onclick={() => renameFolder(collectionId, folder.path)}>
+          <MenuIcon name="rename" />Rename
+        </button>
         <div class="menu-separator" role="separator"></div>
-        <button class="menu-item danger" type="button" onclick={() => deleteFolder(collectionId, folder.path)}><MenuIcon name="trash" />Delete folder</button>
+        <button class="menu-item danger" type="button" onclick={() => deleteFolder(collectionId, folder.path)}>
+          <MenuIcon name="trash" />Delete folder
+        </button>
       </div>
     {/if}
   </div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import KafkaConnection from './KafkaConnection.svelte';
   import KafkaMode from './KafkaMode.svelte';
   import AmqpConnection from './AmqpConnection.svelte';
@@ -30,7 +31,6 @@
   import type { GrpcMethodInfo, RequestType, SSEStatus, WebSocketStatus, SocketIOStatus } from '../types/models';
 
   const vm = editorVm();
-
 
   let {
     codePanelOpen = $bindable(false),
@@ -112,11 +112,13 @@
     onGrpcDiscover?: () => Promise<void> | void;
   } = $props();
 
-  let urlCandidates = $derived(urlGhostCandidates(vm.requests, vm.requestHistory, {
-    workspaceCollectionIds: new Set(vm.collections.filter(collection => collection.workspaceId === vm.activeWorkspaceId).map(collection => collection.id)),
-    requestType,
-    excludeRequestId: vm.activeRequestId,
-  }));
+  let urlCandidates = $derived(
+    urlGhostCandidates(vm.requests, vm.requestHistory, {
+      workspaceCollectionIds: new Set(vm.collections.filter(collection => collection.workspaceId === vm.activeWorkspaceId).map(collection => collection.id)),
+      requestType,
+      excludeRequestId: vm.activeRequestId,
+    }),
+  );
   const urlGhostFor = (typed: string) => urlGhost(typed, urlCandidates);
   let isGRPC = $derived(requestType === 'grpc');
   let isAI = $derived(requestType === 'ai');
@@ -224,18 +226,7 @@
     if (!current.contains(next)) sendMenuOpen = false;
   }
 
-  const PROTOCOL_NAMES: Partial<Record<RequestType, string>> = {
-    graphql: 'GraphQL',
-    ws: 'WebSocket',
-    socketio: 'Socket.IO',
-    kafka: 'Kafka',
-    mqtt: 'MQTT',
-    nats: 'NATS',
-    amqp: 'RabbitMQ',
-    grpc: 'gRPC',
-    mcp: 'MCP',
-    ai: 'AI',
-  };
+  const PROTOCOL_NAMES: Partial<Record<RequestType, string>> = { graphql: 'GraphQL', ws: 'WebSocket', socketio: 'Socket.IO', kafka: 'Kafka', mqtt: 'MQTT', nats: 'NATS', amqp: 'RabbitMQ', grpc: 'gRPC', mcp: 'MCP', ai: 'AI' };
   let protocolGroups = $derived(PROTOCOL_GROUPS.map(group => ({ ...group, types: group.types.filter(type => requestTypes.includes(type)) })).filter(group => group.types.length));
   let isHTTP = $derived(requestType === 'http');
   let aiEndpoint = $derived(aiEndpointParts(url, aiProvider));
@@ -330,18 +321,31 @@
     {/if}
   </div>
 
-  <div class="request-bar" class:request-bar-ws={requestType === 'ws' || requestType === 'socketio' || requestType === 'graphql' || requestType === 'kafka' || requestType === 'mqtt' || requestType === 'nats' || requestType === 'amqp'} class:request-bar-code={codePanelAvailable} class:request-bar-grpc={requestType === 'grpc'} class:request-bar-ai={requestType === 'ai'}>
+  <div
+    class={[
+      'request-bar',
+      {
+        'request-bar-ws': requestType === 'ws' || requestType === 'socketio' || requestType === 'graphql' || requestType === 'kafka' || requestType === 'mqtt' || requestType === 'nats' || requestType === 'amqp',
+        'request-bar-code': codePanelAvailable,
+        'request-bar-grpc': requestType === 'grpc',
+        'request-bar-ai': requestType === 'ai',
+      },
+    ]}
+  >
     <div class="url-field" inert={!!fileDraft && !fileDraft.ready}>
       <div class="method-wrap" onfocusout={closeMethodMenuOnFocusOut}>
+        {const __cls0 = $derived(isHTTP ? methodColor(method) : 'method-trigger--protocol')}
         <button
           bind:this={methodButton}
-          class="method-trigger {isHTTP ? methodColor(method) : 'method-trigger--protocol'}"
-          class:open={methodMenuOpen}
+          class={['method-trigger ', __cls0, { open: methodMenuOpen }]}
           type="button"
           aria-label="Method and protocol"
           aria-haspopup="listbox"
           aria-expanded={methodMenuOpen}
-          onclick={() => { resetMethodDraft(); methodMenuOpen = !methodMenuOpen; }}
+          onclick={() => {
+            resetMethodDraft();
+            methodMenuOpen = !methodMenuOpen;
+          }}
           onkeydown={openMethodMenuOnArrow}
         >
           {#if !isHTTP}<RequestTypeIcon kind={requestKindFor({ requestType })} />{/if}
@@ -349,28 +353,32 @@
           <Chevron />
         </button>
         {#if methodMenuOpen}
-          <div class="menu method-menu" role="listbox" aria-label="Method and protocol" use:pickerMenu>
+          <div class="menu method-menu" role="listbox" aria-label="Method and protocol" {@attach fromAction(pickerMenu)}>
             <div class="method-menu-group" role="group" aria-label="HTTP">
               <span class="method-menu-label" aria-hidden="true">HTTP</span>
               <div class="method-menu-methods" role="presentation">
                 {#each methods as option (option)}
-                  <button
-                    class={`menu-item ${methodColor(option)}`}
-                    class:active={isHTTP && method === option}
-                    role="option"
-                    disabled={!isHTTP && !requestTypeEditable}
-                    aria-selected={isHTTP && method === option}
-                    type="button"
-                    onclick={() => selectMethod(option)}
-                  >{option}</button>
+                  {const __cls1 = $derived(methodColor(option))}
+                  <button class={['menu-item', __cls1, { active: isHTTP && method === option }]} role="option" disabled={!isHTTP && !requestTypeEditable} aria-selected={isHTTP && method === option} type="button" onclick={() => selectMethod(option)}>
+                    {option}
+                  </button>
                 {/each}
               </div>
               {#if isHTTP || requestTypeEditable}
-                <form class="method-menu-custom" role="presentation" onsubmit={(event) => { event.preventDefault(); if (customMethod) selectMethod(customMethod); }}>
+                <form
+                  class="method-menu-custom"
+                  role="presentation"
+                  onsubmit={event => {
+                    event.preventDefault();
+                    if (customMethod) selectMethod(customMethod);
+                  }}
+                >
                   <input
                     class="field field-input field-mono"
                     bind:value={methodDraft}
-                    onkeydown={(event) => { if (event.key !== 'Escape') event.stopPropagation(); }}
+                    onkeydown={event => {
+                      if (event.key !== 'Escape') event.stopPropagation();
+                    }}
                     placeholder="Other method, such as PURGE"
                     aria-label="Other method"
                     aria-invalid={methodDraft.trim() !== '' && !customMethod}
@@ -390,21 +398,18 @@
                   <div class="method-menu-group" role="group" aria-label={group.label}>
                     <span class="method-menu-label" aria-hidden="true">{group.label}</span>
                     {#each group.types as option (option)}
-                      <button
-                        class="menu-item method-menu-protocol"
-                        class:active={requestType === option}
-                        role="option"
-                        aria-selected={requestType === option}
-                        type="button"
-                        onclick={() => selectRequestType(option)}
-                      ><RequestTypeIcon kind={requestKindFor({ requestType: option })} />{PROTOCOL_NAMES[option] ?? requestTypeLabel(option)}</button>
+                      <button class={['menu-item method-menu-protocol', { active: requestType === option }]} role="option" aria-selected={requestType === option} type="button" onclick={() => selectRequestType(option)}>
+                        <RequestTypeIcon kind={requestKindFor({ requestType: option })} />{PROTOCOL_NAMES[option] ?? requestTypeLabel(option)}
+                      </button>
                     {/each}
                   </div>
                 {/each}
               {:else if running}
                 <p class="method-menu-note">Stop the running request to change its protocol.</p>
               {:else}
-                <p class="method-menu-note">{isAI && aiProvider === 'kurlo' ? 'The protocol is fixed once a request using a Kurlo AI connection is saved.' : 'The protocol is fixed once a saved request has a URL.'} Create a new request to use another protocol.</p>
+                <p class="method-menu-note">
+                  {isAI && aiProvider === 'kurlo' ? 'The protocol is fixed once a request using a Kurlo AI connection is saved.' : 'The protocol is fixed once a saved request has a URL.'} Create a new request to use another protocol.
+                </p>
               {/if}
             </div>
           </div>
@@ -427,35 +432,86 @@
         <McpTransport value={mcpTransport} disabled={loading || (!!fileDraft && !fileDraft.ready)} onChange={setMcpTransport} />
       {/if}
       {#if isAI && aiProvider === 'kurlo'}
-      <button class="field url-input ai-connection-url" type="button" aria-label={connectionId ? 'AI connection' : 'Default AI connection'} onclick={() => { aiConnectionsStore.reveal = 'models'; vm.openSettings('ai'); }}>
-        <span class="ai-connection-url-label" class:missing={connectionId && !chosenAiConnection}>{connectionId ? chosenAiConnection?.label ?? 'Removed connection' : aiConnectionsStore.defaultConnection?.label ?? 'No AI connection yet'}</span>
-        <span class="ai-connection-url-hint">Settings → AI</span>
-      </button>
+        <button
+          class="field url-input ai-connection-url"
+          type="button"
+          aria-label={connectionId ? 'AI connection' : 'Default AI connection'}
+          onclick={() => {
+            aiConnectionsStore.reveal = 'models';
+            vm.openSettings('ai');
+          }}
+        >
+          <span class={['ai-connection-url-label', { missing: connectionId && !chosenAiConnection }]}>
+            {connectionId ? (chosenAiConnection?.label ?? 'Removed connection') : (aiConnectionsStore.defaultConnection?.label ?? 'No AI connection yet')}
+          </span>
+          <span class="ai-connection-url-hint">Settings → AI</span>
+        </button>
       {:else if isMcpStdio}
-      <VariableInput
-        className="url-input mcp-command-input"
-        bind:inputRef={urlInputRef}
-        bind:value={() => fileDraft?.barValue('mcpCommand', vm.mcpCommand) ?? vm.mcpCommand, value => { if (fileDraft) fileDraft.editBar({ mcpCommand: value }); else vm.mcpCommand = value; }}
-        wheelScroll
-        suggestions={variableSuggestions}
-        placeholder="Command, e.g. npx -y @modelcontextprotocol/server-everything"
-        ariaLabel="MCP server command"
-        onenter={sendFromUrl}
-      />
+        <VariableInput
+          className="url-input mcp-command-input"
+          bind:inputRef={urlInputRef}
+          bind:value={
+            () => fileDraft?.barValue('mcpCommand', vm.mcpCommand) ?? vm.mcpCommand,
+            value => {
+              if (fileDraft) fileDraft.editBar({ mcpCommand: value });
+              else vm.mcpCommand = value;
+            }
+          }
+          wheelScroll
+          suggestions={variableSuggestions}
+          placeholder="Command, e.g. npx -y @modelcontextprotocol/server-everything"
+          ariaLabel="MCP server command"
+          onenter={sendFromUrl}
+        />
       {:else}
-      <VariableInput
-        className="url-input"
-        bind:inputRef={urlInputRef}
-        bind:value={url}
-        wheelScroll
-        suggestions={variableSuggestions}
-        ghost={urlGhostFor}
-        placeholder={requestType === 'amqp' ? 'Broker URL, e.g. amqp://localhost:5672' : requestType === 'nats' ? 'Server URL, e.g. nats://localhost:4222' : requestType === 'mqtt' ? 'Broker URL, e.g. mqtt://localhost:1883' : requestType === 'kafka' ? 'Bootstrap brokers, e.g. localhost:9092' : requestType === 'graphql' ? 'Enter GraphQL endpoint URL…' : requestType === 'ws' ? 'Enter WebSocket URL…' : requestType === 'socketio' ? 'Enter Socket.IO URL…' : requestType === 'grpc' ? 'Enter gRPC target, e.g. localhost:50051…' : requestType === 'mcp' ? 'Enter the MCP endpoint URL…' : requestType === 'ai' ? 'Base URL' : 'Enter request URL or paste cURL…'}
-        ariaLabel={requestType === 'amqp' ? 'RabbitMQ URL' : requestType === 'nats' ? 'NATS server URL' : requestType === 'mqtt' ? 'Broker URL' : requestType === 'kafka' ? 'Bootstrap brokers' : requestType === 'grpc' ? 'gRPC target' : requestType === 'ai' ? 'Provider base URL' : 'Request URL'}
-        oninput={onUrlInput}
-        onpaste={(event) => { onUrlPaste(event); keepHostVisible(); }}
-        onenter={sendFromUrl}
-      />
+        <VariableInput
+          className="url-input"
+          bind:inputRef={urlInputRef}
+          bind:value={url}
+          wheelScroll
+          suggestions={variableSuggestions}
+          ghost={urlGhostFor}
+          placeholder={requestType === 'amqp'
+            ? 'Broker URL, e.g. amqp://localhost:5672'
+            : requestType === 'nats'
+              ? 'Server URL, e.g. nats://localhost:4222'
+              : requestType === 'mqtt'
+                ? 'Broker URL, e.g. mqtt://localhost:1883'
+                : requestType === 'kafka'
+                  ? 'Bootstrap brokers, e.g. localhost:9092'
+                  : requestType === 'graphql'
+                    ? 'Enter GraphQL endpoint URL…'
+                    : requestType === 'ws'
+                      ? 'Enter WebSocket URL…'
+                      : requestType === 'socketio'
+                        ? 'Enter Socket.IO URL…'
+                        : requestType === 'grpc'
+                          ? 'Enter gRPC target, e.g. localhost:50051…'
+                          : requestType === 'mcp'
+                            ? 'Enter the MCP endpoint URL…'
+                            : requestType === 'ai'
+                              ? 'Base URL'
+                              : 'Enter request URL or paste cURL…'}
+          ariaLabel={requestType === 'amqp'
+            ? 'RabbitMQ URL'
+            : requestType === 'nats'
+              ? 'NATS server URL'
+              : requestType === 'mqtt'
+                ? 'Broker URL'
+                : requestType === 'kafka'
+                  ? 'Bootstrap brokers'
+                  : requestType === 'grpc'
+                    ? 'gRPC target'
+                    : requestType === 'ai'
+                      ? 'Provider base URL'
+                      : 'Request URL'}
+          oninput={onUrlInput}
+          onpaste={event => {
+            onUrlPaste(event);
+            keepHostVisible();
+          }}
+          onenter={sendFromUrl}
+        />
       {/if}
       {#if requestType === 'kafka' && !fileDraft}<KafkaConnection disabled={loading} />{/if}
       {#if requestType === 'nats' && !fileDraft}<NatsConnection disabled={loading} />{/if}
@@ -478,8 +534,7 @@
     {:else if isGRPC}
       <div class="grpc-method-wrap" onfocusout={closeGrpcMethodMenuOnFocusOut}>
         <button
-          class="field field-xl select-trigger grpc-method-trigger"
-          class:open={grpcMethodMenuOpen}
+          class={['field field-xl select-trigger grpc-method-trigger', { open: grpcMethodMenuOpen }]}
           type="button"
           bind:this={grpcMethodButtonRef}
           aria-label="gRPC method"
@@ -496,8 +551,8 @@
           <div class="grpc-method-menu" role="listbox" aria-label="gRPC methods">
             <div class="field field-wrap grpc-method-search">
               <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none" aria-hidden="true">
-                <circle cx="5.8" cy="5.8" r="3.8" stroke="currentColor" stroke-width="1.3"/>
-                <path d="M8.7 8.7l2.7 2.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+                <circle cx="5.8" cy="5.8" r="3.8" stroke="currentColor" stroke-width="1.3" />
+                <path d="M8.7 8.7l2.7 2.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
               </svg>
               <input bind:value={grpcMethodFilter} onkeydown={onGrpcMethodSearchKeydown} placeholder="Filter methods…" aria-label="Filter gRPC methods" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck={false} />
             </div>
@@ -510,14 +565,10 @@
             {#if grpcFilteredMethods.length}
               <div class="grpc-method-options">
                 {#each grpcFilteredMethods as option, eachIndex (eachIndex)}
-                  <button class="grpc-method-option"
-                    class:active={grpcMethod === option.fullName}
-                    role="option"
-                    aria-selected={grpcMethod === option.fullName}
-                    type="button"
-                    onclick={() => selectGrpcMethod(option.fullName)}
-                  >
-                    <span class="method-check">{#if grpcMethod === option.fullName}<CheckIcon />{/if}</span>
+                  <button class={['grpc-method-option', { active: grpcMethod === option.fullName }]} role="option" aria-selected={grpcMethod === option.fullName} type="button" onclick={() => selectGrpcMethod(option.fullName)}>
+                    <span class="method-check">
+                      {#if grpcMethod === option.fullName}<CheckIcon />{/if}
+                    </span>
                     <span class="grpc-option-main">
                       <strong>{grpcMethodLabel(option.fullName)}</strong>
                       <small>{option.requestType} -> {option.responseType}</small>
@@ -536,46 +587,51 @@
     {/if}
 
     {#if codePanelAvailable}
-      <button class="btn btn-secondary btn-icon btn-xl request-code-btn" class:active={codePanelOpen} type="button" onclick={() => (codePanelOpen = !codePanelOpen)} aria-label="Code snippet" aria-pressed={codePanelOpen}>
-        &lt;/&gt;
-      </button>
+      <button class={['btn btn-secondary btn-icon btn-xl request-code-btn', { active: codePanelOpen }]} type="button" onclick={() => (codePanelOpen = !codePanelOpen)} aria-label="Code snippet" aria-pressed={codePanelOpen}> &lt;/&gt; </button>
     {/if}
 
     {#if graphqlSubscribing}
-      <button
-        class="btn-send"
-        class:btn-graphql-query={!connectionActive}
-        class:btn-ws-disconnect={connectionActive}
-        onclick={onSend}
-        type="button"
-      >
+      <button class={['btn-send', { 'btn-graphql-query': !connectionActive, 'btn-ws-disconnect': connectionActive }]} onclick={onSend} type="button">
         {#if connecting}<BirdSpinner tone="current" />
         {:else if connectionActive}<span class="sse-dot-live"></span>{/if}
         {connectionActive ? 'Unsubscribe' : 'Subscribe'}
         <RequestShortcutHint />
       </button>
     {:else if sendType === 'kafka' || sendType === 'nats' || sendType === 'amqp' || sendType === 'graphql' || sendType === 'grpc' || sendType === 'ai' || sendType === 'mcp'}
-      <button
-        class="btn-send"
-        class:btn-graphql-query={sendType === 'graphql' || sendType === 'grpc'}
-        class:btn-send-cancel={loading}
-        onclick={onSend}
-        type="button"
-      >
+      <button class={['btn-send', { 'btn-graphql-query': sendType === 'graphql' || sendType === 'grpc', 'btn-send-cancel': loading }]} onclick={onSend} type="button">
         {#if loading}
           <BirdSpinner tone="current" />{sendType === 'ai' || sendType === 'kafka' || (sendType === 'nats' && vm.nats.mode === 'subscribe') || (sendType === 'amqp' && vm.amqp.mode === 'consume') ? 'Stop' : 'Cancel'}
         {:else}
-          {sendType === 'amqp' ? (vm.amqp.mode === 'consume' ? 'Consume' : vm.amqp.mode === 'request' ? 'Send' : 'Publish') : sendType === 'nats' ? (vm.nats.mode === 'subscribe' ? 'Subscribe' : vm.nats.mode === 'publish' ? 'Publish' : 'Send') : sendType === 'kafka' ? (vm.kafka.mode === 'consume' ? 'Consume' : 'Produce') : sendType === 'graphql' ? 'Query' : sendType === 'grpc' ? 'Invoke' : 'Send'}
+          {sendType === 'amqp'
+            ? vm.amqp.mode === 'consume'
+              ? 'Consume'
+              : vm.amqp.mode === 'request'
+                ? 'Send'
+                : 'Publish'
+            : sendType === 'nats'
+              ? vm.nats.mode === 'subscribe'
+                ? 'Subscribe'
+                : vm.nats.mode === 'publish'
+                  ? 'Publish'
+                  : 'Send'
+              : sendType === 'kafka'
+                ? vm.kafka.mode === 'consume'
+                  ? 'Consume'
+                  : 'Produce'
+                : sendType === 'graphql'
+                  ? 'Query'
+                  : sendType === 'grpc'
+                    ? 'Invoke'
+                    : 'Send'}
         {/if}
         <RequestShortcutHint cancel={loading} />
       </button>
     {:else if sendType === 'ws' || sendType === 'socketio' || sendType === 'mqtt' || showSSEControls}
       <button
-        class="btn-send"
-        class:btn-sse-connect={showSSEControls && !connectionActive}
-        class:btn-sse-disconnect={showSSEControls && connectionActive}
-        class:btn-ws-connect={!showSSEControls && !connectionActive}
-        class:btn-ws-disconnect={!showSSEControls && connectionActive}
+        class={[
+          'btn-send',
+          { 'btn-sse-connect': showSSEControls && !connectionActive, 'btn-sse-disconnect': showSSEControls && connectionActive, 'btn-ws-connect': !showSSEControls && !connectionActive, 'btn-ws-disconnect': !showSSEControls && connectionActive },
+        ]}
         onclick={onSend}
         type="button"
       >
@@ -585,13 +641,8 @@
         <RequestShortcutHint />
       </button>
     {:else}
-      <div class="send-split" class:loading onfocusout={closeSendMenuOnFocusOut}>
-        <button
-          class="btn-send"
-          class:btn-send-cancel={loading}
-          onclick={onSend}
-          type="button"
-        >
+      <div class={['send-split', { loading }]} onfocusout={closeSendMenuOnFocusOut}>
+        <button class={['btn-send', { 'btn-send-cancel': loading }]} onclick={onSend} type="button">
           {#if loading}<BirdSpinner tone="current" />Cancel
           {:else}
             Send
@@ -599,16 +650,7 @@
           <RequestShortcutHint cancel={loading} />
         </button>
         {#if !loading}
-          <button
-            bind:this={sendOptionsButton}
-            class="btn-send-caret"
-            class:open={sendMenuOpen}
-            type="button"
-            aria-label="Send options"
-            aria-haspopup="menu"
-            aria-expanded={sendMenuOpen}
-            onclick={() => (sendMenuOpen = !sendMenuOpen)}
-          >
+          <button bind:this={sendOptionsButton} class={['btn-send-caret', { open: sendMenuOpen }]} type="button" aria-label="Send options" aria-haspopup="menu" aria-expanded={sendMenuOpen} onclick={() => (sendMenuOpen = !sendMenuOpen)}>
             <Chevron />
           </button>
           {#if sendMenuOpen}
@@ -617,10 +659,13 @@
                 class="menu-item send-menu-item"
                 role="menuitem"
                 type="button"
-                onclick={() => { sendMenuOpen = false; onSendAndDownload(); }}
+                onclick={() => {
+                  sendMenuOpen = false;
+                  onSendAndDownload();
+                }}
               >
                 <svg width="0.9375rem" height="0.9375rem" viewBox="0 0 15 15" fill="none" aria-hidden="true">
-                  <path d="M7.5 2v7m0 0L4.5 6m3 3l3-3M2.5 12h10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M7.5 2v7m0 0L4.5 6m3 3l3-3M2.5 12h10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
                 Send and download
               </button>
@@ -633,7 +678,12 @@
   {#if isAI && aiEndpoint.base}
     <p class="ai-endpoint">
       <span class="ai-endpoint-label">Sends to</span>
-      <span class="ai-endpoint-url"><span class="ai-endpoint-method">POST</span> {aiEndpoint.base}{#if aiEndpoint.suffix}<mark class="ai-endpoint-suffix">{aiEndpoint.suffix}</mark>{/if}{aiEndpoint.query}</span>
+      <span class="ai-endpoint-url">
+        <span class="ai-endpoint-method">POST</span>
+        {aiEndpoint.base}{#if aiEndpoint.suffix}<mark class="ai-endpoint-suffix">
+            {aiEndpoint.suffix}
+          </mark>{/if}{aiEndpoint.query}
+      </span>
     </p>
   {/if}
 </div>

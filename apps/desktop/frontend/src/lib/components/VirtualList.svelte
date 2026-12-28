@@ -1,4 +1,5 @@
 <script lang="ts" generics="T extends VirtualRow">
+  import { fromAction } from 'svelte/attachments';
   import { tick, untrack, type Snippet } from 'svelte';
   import { SvelteMap } from 'svelte/reactivity';
   import { anchorOffset, canGrowWindow, createRowMeasurer, rowAnchor, virtualOverscan, virtualizeRows, windowScrollTop, type RowAnchor, type VirtualRow } from '../sidebarVirtual';
@@ -212,10 +213,12 @@
   });
 </script>
 
-<div class="virtual-list {className}" class:own-scroll={!scroller} bind:this={listEl} {role} aria-label={ariaLabel}>
+<div class={[['virtual-list ', className].join(''), { 'own-scroll': !scroller }]} bind:this={listEl} {role} aria-label={ariaLabel}>
   <div class="virtual-list-spacer" style={`height: ${visible.before}px`}></div>
   {#each visible.rows as item (item.key)}
-    <div class="virtual-list-row" role={role === 'listbox' ? 'presentation' : undefined} data-virtual-key={item.key} use:measure={item.key}>{@render row(item)}</div>
+    <div class="virtual-list-row" role={role === 'listbox' ? 'presentation' : undefined} data-virtual-key={item.key} {@attach fromAction(measure, () => item.key)}>
+      {@render row(item)}
+    </div>
   {/each}
   <div class="virtual-list-spacer" style={`height: ${visible.after}px`}></div>
   {#if footer}{@render footer()}{/if}

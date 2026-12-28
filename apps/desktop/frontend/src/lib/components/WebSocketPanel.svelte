@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import { droppedSummary } from '../streamRetention';
   import { chainWheel } from '../chainWheel';
   import ShowMore from './ShowMore.svelte';
@@ -119,17 +120,10 @@
   let streamSize = $derived.by(() => messages.reduce((total, message) => total + byteLength(message.data || message.message || ''), 0));
   let filteredMessages = $derived.by(() => {
     const q = searchQuery.trim().toLowerCase();
-    return messages.filter((message) => {
+    return messages.filter(message => {
       if (!matchesStreamFilter(messageFilter, message.direction)) return false;
       if (!q) return true;
-      const haystack = [
-        message.type,
-        message.direction,
-        message.encoding ?? '',
-        message.message ?? '',
-        messagePreview(message),
-        displayData(message),
-      ].join('\n').toLowerCase();
+      const haystack = [message.type, message.direction, message.encoding ?? '', message.message ?? '', messagePreview(message), displayData(message)].join('\n').toLowerCase();
       return haystack.includes(q);
     });
   });
@@ -194,9 +188,7 @@
   }
 
   function toggleExpand(id: string) {
-    expandedIds = expandedIds.has(id)
-      ? new Set([...expandedIds].filter(item => item !== id))
-      : new Set([...expandedIds, id]);
+    expandedIds = expandedIds.has(id) ? new Set([...expandedIds].filter(item => item !== id)) : new Set([...expandedIds, id]);
   }
 
   function clearFilters() {
@@ -212,11 +204,20 @@
   function isJson(data: string): boolean {
     const trimmed = data.trim();
     if (!trimmed || (trimmed[0] !== '{' && trimmed[0] !== '[')) return false;
-    try { JSON.parse(trimmed); return true; } catch { return false; }
+    try {
+      JSON.parse(trimmed);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   function tryFormatJson(data: string): string {
-    try { return JSON.stringify(JSON.parse(data), null, 2); } catch { return data; }
+    try {
+      return JSON.stringify(JSON.parse(data), null, 2);
+    } catch {
+      return data;
+    }
   }
 
   function displayData(message: WebSocketMessageEntry): string {
@@ -227,7 +228,10 @@
   }
 
   function friendlyWebSocketClose(message: string): string {
-    const raw = message.trim().replace(/^Error:\s*/i, '').replace(/^websocket:\s*/i, '');
+    const raw = message
+      .trim()
+      .replace(/^Error:\s*/i, '')
+      .replace(/^websocket:\s*/i, '');
     const lower = raw.toLowerCase();
 
     if (!raw) return 'Connection closed.';
@@ -245,7 +249,10 @@
   }
 
   function friendlyWebSocketError(message: string): string {
-    const raw = message.trim().replace(/^Error:\s*/i, '').replace(/^websocket:\s*/i, '');
+    const raw = message
+      .trim()
+      .replace(/^Error:\s*/i, '')
+      .replace(/^websocket:\s*/i, '');
     const lower = raw.toLowerCase();
 
     if (!raw) return 'WebSocket error. Check the URL and try again.';
@@ -281,7 +288,7 @@
     const data = displayData(message);
     const json = message.type !== 'binary' && isJson(data);
     return renderResponseBodyLines(json ? tryFormatJson(data) : data, json, searchQuery, 0)
-      .map((line) => line.html)
+      .map(line => line.html)
       .join('\n');
   }
 
@@ -346,213 +353,225 @@
     const h = Math.floor(secs / 3600);
     const m = Math.floor((secs % 3600) / 60);
     const s = secs % 60;
-    return [h, m, s].map((v) => String(v).padStart(2, '0')).join(':');
+    return [h, m, s].map(v => String(v).padStart(2, '0')).join(':');
   }
 
   let pristine = $derived(status === 'idle' && messages.length === 0 && headers.length === 0 && !canRestore && !error);
 
   let elapsed = $state('00:00:00');
   $effect(() => {
-    if (status !== 'connected') { elapsed = '00:00:00'; return; }
+    if (status !== 'connected') {
+      elapsed = '00:00:00';
+      return;
+    }
     elapsed = elapsedTime(connectedAt);
-    const id = setInterval(() => { elapsed = elapsedTime(connectedAt); }, 1000);
+    const id = setInterval(() => {
+      elapsed = elapsedTime(connectedAt);
+    }, 1000);
     return () => clearInterval(id);
   });
 </script>
 
 {#snippet statusSummary()}
-  <span class="status-badge {status === 'error' ? 'status-5xx' : status === 'connected' ? 'status-2xx' : 'sse-status-neutral'}">{statusLabel()}</span>
+  <span class="status-badge {status === 'error' ? 'status-5xx' : status === 'connected' ? 'status-2xx' : 'sse-status-neutral'}">
+    {statusLabel()}
+  </span>
   {#if status === 'reconnecting'}<BirdSpinner size="0.875rem" />{/if}
 {/snippet}
 
 {#snippet streamMeta()}
-  {#if status === 'connected'}<span class="stream-meta-item"><span class="sse-summary-dot"></span><span>{elapsed}</span></span>{/if}
-  {#if status === 'error' && error}<span class="stream-meta-item"><span class="sse-summary-dot"></span><span class="sse-status-error">{friendlyWebSocketError(error)}</span></span>{/if}
+  {#if status === 'connected'}<span class="stream-meta-item">
+      <span class="sse-summary-dot"></span><span>{elapsed}</span>
+    </span>{/if}
+  {#if status === 'error' && error}<span class="stream-meta-item">
+      <span class="sse-summary-dot"></span><span class="sse-status-error">{friendlyWebSocketError(error)}</span>
+    </span>{/if}
 {/snippet}
 
 {#if pristine}
-<div class="sse-panel ws-panel">
-  <ResponseIdleState kind={idleKind} />
-</div>
+  <div class="sse-panel ws-panel">
+    <ResponseIdleState kind={idleKind} />
+  </div>
 {:else}
-<div class="sse-panel ws-panel">
-  <StreamHeader
-    count={messages.length}
-    total={received}
-    noun="message"
-    size={streamSize}
-    tabs={[{ id: 'messages', label: 'Messages', badge: Math.max(messages.length, received) }, { id: 'headers', label: 'Headers', badge: headers.length || undefined }]}
-    bind:tab={responseTab}
-    bind:filter={messageFilter}
-    filterOptions={messageFilterOptions}
-    bind:query={searchQuery}
-    bind:searchOpen
-    matched={filteredMessages.length}
-    {canRestore}
-    {onRestore}
-    {onClear}
-    status={status !== 'idle' ? statusSummary : undefined}
-    meta={streamMeta}
-  />
-  {#if status === 'connecting' || status === 'reconnecting'}
-    <div class="realtime-progress" aria-hidden="true"><span></span></div>
-  {/if}
+  <div class="sse-panel ws-panel">
+    <StreamHeader
+      count={messages.length}
+      total={received}
+      noun="message"
+      size={streamSize}
+      tabs={[
+        { id: 'messages', label: 'Messages', badge: Math.max(messages.length, received) },
+        { id: 'headers', label: 'Headers', badge: headers.length || undefined },
+      ]}
+      bind:tab={responseTab}
+      bind:filter={messageFilter}
+      filterOptions={messageFilterOptions}
+      bind:query={searchQuery}
+      bind:searchOpen
+      matched={filteredMessages.length}
+      {canRestore}
+      {onRestore}
+      {onClear}
+      status={status !== 'idle' ? statusSummary : undefined}
+      meta={streamMeta}
+    />
+    {#if status === 'connecting' || status === 'reconnecting'}
+      <div class="realtime-progress" aria-hidden="true"><span></span></div>
+    {/if}
 
-  {#if responseTab === 'messages'}
-    <div class="sse-event-list ws-message-list" bind:this={listEl} onscroll={onScroll} role="log" aria-live="polite">
-      {#if !atTop && newMessagesBadge > 0}
-        <div class="sio-new-top-wrap">
-          <button class="btn btn-primary btn-sm sse-new-messages-btn" type="button" onclick={jumpToTop}>
-            <svg width="0.75rem" height="0.75rem" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-              <path d="M6 10V2M3 5l3-3 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            {newMessagesBadge > 999 ? '999+' : newMessagesBadge} new message{newMessagesBadge !== 1 ? 's' : ''}
-          </button>
-        </div>
-      {/if}
-
-      {#if messages.length === 0}
-        <EmptyState title={status === 'connected' ? 'No messages yet' : 'No messages'} className="sse-empty-state" />
-      {:else if filteredMessages.length === 0}
-        <EmptyState title={streamEmptyLabel('message', messageFilter, searchQuery)} className="sse-empty-state">
-          <button class="btn btn-ghost btn-sm" type="button" onclick={clearFilters}>Clear filter</button>
-        </EmptyState>
-      {:else}
-        {#each visibleReversedMessages as message (message.id || message.timestamp)}
-          {@const key = message.id || String(message.timestamp)}
-          {@const expanded = expandedIds.has(key)}
-          {@const hasExpandable = isExpandable(message)}
-          <div
-            class="sse-event-row"
-            class:sse-event-system={message.isSystem}
-            class:sse-event-connected={message.type === 'connected'}
-            class:sse-event-disconnected={isDisconnected(message)}
-            class:sse-event-error={message.isError}
-          >
-            <button
-              class="sse-event-main"
-              type="button"
-              disabled={!hasExpandable}
-              onclick={() => hasExpandable && toggleExpand(key)}
-            >
-              <span
-                class="sse-event-arrow ws-event-arrow"
-                class:incoming={message.direction === 'incoming'}
-                class:outgoing={message.direction === 'outgoing'}
-                class:system={message.direction === 'system'}
-                aria-hidden="true"
-              >
-                {#if message.direction === 'outgoing'}
-                  <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none">
-                    <path d="M6.5 11V2M3 5l3.5-3L10 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                {:else if message.direction === 'incoming'}
-                  <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none">
-                    <path d="M6.5 2v9M3 8l3.5 3L10 8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                {:else}
-                  <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none">
-                    <circle cx="6.5" cy="6.5" r="5.5" stroke="currentColor" stroke-width="1.2"/>
-                    <path d="M6.5 4v3.5M6.5 9.5v.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
-                  </svg>
-                {/if}
-              </span>
-              <span class="sse-badge {badgeClass(message)}">{badgeLabel(message)}</span>
-              <span class="sse-event-preview">{preview(message)}</span>
-              <span class="sse-event-time">{formatTime(message.timestamp)}</span>
-
-              {#if hasExpandable}
-                <span class="sse-expand-chevron" style="transform: rotate({expanded ? 180 : 0}deg)" aria-hidden="true">
-                  <Chevron />
-                </span>
-              {/if}
+    {#if responseTab === 'messages'}
+      <div class="sse-event-list ws-message-list" bind:this={listEl} onscroll={onScroll} role="log" aria-live="polite">
+        {#if !atTop && newMessagesBadge > 0}
+          <div class="sio-new-top-wrap">
+            <button class="btn btn-primary btn-sm sse-new-messages-btn" type="button" onclick={jumpToTop}>
+              <svg width="0.75rem" height="0.75rem" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                <path d="M6 10V2M3 5l3-3 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              {newMessagesBadge > 999 ? '999+' : newMessagesBadge} new message{newMessagesBadge !== 1 ? 's' : ''}
             </button>
-            {#if expanded && hasExpandable}
-              <div class="sse-event-body">
-                {#if message.handshake || message.isSystem || message.isError || message.type === 'error' || isDisconnected(message)}
-                  <div class="rt-handshake">
-                    <div
-                      class="rt-detail-message"
-                      class:rt-detail-ok={detailTone(message) === 'ok'}
-                      class:rt-detail-error={detailTone(message) === 'error'}
-                    >
-                      {messagePreview(message)}
-                    </div>
-
-                    <div class="rt-detail-section-title">Handshake details</div>
-                    <div class="rt-detail-row">
-                      <span class="rt-detail-key">Request URL</span>
-                      <span class="rt-detail-val">{message.handshake?.url ?? ''}</span>
-                    </div>
-                    <div class="rt-detail-row">
-                      <span class="rt-detail-key">Request method</span>
-                      <span class="rt-detail-val rt-detail-method">{message.handshake?.method ?? 'GET'}</span>
-                    </div>
-                    {#if detailStatusCode(message)}
-                      <div class="rt-detail-row">
-                        <span class="rt-detail-key">Status Code</span>
-                        <span class="rt-detail-val" class:rt-detail-status-ok={detailTone(message) === 'ok'} class:rt-detail-status-error={detailTone(message) === 'error'}>{detailStatusText(message)}</span>
-                      </div>
-                    {:else}
-                      <div class="rt-detail-row">
-                        <span class="rt-detail-key">Status</span>
-                        <span class="rt-detail-val" class:rt-detail-status-error={detailTone(message) === 'error'}>{detailStatusText(message)}</span>
-                      </div>
-                    {/if}
-                    {#if message.handshake?.protocol}
-                      <div class="rt-detail-row">
-                        <span class="rt-detail-key">Protocol</span>
-                        <span class="rt-detail-val">{message.handshake.protocol}</span>
-                      </div>
-                    {/if}
-
-                    {#if message.handshake?.requestHeaders && message.handshake.requestHeaders.length > 0}
-                      <div class="rt-detail-section-title">Request headers</div>
-                      {#each message.handshake.requestHeaders as h, eachIndex (eachIndex)}
-                        <div class="rt-detail-header-row">
-                          <span class="rt-detail-hkey">{h.key}</span>
-                          <span class="rt-detail-hval">{h.value}</span>
-                        </div>
-                      {/each}
-                    {/if}
-
-                    {#if message.handshake?.responseHeaders && message.handshake.responseHeaders.length > 0}
-                      <div class="rt-detail-section-title">Response headers</div>
-                      {#each message.handshake.responseHeaders as h, eachIndex (eachIndex)}
-                        <div class="rt-detail-header-row">
-                          <span class="rt-detail-hkey">{h.key}</span>
-                          <span class="rt-detail-hval">{h.value}</span>
-                        </div>
-                      {/each}
-                    {/if}
-                  </div>
-                {:else}
-                  <!-- eslint-disable-next-line svelte/no-at-html-tags -->
-                  <pre use:chainWheel class="sse-event-data-viewer sse-event-pre" class:sse-event-data-json={isJson(displayData(message))}><code>{@html renderMessageHtml(message)}</code></pre>
-                {/if}
-              </div>
-            {/if}
           </div>
-        {/each}
-        <ShowMore older className="sse-pagination-row" shown={visibleReversedMessages.length} total={filteredMessages.length} step={REALTIME_PAGE_SIZE} onmore={() => (visibleMessageCount = Math.min(filteredMessages.length, visibleMessageCount + REALTIME_PAGE_SIZE))} />
-        {#if received > messages.length}
-          <div class="show-more sse-pagination-row stream-dropped-note">{droppedSummary(messages.length, received, 'message')}</div>
         {/if}
-      {/if}
-    </div>
-  {:else}
-    <div class="response-headers-table sse-headers-table">
-      {#if headers.length}
-        {#each headers as h, eachIndex (eachIndex)}
-          <div class="resp-header-row">
-            <span class="resp-header-key">{h.key}</span>
-            <span class="resp-header-val">{h.value}</span>
-          </div>
-        {/each}
-      {:else}
-        <EmptyState title="No response headers yet" className="sse-empty-state" />
-      {/if}
-    </div>
-  {/if}
-</div>
+
+        {#if messages.length === 0}
+          <EmptyState title={status === 'connected' ? 'No messages yet' : 'No messages'} className="sse-empty-state" />
+        {:else if filteredMessages.length === 0}
+          <EmptyState title={streamEmptyLabel('message', messageFilter, searchQuery)} className="sse-empty-state">
+            <button class="btn btn-ghost btn-sm" type="button" onclick={clearFilters}>Clear filter</button>
+          </EmptyState>
+        {:else}
+          {#each visibleReversedMessages as message (message.id || message.timestamp)}
+            {const key = $derived(message.id || String(message.timestamp))}
+            {const expanded = $derived(expandedIds.has(key))}
+            {const hasExpandable = $derived(isExpandable(message))}
+            {const __cls0 = $derived(isDisconnected(message))}
+            <div class={['sse-event-row', { 'sse-event-system': message.isSystem, 'sse-event-connected': message.type === 'connected', 'sse-event-disconnected': __cls0, 'sse-event-error': message.isError }]}>
+              <button class="sse-event-main" type="button" disabled={!hasExpandable} onclick={() => hasExpandable && toggleExpand(key)}>
+                <span class={['sse-event-arrow ws-event-arrow', { incoming: message.direction === 'incoming', outgoing: message.direction === 'outgoing', system: message.direction === 'system' }]} aria-hidden="true">
+                  {#if message.direction === 'outgoing'}
+                    <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none">
+                      <path d="M6.5 11V2M3 5l3.5-3L10 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  {:else if message.direction === 'incoming'}
+                    <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none">
+                      <path d="M6.5 2v9M3 8l3.5 3L10 8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  {:else}
+                    <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none">
+                      <circle cx="6.5" cy="6.5" r="5.5" stroke="currentColor" stroke-width="1.2" />
+                      <path d="M6.5 4v3.5M6.5 9.5v.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+                    </svg>
+                  {/if}
+                </span>
+                <span class="sse-badge {badgeClass(message)}">{badgeLabel(message)}</span>
+                <span class="sse-event-preview">{preview(message)}</span>
+                <span class="sse-event-time">{formatTime(message.timestamp)}</span>
+
+                {#if hasExpandable}
+                  <span class="sse-expand-chevron" style="transform: rotate({expanded ? 180 : 0}deg)" aria-hidden="true">
+                    <Chevron />
+                  </span>
+                {/if}
+              </button>
+              {#if expanded && hasExpandable}
+                <div class="sse-event-body">
+                  {#if message.handshake || message.isSystem || message.isError || message.type === 'error' || isDisconnected(message)}
+                    <div class="rt-handshake">
+                      {const __cls1 = $derived(detailTone(message) === 'ok')}
+                      {const __cls2 = $derived(detailTone(message) === 'error')}
+                      <div class={['rt-detail-message', { 'rt-detail-ok': __cls1, 'rt-detail-error': __cls2 }]}>
+                        {messagePreview(message)}
+                      </div>
+
+                      <div class="rt-detail-section-title">Handshake details</div>
+                      <div class="rt-detail-row">
+                        <span class="rt-detail-key">Request URL</span>
+                        <span class="rt-detail-val">{message.handshake?.url ?? ''}</span>
+                      </div>
+                      <div class="rt-detail-row">
+                        <span class="rt-detail-key">Request method</span>
+                        <span class="rt-detail-val rt-detail-method">{message.handshake?.method ?? 'GET'}</span>
+                      </div>
+                      {#if detailStatusCode(message)}
+                        <div class="rt-detail-row">
+                          <span class="rt-detail-key">Status Code</span>
+                          {const __cls3 = $derived(detailTone(message) === 'ok')}
+                          {const __cls4 = $derived(detailTone(message) === 'error')}
+                          <span class={['rt-detail-val', { 'rt-detail-status-ok': __cls3, 'rt-detail-status-error': __cls4 }]}>
+                            {detailStatusText(message)}
+                          </span>
+                        </div>
+                      {:else}
+                        <div class="rt-detail-row">
+                          <span class="rt-detail-key">Status</span>
+                          <span class={['rt-detail-val', { 'rt-detail-status-error': detailTone(message) === 'error' }]}>
+                            {detailStatusText(message)}
+                          </span>
+                        </div>
+                      {/if}
+                      {#if message.handshake?.protocol}
+                        <div class="rt-detail-row">
+                          <span class="rt-detail-key">Protocol</span>
+                          <span class="rt-detail-val">{message.handshake.protocol}</span>
+                        </div>
+                      {/if}
+
+                      {#if message.handshake?.requestHeaders && message.handshake.requestHeaders.length > 0}
+                        <div class="rt-detail-section-title">Request headers</div>
+                        {#each message.handshake.requestHeaders as h, eachIndex (eachIndex)}
+                          <div class="rt-detail-header-row">
+                            <span class="rt-detail-hkey">{h.key}</span>
+                            <span class="rt-detail-hval">{h.value}</span>
+                          </div>
+                        {/each}
+                      {/if}
+
+                      {#if message.handshake?.responseHeaders && message.handshake.responseHeaders.length > 0}
+                        <div class="rt-detail-section-title">Response headers</div>
+                        {#each message.handshake.responseHeaders as h, eachIndex (eachIndex)}
+                          <div class="rt-detail-header-row">
+                            <span class="rt-detail-hkey">{h.key}</span>
+                            <span class="rt-detail-hval">{h.value}</span>
+                          </div>
+                        {/each}
+                      {/if}
+                    </div>
+                  {:else}
+                    <!-- eslint-disable svelte/no-at-html-tags -->
+                    <pre {@attach fromAction(chainWheel)} class={['sse-event-data-viewer sse-event-pre', { 'sse-event-data-json': isJson(displayData(message)) }]}><code>{@html renderMessageHtml(message)}</code></pre>
+                    <!-- eslint-enable svelte/no-at-html-tags -->
+                  {/if}
+                </div>
+              {/if}
+            </div>
+          {/each}
+          <ShowMore
+            older
+            className="sse-pagination-row"
+            shown={visibleReversedMessages.length}
+            total={filteredMessages.length}
+            step={REALTIME_PAGE_SIZE}
+            onmore={() => (visibleMessageCount = Math.min(filteredMessages.length, visibleMessageCount + REALTIME_PAGE_SIZE))}
+          />
+          {#if received > messages.length}
+            <div class="show-more sse-pagination-row stream-dropped-note">
+              {droppedSummary(messages.length, received, 'message')}
+            </div>
+          {/if}
+        {/if}
+      </div>
+    {:else}
+      <div class="response-headers-table sse-headers-table">
+        {#if headers.length}
+          {#each headers as h, eachIndex (eachIndex)}
+            <div class="resp-header-row">
+              <span class="resp-header-key">{h.key}</span>
+              <span class="resp-header-val">{h.value}</span>
+            </div>
+          {/each}
+        {:else}
+          <EmptyState title="No response headers yet" className="sse-empty-state" />
+        {/if}
+      </div>
+    {/if}
+  </div>
 {/if}

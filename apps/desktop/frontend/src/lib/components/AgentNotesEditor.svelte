@@ -21,7 +21,9 @@
     notes.close();
     const toast = created ? `Created ${AGENT_NOTES_FILE}` : `Saved ${AGENT_NOTES_FILE}`;
     vm.collectionImportToast = toast;
-    setTimeout(() => { if (vm.collectionImportToast === toast) vm.collectionImportToast = ''; }, 1800);
+    setTimeout(() => {
+      if (vm.collectionImportToast === toast) vm.collectionImportToast = '';
+    }, 1800);
   }
 
   async function save() {
@@ -60,48 +62,50 @@
         {#if folder}<small>{folder}</small>{/if}
       </div>
       <div class="segmented agent-notes-view" role="radiogroup" aria-label="Notes view">
-        <button class="segmented-item" class:active={!notes.preview} type="button" role="radio" aria-checked={!notes.preview} onclick={() => (notes.preview = false)}>Edit</button>
-        <button class="segmented-item" class:active={notes.preview} type="button" role="radio" aria-checked={notes.preview} onclick={() => (notes.preview = true)}>Preview</button>
+        <button class={['segmented-item', { active: !notes.preview }]} type="button" role="radio" aria-checked={!notes.preview} onclick={() => (notes.preview = false)}> Edit </button>
+        <button class={['segmented-item', { active: notes.preview }]} type="button" role="radio" aria-checked={notes.preview} onclick={() => (notes.preview = true)}> Preview </button>
       </div>
-      <button class="btn btn-ghost btn-icon modal-close" type="button" onclick={() => void close()} aria-label="Close"><AddCloseIcon /></button>
+      <button class="btn btn-ghost btn-icon modal-close" type="button" onclick={() => void close()} aria-label="Close">
+        <AddCloseIcon />
+      </button>
     </div>
     {#if !notes.exists && !notes.loading}
-      <p class="agent-notes-intro">There is no {AGENT_NOTES_FILE} in this workspace yet. Start from this example: the agent reads the file before every turn, and the entries under <strong>## Templates</strong> show up in the Templates menu. Keep the file in Git so the team shares it.</p>
+      <p class="agent-notes-intro">
+        There is no {AGENT_NOTES_FILE} in this workspace yet. Start from this example: the agent reads the file before every turn, and the entries under <strong>## Templates</strong> show up in the Templates menu. Keep the file in Git so the team shares
+        it.
+      </p>
     {/if}
     <div class="yaml-editor-body agent-notes-body">
       {#if notes.loading}
         <BirdLoader label={`Loading ${AGENT_NOTES_FILE}`} />
       {:else if notes.tooLarge}
-        <div class="yaml-editor-loading">{AGENT_NOTES_FILE} is over 32 KB, so Kurlo does not edit it here. Shorten it in another editor.</div>
+        <div class="yaml-editor-loading">
+          {AGENT_NOTES_FILE} is over 32 KB, so Kurlo does not edit it here. Shorten it in another editor.
+        </div>
       {:else if notes.preview}
         <div class="agent-notes-preview" aria-label="Preview">
           {#if notes.content.trim()}<Markdown source={notes.content} />{:else}<p class="agent-notes-empty">Nothing to preview yet.</p>{/if}
         </div>
       {:else}
-        <CodeEditor
-          bind:value={notes.content}
-          language="text"
-          fillHeight
-          readonly={notes.saving}
-          ariaLabel={`Text of ${AGENT_NOTES_FILE}`}
-          testId="agent-notes-editor"
-        />
+        <CodeEditor bind:value={notes.content} language="text" fillHeight readonly={notes.saving} ariaLabel={`Text of ${AGENT_NOTES_FILE}`} testId="agent-notes-editor" />
       {/if}
     </div>
     <div class="modal-foot modal-footer yaml-editor-foot">
-      <div class="yaml-editor-status" class:error={Boolean(notes.error) || notes.overLimit} role="status" aria-live="polite">
+      <div class={['yaml-editor-status', { error: Boolean(notes.error) || notes.overLimit }]} role="status" aria-live="polite">
         {#if notes.error}
           <span class="yaml-editor-dot" aria-hidden="true"></span>
           <span>{notes.error}</span>
         {:else if !notes.loading && !notes.tooLarge}
-          <span>{agentNotesSize(notes.content)}{templates ? ` · ${templates} ${templates === 1 ? 'template' : 'templates'}` : ''}</span>
+          <span>
+            {agentNotesSize(notes.content)}{templates ? ` · ${templates} ${templates === 1 ? 'template' : 'templates'}` : ''}
+          </span>
         {/if}
       </div>
       {#if notes.conflict}
-        <button class="btn btn-secondary btn-lg" type="button" onclick={() => void reload()} disabled={notes.saving}>Load newer version</button>
-        <button class="btn btn-secondary btn-lg btn-danger" type="button" onclick={() => void overwrite()} disabled={notes.saving}>Replace it</button>
+        <button class="btn btn-secondary btn-lg" type="button" onclick={() => void reload()} disabled={notes.saving}> Load newer version </button>
+        <button class="btn btn-secondary btn-lg btn-danger" type="button" onclick={() => void overwrite()} disabled={notes.saving}> Replace it </button>
       {:else}
-        <button class="btn btn-secondary btn-lg" type="button" onclick={() => void close()} disabled={notes.saving}>Cancel</button>
+        <button class="btn btn-secondary btn-lg" type="button" onclick={() => void close()} disabled={notes.saving}> Cancel </button>
         <button class="btn btn-primary btn-lg" type="button" onclick={() => void save()} disabled={!canSave}>
           {notes.saving ? 'Saving…' : notes.exists ? 'Save' : 'Create file'}
         </button>

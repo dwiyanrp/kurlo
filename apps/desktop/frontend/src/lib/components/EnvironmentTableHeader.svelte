@@ -42,7 +42,7 @@
   }
 </script>
 
-<span hidden id="env-column-help">Drag or use the arrow keys to resize. Double-click or press Enter to reset all columns.</span>
+<span hidden id="env-column-help"> Drag or use the arrow keys to resize. Double-click or press Enter to reset all columns. </span>
 <div class="kv-head env-kv-head" bind:this={header}>
   <span></span>
   {#each columns as column (column)}
@@ -63,7 +63,9 @@
       onpointerup={event => move(event, index, true)}
       onlostpointercapture={finish}
       onkeydown={event => keydown(event, index)}
-      onclick={event => { if (event.detail === 0 || event.detail === 2) onResize(null, true); }}
+      onclick={event => {
+        if (event.detail === 0 || event.detail === 2) onResize(null, true);
+      }}
     ></button>
   {/each}
 </div>

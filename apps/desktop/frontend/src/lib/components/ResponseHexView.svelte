@@ -34,7 +34,9 @@
       total = result.totalBytes;
       bytes = bytesFromBase64(result.data);
     });
-    return () => { stale = true; };
+    return () => {
+      stale = true;
+    };
   });
 
   async function copyPage() {
@@ -49,11 +51,13 @@
     <span>Hex</span>
     <small>{range}</small>
     {#if pageCount > 1}
-      <button class="btn btn-ghost btn-icon btn-xs response-search-nav" type="button" onclick={() => (page -= 1)} disabled={page <= 0} aria-label="Previous bytes">←</button>
+      <button class="btn btn-ghost btn-icon btn-xs response-search-nav" type="button" onclick={() => (page -= 1)} disabled={page <= 0} aria-label="Previous bytes"> ← </button>
       <span class="response-page-count">{page + 1}/{pageCount}</span>
-      <button class="btn btn-ghost btn-icon btn-xs response-search-nav" type="button" onclick={() => (page += 1)} disabled={page + 1 >= pageCount} aria-label="Next bytes">→</button>
+      <button class="btn btn-ghost btn-icon btn-xs response-search-nav" type="button" onclick={() => (page += 1)} disabled={page + 1 >= pageCount} aria-label="Next bytes"> → </button>
     {/if}
-    <button class="btn btn-ghost btn-xs" type="button" onclick={copyPage} disabled={!rows.length}>{copied ? 'Copied' : 'Copy'}</button>
+    <button class="btn btn-ghost btn-xs" type="button" onclick={copyPage} disabled={!rows.length}>
+      {copied ? 'Copied' : 'Copy'}
+    </button>
     <button class="btn btn-ghost btn-xs" type="button" onclick={onclose}>Close</button>
   </div>
   {#if error}
@@ -93,6 +97,10 @@
     outline-offset: -1px;
   }
 
-  .hex-offset { color: var(--text-3); }
-  .hex-text { color: var(--text-2); }
+  .hex-offset {
+    color: var(--text-3);
+  }
+  .hex-text {
+    color: var(--text-2);
+  }
 </style>

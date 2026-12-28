@@ -1,10 +1,7 @@
 <script lang="ts">
   import type { ResponsePreview } from '../responsePreview';
 
-  let { preview, formatSize }: {
-    preview: ResponsePreview;
-    formatSize: (bytes: number) => string;
-  } = $props();
+  let { preview, formatSize }: { preview: ResponsePreview; formatSize: (bytes: number) => string } = $props();
 
   let imageDimensions = $state('');
 
@@ -12,9 +9,7 @@
     void (preview.kind === 'image' ? preview.src : '');
     imageDimensions = '';
   });
-  let imageBytes = $derived(
-    preview.kind === 'image' ? Math.floor((preview.src.length - preview.src.indexOf(',') - 1) * 3 / 4) : 0,
-  );
+  let imageBytes = $derived(preview.kind === 'image' ? Math.floor(((preview.src.length - preview.src.indexOf(',') - 1) * 3) / 4) : 0);
 
   function onImageLoad(event: Event) {
     const img = event.currentTarget;
@@ -76,12 +71,13 @@
     padding: var(--space-5);
     overflow: auto;
     background-image:
-      linear-gradient(45deg, var(--hover) 25%, transparent 25%),
-      linear-gradient(-45deg, var(--hover) 25%, transparent 25%),
-      linear-gradient(45deg, transparent 75%, var(--hover) 75%),
-      linear-gradient(-45deg, transparent 75%, var(--hover) 75%);
+      linear-gradient(45deg, var(--hover) 25%, transparent 25%), linear-gradient(-45deg, var(--hover) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, var(--hover) 75%), linear-gradient(-45deg, transparent 75%, var(--hover) 75%);
     background-size: 1rem 1rem;
-    background-position: 0 0, 0 0.5rem, 0.5rem -0.5rem, -0.5rem 0;
+    background-position:
+      0 0,
+      0 0.5rem,
+      0.5rem -0.5rem,
+      -0.5rem 0;
   }
 
   .preview-image-stage img {

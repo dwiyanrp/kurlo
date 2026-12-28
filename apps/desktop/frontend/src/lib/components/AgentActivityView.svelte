@@ -13,8 +13,16 @@
   import { agentActivityStore as activity } from '../stores/agentActivity.svelte';
   import { focusFirstMenuItem, handleMenuKeydown } from '../menuKeyboard';
   import {
-    agentActivityCanRestore, agentActivityChangeStatus, agentActivityChatMode, agentActivityFileName, agentActivityFullTime,
-    agentActivityPlace, agentActivityPretty, agentActivityRestorable, agentActivityStatus, agentActivityTime,
+    agentActivityCanRestore,
+    agentActivityChangeStatus,
+    agentActivityChatMode,
+    agentActivityFileName,
+    agentActivityFullTime,
+    agentActivityPlace,
+    agentActivityPretty,
+    agentActivityRestorable,
+    agentActivityStatus,
+    agentActivityTime,
   } from '../agentActivity';
   import type { AgentActivitySummary } from '../backend';
 
@@ -104,7 +112,9 @@
   {#if activity.detailError}
     <PageHeader title="Agent activity" className="history-detail-head">
       {#snippet actions()}
-        <button class="btn btn-ghost btn-icon" type="button" aria-label="Back to overview" onclick={() => activity.deselect()}><AddCloseIcon /></button>
+        <button class="btn btn-ghost btn-icon" type="button" aria-label="Back to overview" onclick={() => activity.deselect()}>
+          <AddCloseIcon />
+        </button>
       {/snippet}
     </PageHeader>
     <ErrorState title="Could not open this call" message={activity.detailError} />
@@ -119,23 +129,37 @@
           <button class="btn btn-secondary" type="button" onclick={openChat}>Open chat</button>
         {/if}
         {#if restorable.length > 1}
-          <button class="btn btn-secondary" type="button" onclick={() => void activity.restore()} disabled={Boolean(activity.busy)}>{activity.busy === '*' ? 'Restoring…' : 'Restore all'}</button>
+          <button class="btn btn-secondary" type="button" onclick={() => void activity.restore()} disabled={Boolean(activity.busy)}>
+            {activity.busy === '*' ? 'Restoring…' : 'Restore all'}
+          </button>
         {/if}
-        <button class="btn btn-ghost btn-icon" type="button" aria-label="Back to overview" onclick={() => activity.deselect()}><AddCloseIcon /></button>
+        <button class="btn btn-ghost btn-icon" type="button" aria-label="Back to overview" onclick={() => activity.deselect()}>
+          <AddCloseIcon />
+        </button>
       {/snippet}
     </PageHeader>
 
     <div class="history-detail-body agent-activity-body">
       {#if activity.actionError}<Notice>{activity.actionError}</Notice>{/if}
-      {#if entry.error}<Notice kind={status.tone === 'muted' ? 'neutral' : 'danger'} role="status">{entry.error}</Notice>{/if}
+      {#if entry.error}<Notice kind={status.tone === 'muted' ? 'neutral' : 'danger'} role="status">
+          {entry.error}
+        </Notice>{/if}
       {#if chatMode && !entry.here}
-        <p class="history-detail-note">The chat is in {entry.workspaceName ? `the workspace ${entry.workspaceName}` : 'another workspace or folder'}. Switch to it in the top bar to open the chat.</p>
+        <p class="history-detail-note">
+          The chat is in {entry.workspaceName ? `the workspace ${entry.workspaceName}` : 'another workspace or folder'}. Switch to it in the top bar to open the chat.
+        </p>
       {/if}
 
       {#if entry.branch || entry.commit}
         <dl class="agent-activity-facts">
-          {#if entry.branch}<div><dt>Branch</dt><dd><code>{entry.branch}</code></dd></div>{/if}
-          {#if entry.commit}<div><dt>Commit</dt><dd><code>{entry.commit}</code></dd></div>{/if}
+          {#if entry.branch}<div>
+              <dt>Branch</dt>
+              <dd><code>{entry.branch}</code></dd>
+            </div>{/if}
+          {#if entry.commit}<div>
+              <dt>Commit</dt>
+              <dd><code>{entry.commit}</code></dd>
+            </div>{/if}
         </dl>
       {/if}
 
@@ -147,7 +171,9 @@
             <AgentFileDiff {change} status={agentActivityChangeStatus(change)}>
               {#snippet actions()}
                 {#if agentActivityCanRestore(change)}
-                  <button class="btn btn-ghost btn-xs" type="button" aria-label={`Restore ${change.path}`} onclick={() => void activity.restore(change.path)} disabled={Boolean(activity.busy)}>{activity.busy === change.path ? 'Restoring…' : 'Restore'}</button>
+                  <button class="btn btn-ghost btn-xs" type="button" aria-label={`Restore ${change.path}`} onclick={() => void activity.restore(change.path)} disabled={Boolean(activity.busy)}>
+                    {activity.busy === change.path ? 'Restoring…' : 'Restore'}
+                  </button>
                 {/if}
               {/snippet}
             </AgentFileDiff>
@@ -178,23 +204,31 @@
     <PageHeader title="Agent activity" subtitle={`Tool calls in ${scopeLabel}, kept on this computer for 30 days.`} className="history-detail-head">
       {#snippet actions()}
         <div class="agent-activity-menu-wrap">
-            <button class="btn btn-ghost btn-icon agent-activity-menu-btn" type="button" bind:this={menuTrigger} onclick={() => void toggleMenu()} aria-label="Activity options" aria-haspopup="menu" aria-expanded={menuOpen}>
-              <svg width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.25"/><circle cx="8" cy="8" r="1.25"/><circle cx="13" cy="8" r="1.25"/></svg>
-            </button>
-            {#if menuOpen}
-              <div class="menu agent-activity-menu" role="menu" aria-label="Activity options" tabindex="-1" bind:this={menu} onkeydown={event => handleMenuKeydown(event, closeMenu)}>
-                <button class="menu-item" type="button" role="menuitem" onclick={() => void toggleRecording()}>
-                  {#if activity.enabled}
-                    <svg width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><path d="M6 4.5v7M10 4.5v7"/></svg>
-                  {:else}
-                    <svg width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="currentColor"/></svg>
-                  {/if}
-                  {activity.enabled ? 'Pause recording' : 'Resume recording'}
-                </button>
-                <div class="menu-separator" role="separator"></div>
-                <button class="menu-item danger" type="button" role="menuitem" onclick={() => void clearLog()} disabled={!activity.entries.length}><MenuIcon name="trash" />Clear activity…</button>
-              </div>
-            {/if}
+          <button class="btn btn-ghost btn-icon agent-activity-menu-btn" type="button" bind:this={menuTrigger} onclick={() => void toggleMenu()} aria-label="Activity options" aria-haspopup="menu" aria-expanded={menuOpen}>
+            <svg width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <circle cx="3" cy="8" r="1.25" /><circle cx="8" cy="8" r="1.25" /><circle cx="13" cy="8" r="1.25" />
+            </svg>
+          </button>
+          {#if menuOpen}
+            <div class="menu agent-activity-menu" role="menu" aria-label="Activity options" tabindex="-1" bind:this={menu} onkeydown={event => handleMenuKeydown(event, closeMenu)}>
+              <button class="menu-item" type="button" role="menuitem" onclick={() => void toggleRecording()}>
+                {#if activity.enabled}
+                  <svg width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true">
+                    <path d="M6 4.5v7M10 4.5v7" />
+                  </svg>
+                {:else}
+                  <svg width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <circle cx="8" cy="8" r="3" fill="currentColor" />
+                  </svg>
+                {/if}
+                {activity.enabled ? 'Pause recording' : 'Resume recording'}
+              </button>
+              <div class="menu-separator" role="separator"></div>
+              <button class="menu-item danger" type="button" role="menuitem" onclick={() => void clearLog()} disabled={!activity.entries.length}>
+                <MenuIcon name="trash" />Clear activity…
+              </button>
+            </div>
+          {/if}
         </div>
       {/snippet}
     </PageHeader>
@@ -204,7 +238,7 @@
       {#if !activity.enabled}
         <div class="agent-activity-paused">
           <span>Recording is off. New tool calls are not logged and cannot be restored from here.</span>
-          <button class="btn btn-secondary btn-sm" type="button" onclick={() => void activity.setEnabled(true)}>Resume recording</button>
+          <button class="btn btn-secondary btn-sm" type="button" onclick={() => void activity.setEnabled(true)}> Resume recording </button>
         </div>
       {/if}
 
@@ -212,7 +246,9 @@
         <div class="history-detail-stats agent-activity-stats">
           <div class="runner-stat"><span>Today</span><strong>{overview.today}</strong></div>
           <div class="runner-stat"><span>Last 7 days</span><strong>{overview.week}</strong></div>
-          <div class="runner-stat"><span>Errors</span><strong class:fail={overview.errors > 0}>{overview.errors}</strong></div>
+          <div class="runner-stat">
+            <span>Errors</span><strong class={{ fail: overview.errors > 0 }}>{overview.errors}</strong>
+          </div>
           <div class="runner-stat"><span>Changed files</span><strong>{overview.changed}</strong></div>
         </div>
 
@@ -223,8 +259,14 @@
               <div class="overview-list">
                 {#each overview.changes as item (item.id)}
                   <button class="overview-row agent-activity-row" type="button" onclick={() => pick(item)}>
-                    <span class="overview-row-name agent-activity-row-files"><span class="agent-activity-row-label">{item.files.map(agentActivityFileName).join(', ')}</span>{#if item.reverted}<span class="tag">Restored</span>{/if}</span>
-                    <span class="overview-row-meta">{[item.tool, activity.allWorkspaces ? agentActivityPlace(item) : '', item.client].filter(Boolean).join(' · ')}</span>
+                    <span class="overview-row-name agent-activity-row-files">
+                      <span class="agent-activity-row-label">
+                        {item.files.map(agentActivityFileName).join(', ')}
+                      </span>{#if item.reverted}<span class="tag">Restored</span>{/if}
+                    </span>
+                    <span class="overview-row-meta">
+                      {[item.tool, activity.allWorkspaces ? agentActivityPlace(item) : '', item.client].filter(Boolean).join(' · ')}
+                    </span>
                     <span class="overview-row-time">{agentActivityTime(item.time)}</span>
                   </button>
                 {/each}
@@ -238,10 +280,14 @@
             {#if overview.problems.length}
               <div class="overview-list">
                 {#each overview.problems as item (item.id)}
-                  {@const tone = agentActivityStatus(item).tone}
+                  {const tone = $derived(agentActivityStatus(item).tone)}
                   <button class="overview-row agent-activity-row" type="button" onclick={() => pick(item)}>
-                    <span class="overview-row-name agent-activity-row-tool"><span class="agent-activity-dot agent-activity-dot-{tone}" aria-hidden="true"></span>{item.tool}</span>
-                    <span class="overview-row-meta">{item.error || (item.status === 'declined' ? 'Declined' : 'Error')}</span>
+                    <span class="overview-row-name agent-activity-row-tool">
+                      <span class="agent-activity-dot agent-activity-dot-{tone}" aria-hidden="true"></span>{item.tool}
+                    </span>
+                    <span class="overview-row-meta">
+                      {item.error || (item.status === 'declined' ? 'Declined' : 'Error')}
+                    </span>
                     <span class="overview-row-time">{agentActivityTime(item.time)}</span>
                   </button>
                 {/each}
@@ -252,10 +298,16 @@
           </section>
         </div>
       {:else if activity.loaded}
-        <EmptyState title="No agent activity yet" text="Tool calls from the Kurlo agent, Codex, Claude Code and MCP clients show up here with the files they changed. Any change can be put back to the version before the call." className="agent-activity-empty">
-          {#snippet icon()}<svg width="1.75rem" height="1.75rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>{/snippet}
+        <EmptyState
+          title="No agent activity yet"
+          text="Tool calls from the Kurlo agent, Codex, Claude Code and MCP clients show up here with the files they changed. Any change can be put back to the version before the call."
+          className="agent-activity-empty"
+        >
+          {#snippet icon()}<svg width="1.75rem" height="1.75rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12h4l3-8 4 16 3-8h4" />
+            </svg>{/snippet}
           {#if !activity.allWorkspaces}
-            <button class="btn btn-secondary" type="button" onclick={() => activity.setAllWorkspaces(true)}>Show all workspaces</button>
+            <button class="btn btn-secondary" type="button" onclick={() => activity.setAllWorkspaces(true)}> Show all workspaces </button>
           {/if}
         </EmptyState>
       {/if}

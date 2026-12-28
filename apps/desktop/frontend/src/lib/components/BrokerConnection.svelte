@@ -1,11 +1,7 @@
 <script lang="ts">
   import BirdSpinner from './BirdSpinner.svelte';
 
-  let { discovery, disabled, inspect }: {
-    discovery: { busy: boolean; tested: boolean; error: string };
-    disabled: boolean;
-    inspect: () => void;
-  } = $props();
+  let { discovery, disabled, inspect }: { discovery: { busy: boolean; tested: boolean; error: string }; disabled: boolean; inspect: () => void } = $props();
 
   let state = $derived(discovery.busy ? 'busy' : discovery.tested ? 'ok' : discovery.error ? 'failed' : 'idle');
   let label = $derived(state === 'busy' ? 'Connecting…' : state === 'ok' ? 'Connected' : state === 'failed' ? 'Retry connection' : 'Test connection');
@@ -63,6 +59,10 @@
     background: currentColor;
   }
 
-  .connection--ok { color: var(--success); }
-  .connection--failed { color: var(--danger); }
+  .connection--ok {
+    color: var(--success);
+  }
+  .connection--failed {
+    color: var(--danger);
+  }
 </style>

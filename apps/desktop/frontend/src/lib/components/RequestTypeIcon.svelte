@@ -4,7 +4,21 @@
   let { kind, size = '1rem', label = '' }: { kind: RequestKind; size?: string; label?: string } = $props();
 </script>
 
-<svg class="request-type-icon request-type-icon--{kind}" width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" role={label ? 'img' : undefined} aria-label={label || undefined} aria-hidden={label ? undefined : 'true'} data-kind={kind}>
+<svg
+  class="request-type-icon request-type-icon--{kind}"
+  width={size}
+  height={size}
+  viewBox="0 0 16 16"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.35"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  role={label ? 'img' : undefined}
+  aria-label={label || undefined}
+  aria-hidden={label ? undefined : 'true'}
+  data-kind={kind}
+>
   {#if kind === 'graphql'}
     <path d="M8 2.2l5 2.9v5.8l-5 2.9-5-2.9V5.1z" />
     <path d="M8 2.2l5 8.7H3z" />
@@ -59,15 +73,37 @@
     color: var(--text-2);
   }
 
-  .request-type-icon--graphql { color: var(--proto-graphql); }
-  .request-type-icon--ws { color: var(--proto-ws); }
-  .request-type-icon--socketio { color: var(--proto-sio); }
-  .request-type-icon--grpc { color: var(--proto-grpc); }
-  .request-type-icon--kafka { color: var(--proto-kafka); }
-  .request-type-icon--mqtt { color: var(--proto-mqtt); }
-  .request-type-icon--nats { color: var(--proto-nats); }
-  .request-type-icon--amqp { color: var(--proto-amqp); }
-  .request-type-icon--mcp { color: var(--proto-mcp); }
-  .request-type-icon--ai { color: var(--proto-ai); }
-  .request-type-icon--sse { color: var(--head); }
+  .request-type-icon--graphql {
+    color: var(--proto-graphql);
+  }
+  .request-type-icon--ws {
+    color: var(--proto-ws);
+  }
+  .request-type-icon--socketio {
+    color: var(--proto-sio);
+  }
+  .request-type-icon--grpc {
+    color: var(--proto-grpc);
+  }
+  .request-type-icon--kafka {
+    color: var(--proto-kafka);
+  }
+  .request-type-icon--mqtt {
+    color: var(--proto-mqtt);
+  }
+  .request-type-icon--nats {
+    color: var(--proto-nats);
+  }
+  .request-type-icon--amqp {
+    color: var(--proto-amqp);
+  }
+  .request-type-icon--mcp {
+    color: var(--proto-mcp);
+  }
+  .request-type-icon--ai {
+    color: var(--proto-ai);
+  }
+  .request-type-icon--sse {
+    color: var(--head);
+  }
 </style>

@@ -34,17 +34,8 @@
     onSaveSummary: () => void;
   } = $props();
 
-  const STATUS_LABELS: Record<string, string> = {
-    passed: 'Passed',
-    failed: 'Failed',
-    stopped: 'Stopped',
-    error: 'Did not finish',
-  };
-  const METRIC_LABELS: Record<string, string> = {
-    http_req_duration: 'Response time',
-    http_req_failed: 'Failed requests',
-    checks: 'Checks passed',
-  };
+  const STATUS_LABELS: Record<string, string> = { passed: 'Passed', failed: 'Failed', stopped: 'Stopped', error: 'Did not finish' };
+  const METRIC_LABELS: Record<string, string> = { http_req_duration: 'Response time', http_req_failed: 'Failed requests', checks: 'Checks passed' };
 
   let logBox = $state<HTMLPreElement | undefined>();
   let follow = $state(true);
@@ -69,17 +60,13 @@
     untrack(() => {
       if (!id || id !== loadedTestId || nextLogOpen === null) return;
       const prev = loadTestViews.get(id);
-      loadTestViews.set(id, {
-        selectedStepId: prev?.selectedStepId ?? '',
-        logOpen: nextLogOpen,
-        follow: nextFollow,
-      });
+      loadTestViews.set(id, { selectedStepId: prev?.selectedStepId ?? '', logOpen: nextLogOpen, follow: nextFollow });
     });
   });
 
   const running = $derived(run.running && !otherRunning && run.loadTestId === loadTest.id);
   const elapsed = $derived(run.progress.elapsedMs);
-  const percent = $derived(run.plannedMs > 0 ? Math.min(100, Math.round(elapsed / run.plannedMs * 100)) : 0);
+  const percent = $derived(run.plannedMs > 0 ? Math.min(100, Math.round((elapsed / run.plannedMs) * 100)) : 0);
   const stage = $derived.by(() => {
     const executor = loadTest.scenarios[0]?.executor;
     if (!executor?.stages?.length) return '';
@@ -96,7 +83,13 @@
     if (!executor) return 'Running';
     if (!executor.stages?.length) return `Holding at ${executor.vus ?? executor.rate ?? 0} ${unit}`;
     const points = executorPoints(executor);
-    const index = Math.max(1, Math.min(points.length - 1, points.findIndex(point => point.ms > elapsed)));
+    const index = Math.max(
+      1,
+      Math.min(
+        points.length - 1,
+        points.findIndex(point => point.ms > elapsed),
+      ),
+    );
     const from = points[index - 1]?.value ?? 0;
     const to = points[index]?.value ?? 0;
     if (to > from) return `Ramping up to ${to} ${unit}`;
@@ -181,7 +174,7 @@
     const threshold = thresholdOf(metric, stepId, expression);
     if (!threshold || !has || !Number.isFinite(value)) return null;
     const scale = Math.max(value, threshold.value) * 1.25 || 1;
-    return { value: Math.min(100, value / scale * 100), limit: Math.min(100, threshold.value / scale * 100) };
+    return { value: Math.min(100, (value / scale) * 100), limit: Math.min(100, (threshold.value / scale) * 100) };
   }
 
   function actual(metric: string, value: number, has: boolean) {
@@ -199,7 +192,9 @@
           <strong>{headline}</strong>
         </div>
         <div class="loadrun-progress-time">
-          <span class="loadrun-clock">{clock(elapsed)} <span class="loadrun-clock-total">/ {clock(run.plannedMs)}</span></span>
+          <span class="loadrun-clock">
+            {clock(elapsed)} <span class="loadrun-clock-total">/ {clock(run.plannedMs)}</span>
+          </span>
           {#if run.plannedMs > 0}<span class="loadtest-hint">{roughlyLeft(remaining)}</span>{/if}
         </div>
       </div>
@@ -210,30 +205,44 @@
         <span style={`width: ${percent}%`}></span>
       </div>
       <div class="loadrun-figures loadrun-tiles">
-        <div><span class="loadtest-label">Virtual users</span><strong>{run.progress.vus}<small> / {run.progress.maxVUs}</small></strong></div>
-        <div><span class="loadtest-label">Completed iterations</span><strong>{count(run.progress.iterations)}</strong></div>
+        <div>
+          <span class="loadtest-label">Virtual users</span><strong>
+            {run.progress.vus}<small> / {run.progress.maxVUs}</small>
+          </strong>
+        </div>
+        <div>
+          <span class="loadtest-label">Completed iterations</span><strong>{count(run.progress.iterations)}</strong>
+        </div>
         <div><span class="loadtest-label">Interrupted</span><strong>{count(run.progress.interrupted)}</strong></div>
       </div>
       <div class="loadtest-row">
-        <button class="btn btn-secondary" type="button" disabled={!run.dashboardUrl} onclick={() => onOpenDashboard(run.dashboardUrl)}>Open k6 live dashboard</button>
-        <span class="loadtest-hint loadrun-grow">Response times and checks per second are on the dashboard; the summary shows up here when the run ends.</span>
+        <button class="btn btn-secondary" type="button" disabled={!run.dashboardUrl} onclick={() => onOpenDashboard(run.dashboardUrl)}> Open k6 live dashboard </button>
+        <span class="loadtest-hint loadrun-grow"> Response times and checks per second are on the dashboard; the summary shows up here when the run ends. </span>
         <span class="loadtest-hint">k6 {run.k6Version}</span>
       </div>
     </section>
   {:else if result}
-    <section class="loadrun-banner" class:failed={result.status !== 'passed'} class:stopped={result.status === 'stopped'} role="status">
+    <section class={['loadrun-banner', { failed: result.status !== 'passed', stopped: result.status === 'stopped' }]} role="status">
       <span class="loadrun-banner-icon" aria-hidden="true">
         {#if result.status === 'passed'}
-          <svg width="1.125rem" height="1.125rem" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <svg width="1.125rem" height="1.125rem" viewBox="0 0 16 16" fill="none">
+            <path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
         {:else if result.status === 'stopped'}
-          <svg width="1.125rem" height="1.125rem" viewBox="0 0 16 16" fill="currentColor"><rect x="4" y="4" width="8" height="8" rx="1.5" /></svg>
+          <svg width="1.125rem" height="1.125rem" viewBox="0 0 16 16" fill="currentColor">
+            <rect x="4" y="4" width="8" height="8" rx="1.5" />
+          </svg>
         {:else}
-          <svg width="1.125rem" height="1.125rem" viewBox="0 0 16 16" fill="none"><path d="M5 5l6 6M11 5l-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+          <svg width="1.125rem" height="1.125rem" viewBox="0 0 16 16" fill="none">
+            <path d="M5 5l6 6M11 5l-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
         {/if}
       </span>
       <div class="loadrun-banner-text">
         <div class="loadrun-banner-heading">
-          <span class="tag" class:tag-success={result.status === 'passed'} class:tag-danger={result.status === 'failed' || result.status === 'error'} class:tag-warning={result.status === 'stopped'}>{STATUS_LABELS[result.status] ?? result.status}</span>
+          <span class={['tag', { 'tag-success': result.status === 'passed', 'tag-danger': result.status === 'failed' || result.status === 'error', 'tag-warning': result.status === 'stopped' }]}>
+            {STATUS_LABELS[result.status] ?? result.status}
+          </span>
           <strong>
             {#if result.status === 'failed'}{failedThresholds} of {result.thresholds.length} pass criteria not met
             {:else if result.status === 'passed'}All pass criteria met
@@ -241,12 +250,14 @@
             {:else}The run did not finish{/if}
           </strong>
         </div>
-        <span class="loadtest-hint">{when(result.finishedAt)} · {formatDuration(result.finishedAt - result.startedAt)}{result.environment ? ` · ${result.environment}` : ''} · k6 {result.k6Version}{result.exitCode ? ` · exit code ${result.exitCode}` : ''}</span>
+        <span class="loadtest-hint">
+          {when(result.finishedAt)} · {formatDuration(result.finishedAt - result.startedAt)}{result.environment ? ` · ${result.environment}` : ''} · k6 {result.k6Version}{result.exitCode ? ` · exit code ${result.exitCode}` : ''}
+        </span>
         {#if result.error}<span class="loadrun-error">{result.error}</span>{/if}
       </div>
       <div class="loadtest-row">
-        <button class="btn btn-secondary" type="button" disabled={!result.hasReport} onclick={onOpenReport}>Open HTML report</button>
-        <button class="btn btn-secondary" type="button" disabled={!result.hasSummary} onclick={onSaveSummary}>Save summary JSON</button>
+        <button class="btn btn-secondary" type="button" disabled={!result.hasReport} onclick={onOpenReport}> Open HTML report </button>
+        <button class="btn btn-secondary" type="button" disabled={!result.hasSummary} onclick={onSaveSummary}> Save summary JSON </button>
       </div>
     </section>
     {#if result.hasSummary}
@@ -258,8 +269,8 @@
               <thead><tr><th>Criterion</th><th>Limit</th><th>Actual</th><th>Result</th></tr></thead>
               <tbody>
                 {#each result.thresholds as threshold (`${threshold.metric}|${threshold.stepId}|${threshold.expression}`)}
-                  {@const gauge = meter(threshold.metric, threshold.stepId, threshold.expression, threshold.actual, threshold.hasActual)}
-                  <tr class:bad={!threshold.ok}>
+                  {const gauge = $derived(meter(threshold.metric, threshold.stepId, threshold.expression, threshold.actual, threshold.hasActual))}
+                  <tr class={{ bad: !threshold.ok }}>
                     <td>{thresholdName(threshold.metric, threshold.stepId, threshold.expression)}</td>
                     <td class="num">{thresholdLimit(threshold.metric, threshold.stepId, threshold.expression)}</td>
                     <td class="num">{actual(threshold.metric, threshold.actual, threshold.hasActual)}</td>
@@ -267,7 +278,9 @@
                       <span class="loadrun-verdict">
                         <span class="loadrun-verdict-label">{threshold.ok ? 'Met' : 'Not met'}</span>
                         {#if gauge}
-                          <span class="loadrun-meter" aria-hidden="true"><span class="loadrun-meter-value" style={`width: ${gauge.value}%`}></span><span class="loadrun-meter-limit" style={`left: ${gauge.limit}%`}></span></span>
+                          <span class="loadrun-meter" aria-hidden="true">
+                            <span class="loadrun-meter-value" style={`width: ${gauge.value}%`}></span><span class="loadrun-meter-limit" style={`left: ${gauge.limit}%`}></span>
+                          </span>
                         {/if}
                       </span>
                     </td>
@@ -279,26 +292,54 @@
         </section>
       {/if}
       <div class="loadrun-figures loadrun-totals">
-        <div><span class="loadtest-label">Requests</span><strong>{count(result.totals.requests)}</strong><span class="loadtest-hint">{result.totals.rps.toFixed(1)} / s</span></div>
-        <div><span class="loadtest-label">p95 response time</span><strong>{ms(result.totals.p95)}</strong><span class="loadtest-hint">median {ms(result.totals.med)}</span></div>
-        <div><span class="loadtest-label">Failed requests</span><strong>{pct(result.totals.failedRate)}</strong><span class="loadtest-hint">{count(result.totals.failedCount)} requests</span></div>
-        <div><span class="loadtest-label">Checks passed</span><strong>{result.totals.checksPassed + result.totals.checksFailed ? pct(result.totals.checksPassed / (result.totals.checksPassed + result.totals.checksFailed)) : '—'}</strong><span class="loadtest-hint">{count(result.totals.checksFailed)} failed</span></div>
-        <div><span class="loadtest-label">Iterations</span><strong>{count(result.totals.iterations)}</strong><span class="loadtest-hint">{count(result.totals.interrupted)} interrupted · {result.totals.maxVUs} users</span></div>
+        <div>
+          <span class="loadtest-label">Requests</span><strong>{count(result.totals.requests)}</strong><span class="loadtest-hint">
+            {result.totals.rps.toFixed(1)} / s
+          </span>
+        </div>
+        <div>
+          <span class="loadtest-label">p95 response time</span><strong>{ms(result.totals.p95)}</strong><span class="loadtest-hint">
+            median {ms(result.totals.med)}
+          </span>
+        </div>
+        <div>
+          <span class="loadtest-label">Failed requests</span><strong>{pct(result.totals.failedRate)}</strong><span class="loadtest-hint">
+            {count(result.totals.failedCount)} requests
+          </span>
+        </div>
+        <div>
+          <span class="loadtest-label">Checks passed</span><strong>
+            {result.totals.checksPassed + result.totals.checksFailed ? pct(result.totals.checksPassed / (result.totals.checksPassed + result.totals.checksFailed)) : '—'}
+          </strong><span class="loadtest-hint">{count(result.totals.checksFailed)} failed</span>
+        </div>
+        <div>
+          <span class="loadtest-label">Iterations</span><strong>{count(result.totals.iterations)}</strong><span class="loadtest-hint">
+            {count(result.totals.interrupted)} interrupted · {result.totals.maxVUs} users
+          </span>
+        </div>
       </div>
       <section class="loadtest-section">
         <h2 class="loadtest-section-title">By step</h2>
         <div class="loadrun-table-wrap">
           <table class="loadrun-table">
-            <thead><tr><th>Step</th><th>Requests</th><th>Median</th><th>p95</th><th>p99</th><th>Failed</th><th>Checks</th></tr></thead>
+            <thead>
+              <tr>
+                <th>Step</th><th>Requests</th><th>Median</th><th>p95</th><th>p99</th><th>Failed</th><th>Checks</th>
+              </tr>
+            </thead>
             <tbody>
               {#each result.steps as step (step.stepId)}
-                <tr class:loadrun-step-failing={step.failedRate > 0}>
+                <tr class={{ 'loadrun-step-failing': step.failedRate > 0 }}>
                   <td>{stepLabel(step.stepId)}</td>
                   <td class="num">{count(step.requests)}</td>
                   <td class="num">{step.requests ? ms(step.med) : '—'}</td>
-                  <td class="num loadrun-p95">{#if step.requests}<span class="loadrun-p95-bar" style={`width: ${Math.max(2, step.p95 / slowestStep * 100)}%`} aria-hidden="true"></span>{/if}{step.requests ? ms(step.p95) : '—'}</td>
+                  <td class="num loadrun-p95">
+                    {#if step.requests}<span class="loadrun-p95-bar" style={`width: ${Math.max(2, (step.p95 / slowestStep) * 100)}%`} aria-hidden="true"></span>{/if}{step.requests ? ms(step.p95) : '—'}
+                  </td>
                   <td class="num">{step.requests ? ms(step.p99) : '—'}</td>
-                  <td class="num" class:loadrun-cell-bad={step.failedRate > 0}>{step.requests ? pct(step.failedRate) : '—'}</td>
+                  <td class={['num', { 'loadrun-cell-bad': step.failedRate > 0 }]}>
+                    {step.requests ? pct(step.failedRate) : '—'}
+                  </td>
                   <td class="num">{step.checksPassed + step.checksFailed ? pct(step.checksRate) : '—'}</td>
                 </tr>
               {/each}
@@ -310,18 +351,25 @@
     {/if}
   {:else}
     <EmptyState title="No runs yet" text="Run the test with k6 on this computer. The summary of the last run shows up here." className="loadtest-empty">
-      <button class="btn btn-primary" type="button" disabled={disabled || otherRunning} onclick={onRun}>Run with k6</button>
+      <button class="btn btn-primary" type="button" disabled={disabled || otherRunning} onclick={onRun}> Run with k6 </button>
     </EmptyState>
   {/if}
   {#if running || logLines.length}
     <section class="loadrun-log-panel" aria-label="k6 output">
       <div class="loadrun-log-head">
         <button class="btn btn-ghost btn-sm loadrun-log-toggle" type="button" aria-expanded={showLog} onclick={() => (logOpen = !showLog)}>
-          <svg width="0.75rem" height="0.75rem" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <svg width="0.75rem" height="0.75rem" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
           k6 output
         </button>
-        <span class="loadtest-hint loadrun-grow">{count(logLines.length)} {logLines.length === 1 ? 'line' : 'lines'}</span>
-        {#if showLog}<label class="check-label"><input class="check" type="checkbox" bind:checked={follow} />Follow</label>{/if}
+        <span class="loadtest-hint loadrun-grow">
+          {count(logLines.length)}
+          {logLines.length === 1 ? 'line' : 'lines'}
+        </span>
+        {#if showLog}<label class="check-label">
+            <input class="check" type="checkbox" bind:checked={follow} />Follow
+          </label>{/if}
       </div>
       <pre class="loadrun-log" bind:this={logBox} hidden={!showLog || !logLines.length} aria-label="k6 output">{logLines.join('\n')}</pre>
     </section>

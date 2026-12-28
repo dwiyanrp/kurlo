@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import { revealPostmanField } from '../postmanReport';
   import SaveActions from './SaveActions.svelte';
   import PageHeader from './PageHeader.svelte';
@@ -28,9 +29,7 @@
   } = $props();
 
   let filled = $derived(rows.filter(row => row.key.trim() !== '').length);
-  let saveLabel = $derived(
-    saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'Saved' : saveState === 'dirty' ? 'Unsaved changes' : '',
-  );
+  let saveLabel = $derived(saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'Saved' : saveState === 'dirty' ? 'Unsaved changes' : '');
 </script>
 
 <div class="globals-workspace">
@@ -40,7 +39,7 @@
       <code>pm.globals.set()</code> writes to. An environment value with the same name wins.
     {/snippet}
     {#snippet actions()}
-      {#if saveLabel}<span class="globals-save-state" class:dirty={saveState === 'dirty'}>{saveLabel}</span>{/if}
+      {#if saveLabel}<span class={['globals-save-state', { dirty: saveState === 'dirty' }]}>{saveLabel}</span>{/if}
       {#if !autosave}
         <SaveActions saveDirty={saveState === 'dirty'} canRevert={saveState === 'dirty'} disabled={saveState === 'saving'} onSave={save} onRevert={discard} />
       {/if}
@@ -56,15 +55,9 @@
       <span role="columnheader" class="globals-col-actions"><span class="sr-only">Actions</span></span>
     </div>
     {#each rows as row, index (row.id)}
-      <div class="globals-row" role="row" use:revealPostmanField={Boolean(importKey && row.key.trim() === importKey)}>
+      <div class="globals-row" role="row" {@attach fromAction(revealPostmanField, () => Boolean(importKey && row.key.trim() === importKey))}>
         <span role="cell" class="globals-col-toggle">
-          <input
-            class="check"
-            type="checkbox"
-            checked={row.enabled}
-            aria-label={`Enable ${row.key || 'variable'}`}
-            onchange={event => updateRow(index, { enabled: event.currentTarget.checked })}
-          />
+          <input class="check" type="checkbox" checked={row.enabled} aria-label={`Enable ${row.key || 'variable'}`} onchange={event => updateRow(index, { enabled: event.currentTarget.checked })} />
         </span>
         <span role="cell">
           <input
@@ -94,19 +87,10 @@
           />
         </span>
         <span role="cell" class="globals-col-actions">
-          <button
-            class="btn btn-ghost btn-sm globals-secret-toggle"
-            class:active={row.secret}
-            type="button"
-            aria-pressed={Boolean(row.secret)}
-            onclick={() => updateRow(index, { secret: !row.secret })}
-          >Secret</button>
-          <button
-            class="btn btn-ghost btn-icon btn-xs globals-remove"
-            type="button"
-            aria-label={`Remove ${row.key || 'variable'}`}
-            onclick={() => removeRow(index)}
-          ><AddCloseIcon /></button>
+          <button class={['btn btn-ghost btn-sm globals-secret-toggle', { active: row.secret }]} type="button" aria-pressed={Boolean(row.secret)} onclick={() => updateRow(index, { secret: !row.secret })}> Secret </button>
+          <button class="btn btn-ghost btn-icon btn-xs globals-remove" type="button" aria-label={`Remove ${row.key || 'variable'}`} onclick={() => removeRow(index)}>
+            <AddCloseIcon />
+          </button>
         </span>
       </div>
     {/each}
@@ -139,7 +123,9 @@
     color: var(--text-3);
     font-size: var(--text-caption);
   }
-  .globals-save-state.dirty { color: var(--accent-text); }
+  .globals-save-state.dirty {
+    color: var(--accent-text);
+  }
 
   .globals-table {
     display: flex;
@@ -163,7 +149,10 @@
     font-weight: var(--weight-medium);
   }
 
-  .globals-col-toggle { display: grid; place-items: center; }
+  .globals-col-toggle {
+    display: grid;
+    place-items: center;
+  }
 
   .globals-col-actions {
     display: flex;
@@ -175,7 +164,10 @@
   .globals-input {
     width: 100%;
   }
-  .globals-input-mono { font-family: var(--font-mono); font-size: var(--text-code); }
+  .globals-input-mono {
+    font-family: var(--font-mono);
+    font-size: var(--text-code);
+  }
   .globals-secret-toggle.active {
     color: var(--accent-hover);
   }

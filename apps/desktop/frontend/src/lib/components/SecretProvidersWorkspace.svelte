@@ -10,9 +10,7 @@
   import AddSecretProviderModal from './AddSecretProviderModal.svelte';
   import SecretProviderTrustModal from './SecretProviderTrustModal.svelte';
   import { vm } from '../stores/app.svelte';
-  import {
-    checkAllSecretProviders, clearSecretValues, loadSecretProviders, secretProviders, selectSecretProvider, startSecretProviderDraft, trustProvider,
-  } from '../stores/secretProviders.svelte';
+  import { checkAllSecretProviders, clearSecretValues, loadSecretProviders, secretProviders, selectSecretProvider, startSecretProviderDraft, trustProvider } from '../stores/secretProviders.svelte';
   import { secretProviderState, secretProviderSummary, type SecretProviderType } from '../secretProviderTypes';
   import type { SecretProviderView } from '../wire';
 
@@ -67,8 +65,12 @@
 </script>
 
 {#snippet headActions()}
-  <button class="btn btn-secondary" type="button" onclick={refreshSecrets}><MenuIcon name="refresh" />Refresh secrets</button>
-  <button class="btn btn-primary" type="button" onclick={() => (secretProviders.addOpen = true)}><AddCloseIcon add /> Add provider</button>
+  <button class="btn btn-secondary" type="button" onclick={refreshSecrets}>
+    <MenuIcon name="refresh" />Refresh secrets
+  </button>
+  <button class="btn btn-primary" type="button" onclick={() => (secretProviders.addOpen = true)}>
+    <AddCloseIcon add /> Add provider
+  </button>
 {/snippet}
 
 <section class="secret-workspace" aria-label="Secret providers">
@@ -88,12 +90,15 @@
     {#if secretProviders.providers.length}
       <div class="secret-provider-list">
         {#each secretProviders.providers as provider (provider.id)}
-          {@const providerState = secretProviderState(provider, secretProviders.statuses[provider.id])}
+          {const providerState = $derived(secretProviderState(provider, secretProviders.statuses[provider.id]))}
           <div class="secret-provider-row">
             <button class="secret-provider-open" type="button" onclick={() => selectSecretProvider(provider.id)}>
               <ProviderLogo type={provider.type} size="lg" />
               <span class="secret-provider-main">
-                <span class="secret-provider-name">{provider.name || provider.id} <SecretStatusPill state={providerState} /></span>
+                <span class="secret-provider-name">
+                  {provider.name || provider.id}
+                  <SecretStatusPill state={providerState} />
+                </span>
                 <span class="secret-provider-desc">{secretProviderSummary(provider)}</span>
               </span>
               <span class="secret-provider-meta">
@@ -102,9 +107,13 @@
               </span>
             </button>
             {#if providerState === 'untrusted' && provider.valid}
-              <button class="btn btn-secondary btn-sm" type="button" onclick={() => (secretProviders.trustPromptId = provider.id)}><MenuIcon name="shield" />Review</button>
+              <button class="btn btn-secondary btn-sm" type="button" onclick={() => (secretProviders.trustPromptId = provider.id)}>
+                <MenuIcon name="shield" />Review
+              </button>
             {:else if providerState === 'signin' || providerState === 'nocli' || providerState === 'error'}
-              <button class="btn btn-secondary btn-sm" type="button" onclick={() => selectSecretProvider(provider.id)}>{providerState === 'signin' ? 'Sign in' : 'Open'}</button>
+              <button class="btn btn-secondary btn-sm" type="button" onclick={() => selectSecretProvider(provider.id)}>
+                {providerState === 'signin' ? 'Sign in' : 'Open'}
+              </button>
             {/if}
           </div>
         {/each}
@@ -114,7 +123,10 @@
           <MenuIcon name="refresh" />
           <div>
             <div class="secret-info-title">In-memory cache</div>
-            <p>{secretProviders.cachedValues} {secretProviders.cachedValues === 1 ? 'value' : 'values'} in memory. Nothing is written to disk. Values expire after each provider's cache time.</p>
+            <p>
+              {secretProviders.cachedValues}
+              {secretProviders.cachedValues === 1 ? 'value' : 'values'} in memory. Nothing is written to disk. Values expire after each provider's cache time.
+            </p>
             <button class="btn btn-secondary btn-sm" type="button" onclick={clearSecretValues}>Clear cache</button>
           </div>
         </div>
@@ -122,13 +134,17 @@
           <MenuIcon name="lock" />
           <div>
             <div class="secret-info-title">Agent and MCP</div>
-            <p>Requests sent by the agent use linked values and show them as <code>[secret]</code>. The agent cannot add or change providers or links.</p>
+            <p>
+              Requests sent by the agent use linked values and show them as <code>[secret]</code>. The agent cannot add or change providers or links.
+            </p>
           </div>
         </div>
       </div>
     {:else if secretProviders.loaded}
       <EmptyState icon="key" title="No secret providers yet" text="Link variables to Vault, 1Password, Passwork, AWS, Google Cloud, Azure and more. Only references go into Git, values stay in memory." className="secret-empty">
-        <button class="btn btn-primary" type="button" onclick={() => (secretProviders.addOpen = true)}><AddCloseIcon add /> Add provider</button>
+        <button class="btn btn-primary" type="button" onclick={() => (secretProviders.addOpen = true)}>
+          <AddCloseIcon add /> Add provider
+        </button>
       </EmptyState>
     {/if}
   {/if}

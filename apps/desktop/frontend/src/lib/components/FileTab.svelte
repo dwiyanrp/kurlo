@@ -3,10 +3,7 @@
   import { EditorView, keymap } from '@codemirror/view';
   import { editorSearch } from '../editorSearch';
 
-  const fileExtensions = [
-    editorSearch, EditorView.lineWrapping,
-    autocompletion({ activateOnCompletion: option => option.type === 'property' }),
-  ];
+  const fileExtensions = [editorSearch, EditorView.lineWrapping, autocompletion({ activateOnCompletion: option => option.type === 'property' })];
 </script>
 
 <script lang="ts">
@@ -28,7 +25,12 @@
   let lineEnding = $derived(draft.content.includes('\r\n') ? '\r\n' : '\n');
   let validationSequence = 0;
   let managedHint = $state('');
-  const yamlEditor = requestFileEditor(() => draft.savedContent, message => { managedHint = message; });
+  const yamlEditor = requestFileEditor(
+    () => draft.savedContent,
+    message => {
+      managedHint = message;
+    },
+  );
 
   let editor = $state<{ applyFormattedText: (text: string) => boolean }>();
   let formatting = $state(false);
@@ -68,7 +70,18 @@
     }
   }
 
-  const formatKey = Prec.high(keymap.of([{ key: 'Alt-Shift-f', stopPropagation: true, run: () => { void formatFile(); return true; } }]));
+  const formatKey = Prec.high(
+    keymap.of([
+      {
+        key: 'Alt-Shift-f',
+        stopPropagation: true,
+        run: () => {
+          void formatFile();
+          return true;
+        },
+      },
+    ]),
+  );
 
   async function validate(text: string) {
     if (!draft.dirty) {
@@ -135,7 +148,7 @@
         <span class="file-tab-saved">Saved</span>
       {/if}
       <BeautifyButton onbeautify={formatFile} beautified={formatFlash.active} title="Beautify YAML" disabled={!draft.ready || draft.loading || draft.saving || formatting} busy={formatting} />
-      <button class="btn btn-secondary btn-xs" type="button" onclick={() => draft.discard()} disabled={!draft.canRevert || draft.saving || draft.loading}>Revert</button>
+      <button class="btn btn-secondary btn-xs" type="button" onclick={() => draft.discard()} disabled={!draft.canRevert || draft.saving || draft.loading}> Revert </button>
       <button class="btn btn-primary btn-xs" type="button" onclick={() => draft.save()} disabled={!draft.dirty || !!invalid || formatting || draft.saving || draft.loading || draft.conflicted} aria-busy={draft.saving}>
         {draft.saving ? 'Saving…' : 'Save'}
       </button>
@@ -146,8 +159,8 @@
     <Notice kind="warning" role="alert" bar title="This file changed on disk." className="file-tab-conflict">
       Your edits are still here. Choose which version to keep.
       {#snippet actions()}
-        <button class="btn btn-secondary btn-xs" type="button" onclick={() => draft.reloadRemote()} disabled={draft.loading || draft.saving}>Reload from disk</button>
-        <button class="btn btn-secondary btn-xs" type="button" onclick={() => draft.keepLocalChanges()} disabled={draft.loading || draft.saving || draft.remoteRevision === undefined}>Keep my edits</button>
+        <button class="btn btn-secondary btn-xs" type="button" onclick={() => draft.reloadRemote()} disabled={draft.loading || draft.saving}> Reload from disk </button>
+        <button class="btn btn-secondary btn-xs" type="button" onclick={() => draft.keepLocalChanges()} disabled={draft.loading || draft.saving || draft.remoteRevision === undefined}> Keep my edits </button>
       {/snippet}
     </Notice>
     <details class="file-tab-disk-version">
@@ -159,22 +172,22 @@
   {#if draft.loading && !draft.ready}
     <div class="file-tab-editor-state"><BirdLoader label="Loading request file" /></div>
   {:else if managedHint || formatError || fileError || draft.barIssue}
-    <div class="file-tab-feedback" class:over-editor={draft.ready}>
+    <div class={['file-tab-feedback', { 'over-editor': draft.ready }]}>
       {#if draft.barIssue}<div class="file-tab-managed-hint" role="alert">{draft.barIssue}</div>{/if}
       {#if managedHint}<div class="file-tab-managed-hint" role="status">{managedHint}</div>{/if}
       {#if formatError || fileError}
         <Notice bar title={formatError?.message ?? fileError}>
           {#if formatError?.line ?? draft.errorLine}<span>Line {formatError?.line ?? draft.errorLine}</span>{/if}
           {#snippet actions()}{#if draft.readFailed}
-            <button class="btn btn-secondary btn-xs" type="button" onclick={() => draft.open()} disabled={draft.loading}>Try again</button>
-          {/if}{/snippet}
+              <button class="btn btn-secondary btn-xs" type="button" onclick={() => draft.open()} disabled={draft.loading}> Try again </button>
+            {/if}{/snippet}
         </Notice>
       {/if}
     </div>
   {/if}
 
   {#if draft.ready}
-    <div class="file-tab-editor" class:editor-loading={draft.loading}>
+    <div class={['file-tab-editor', { 'editor-loading': draft.loading }]}>
       {#key draft}
         {#key draft.documentGeneration}
           <CodeEditor
@@ -291,7 +304,8 @@
     margin-inline: var(--space-1) var(--space-0-5);
     vertical-align: -0.1em;
     background: var(--text-3);
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4'%3E%3Crect x='3.5' y='7' width='9' height='7' rx='1.5'/%3E%3Cpath d='M5.5 7V5a2.5 2.5 0 0 1 5 0v2'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4'%3E%3Crect x='3.5' y='7' width='9' height='7' rx='1.5'/%3E%3Cpath d='M5.5 7V5a2.5 2.5 0 0 1 5 0v2'/%3E%3C/svg%3E")
+      center / contain no-repeat;
   }
 
   .file-tab-managed-hint {

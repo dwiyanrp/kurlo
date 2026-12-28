@@ -1,4 +1,5 @@
 <script lang="ts" generics="Item extends { id: string; name: string }">
+  import { fromAction } from 'svelte/attachments';
   import { selectName } from '../selectName';
   import { NAME_MAX_LENGTH } from '../constants';
   import { tick } from 'svelte';
@@ -7,8 +8,22 @@
   import { portal } from '../portal';
 
   let {
-    noun, items, summary, suggestName, saveProblem, onSave, onLoad, onSend, onRemove, onRename,
-    selectedId, disabled = false, canSend, search, searchFrom = Infinity, maxShown,
+    noun,
+    items,
+    summary,
+    suggestName,
+    saveProblem,
+    onSave,
+    onLoad,
+    onSend,
+    onRemove,
+    onRename,
+    selectedId,
+    disabled = false,
+    canSend,
+    search,
+    searchFrom = Infinity,
+    maxShown,
   }: {
     noun: string;
     items: Item[];
@@ -161,25 +176,16 @@
 </script>
 
 <div class="saved-messages" bind:this={wrap} onfocusout={closeOnFocusOut}>
-  <button
-    bind:this={trigger}
-    class="btn btn-secondary btn-sm toolbar-btn saved-messages-trigger"
-    type="button"
-    aria-haspopup="dialog"
-    aria-expanded={open}
-    {disabled}
-    aria-label={items.length ? `${label}, ${items.length}` : label}
-    onclick={toggle}
-  >
+  <button bind:this={trigger} class="btn btn-secondary btn-sm toolbar-btn saved-messages-trigger" type="button" aria-haspopup="dialog" aria-expanded={open} {disabled} aria-label={items.length ? `${label}, ${items.length}` : label} onclick={toggle}>
     <svg width="0.75rem" height="0.75rem" viewBox="0 0 13 13" fill="none" aria-hidden="true">
-      <path d="M3.5 1.5h6a1 1 0 011 1v9l-4-2.2-4 2.2v-9a1 1 0 011-1z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+      <path d="M3.5 1.5h6a1 1 0 011 1v9l-4-2.2-4 2.2v-9a1 1 0 011-1z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
     </svg>
     <span class="btn-label">Saved</span>
     {#if items.length}<span class="badge">{items.length}</span>{/if}
   </button>
 
   {#if open}
-    <div class="saved-messages-menu" bind:this={menu} use:portal style={menuStyle} role="dialog" aria-label={label} tabindex="-1" onkeydown={onKeydown} onfocusout={closeOnFocusOut}>
+    <div class="saved-messages-menu" bind:this={menu} {@attach fromAction(portal)} style={menuStyle} role="dialog" aria-label={label} tabindex="-1" onkeydown={onKeydown} onfocusout={closeOnFocusOut}>
       <form class="saved-messages-form" onsubmit={save}>
         <input
           bind:this={nameInput}
@@ -193,15 +199,15 @@
           autocorrect="off"
           autocapitalize="none"
         />
-        <button class="btn btn-primary btn-sm" type="submit" disabled={disabled || !name.trim() || Boolean(problem)}>Save current</button>
+        <button class="btn btn-primary btn-sm" type="submit" disabled={disabled || !name.trim() || Boolean(problem)}> Save current </button>
       </form>
       {#if problem}<p class="saved-messages-note" role="status">{problem}</p>{/if}
 
       {#if searchable}
         <div class="field field-sm field-wrap saved-messages-search">
           <svg width="0.75rem" height="0.75rem" viewBox="0 0 13 13" fill="none" aria-hidden="true">
-            <circle cx="5.8" cy="5.8" r="3.8" stroke="currentColor" stroke-width="1.3"/>
-            <path d="M8.7 8.7l2.7 2.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+            <circle cx="5.8" cy="5.8" r="3.8" stroke="currentColor" stroke-width="1.3" />
+            <path d="M8.7 8.7l2.7 2.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
           </svg>
           <input bind:value={query} type="search" aria-label={`Filter ${label.toLowerCase()}`} placeholder={`Filter ${items.length} ${noun}s…`} autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" />
         </div>
@@ -212,28 +218,38 @@
       {:else if items.length}
         <ul class="saved-messages-list" aria-label={`${label} list`}>
           {#each shown as item (item.id)}
-            <li class="saved-messages-item" class:just-saved={justSaved === item.id}>
+            <li class={['saved-messages-item', { 'just-saved': justSaved === item.id }]}>
               <button class="saved-messages-load" type="button" aria-label={`Load ${item.name}`} aria-pressed={selectedId ? selectedId === item.id : undefined} {disabled} onclick={() => load(item.id)}>
-                <span class="saved-messages-item-name">{#if selectedId === item.id}<CheckIcon />{/if}{item.name}</span>
+                <span class="saved-messages-item-name">
+                  {#if selectedId === item.id}<CheckIcon />{/if}{item.name}
+                </span>
                 <span class="saved-messages-item-hint">{summary(item)}</span>
               </button>
               <button class="btn btn-ghost btn-icon btn-xs" type="button" aria-label={`Send ${item.name}`} disabled={disabled || !canSend} onclick={() => onSend(item.id)}>
                 <svg width="0.75rem" height="0.75rem" viewBox="0 0 13 13" fill="none" aria-hidden="true">
-                  <path d="M1.5 6.5l10-4.5-3.5 10-2-4-4.5-1.5z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/>
+                  <path d="M1.5 6.5l10-4.5-3.5 10-2-4-4.5-1.5z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" />
                 </svg>
               </button>
               {#if onRename}
-                <button class="btn btn-ghost btn-icon btn-xs" type="button" aria-label={`Rename ${item.name}`} {disabled} onclick={() => onRename?.(item.id)}><MenuIcon name="rename" /></button>
+                <button class="btn btn-ghost btn-icon btn-xs" type="button" aria-label={`Rename ${item.name}`} {disabled} onclick={() => onRename?.(item.id)}>
+                  <MenuIcon name="rename" />
+                </button>
               {/if}
               <button class="btn btn-ghost btn-icon btn-xs" type="button" aria-label={`Delete ${item.name}`} {disabled} onclick={() => remove(item.id)}>
-                <svg width="0.625rem" height="0.625rem" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2 2l6 6M8 2l-6 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+                <svg width="0.625rem" height="0.625rem" viewBox="0 0 10 10" fill="none" aria-hidden="true">
+                  <path d="M2 2l6 6M8 2l-6 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+                </svg>
               </button>
             </li>
           {/each}
         </ul>
-        {#if hidden > 0}<p class="saved-messages-note" role="status">{hidden} more not shown. Search to find them.</p>{/if}
+        {#if hidden > 0}<p class="saved-messages-note" role="status">
+            {hidden} more not shown. Search to find them.
+          </p>{/if}
       {:else}
-        <p class="saved-messages-empty">Save the {noun === 'body variant' ? 'body' : noun} in the editor to send it again later. {label} are kept with the request.</p>
+        <p class="saved-messages-empty">
+          Save the {noun === 'body variant' ? 'body' : noun} in the editor to send it again later. {label} are kept with the request.
+        </p>
       {/if}
     </div>
   {/if}

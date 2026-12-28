@@ -32,7 +32,9 @@
   let query = $state('');
   let renameInput = $state<HTMLInputElement>();
   const agentStore = $derived(agentStoreFor(agentNavigation.mode));
-  const agentReady = $derived(aiConnectionsStore.list.length > 0 || claude.usable || !claude.loaded || (codexConnectionStore.status.connected && codexConnectionStore.status.authenticated) || !aiConnectionsStore.loaded || !codexConnectionStore.loaded);
+  const agentReady = $derived(
+    aiConnectionsStore.list.length > 0 || claude.usable || !claude.loaded || (codexConnectionStore.status.connected && codexConnectionStore.status.authenticated) || !aiConnectionsStore.loaded || !codexConnectionStore.loaded,
+  );
   const allChats = $derived([...kurloAgentStore.chats, ...codexAgentStore.chats, ...claudeAgentStore.chats]);
   const loaded = $derived(kurloAgentStore.chatsLoaded && codexAgentStore.chatsLoaded && claudeAgentStore.chatsLoaded);
   const visibleChats = $derived(allChats.filter(chat => Boolean(chat.archivedAt) === archived));
@@ -209,9 +211,9 @@
 <div class="history-panel agent-sidebar">
   <div class="agent-sidebar-head">
     <div class="agent-chat-lists" bind:this={chatLists} role="group" aria-label="Chat lists">
-      <button class="btn btn-xs {!archived && !agentNavigation.activity ? 'btn-secondary' : 'btn-ghost'}" type="button" aria-pressed={!archived && !agentNavigation.activity} onclick={() => showList('chats')}>Chats</button>
-      <button class="btn btn-xs {archived && !agentNavigation.activity ? 'btn-secondary' : 'btn-ghost'}" type="button" aria-pressed={archived && !agentNavigation.activity} onclick={() => showList('archived')}>Archived</button>
-      <button class="btn btn-xs {agentNavigation.activity ? 'btn-secondary' : 'btn-ghost'}" type="button" aria-pressed={agentNavigation.activity} onclick={() => showList('activity')}>Activity</button>
+      <button class="btn btn-xs {!archived && !agentNavigation.activity ? 'btn-secondary' : 'btn-ghost'}" type="button" aria-pressed={!archived && !agentNavigation.activity} onclick={() => showList('chats')}> Chats </button>
+      <button class="btn btn-xs {archived && !agentNavigation.activity ? 'btn-secondary' : 'btn-ghost'}" type="button" aria-pressed={archived && !agentNavigation.activity} onclick={() => showList('archived')}> Archived </button>
+      <button class="btn btn-xs {agentNavigation.activity ? 'btn-secondary' : 'btn-ghost'}" type="button" aria-pressed={agentNavigation.activity} onclick={() => showList('activity')}> Activity </button>
     </div>
     <button class="btn btn-secondary btn-xs agent-new-chat" type="button" onclick={newChat} disabled={workspaceBlocked || !agentReady} aria-label="New chat">
       <AddCloseIcon add />
@@ -224,99 +226,123 @@
   {#if agentNavigation.activity}
     <AgentActivityList />
   {:else}
-  {#if visibleChats.length > 0}
-    <div class="field field-md field-wrap sidebar-search">
-      <svg width="0.75rem" height="0.75rem" viewBox="0 0 13 13" fill="none" aria-hidden="true">
-        <circle cx="5.8" cy="5.8" r="3.8" stroke="currentColor" stroke-width="1.3"/>
-        <path d="M8.7 8.7l2.7 2.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
-      </svg>
-      <input bind:value={query} placeholder="Filter chats…" aria-label="Filter chats" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="none" />
-    </div>
-  {/if}
+    {#if visibleChats.length > 0}
+      <div class="field field-md field-wrap sidebar-search">
+        <svg width="0.75rem" height="0.75rem" viewBox="0 0 13 13" fill="none" aria-hidden="true">
+          <circle cx="5.8" cy="5.8" r="3.8" stroke="currentColor" stroke-width="1.3" />
+          <path d="M8.7 8.7l2.7 2.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+        </svg>
+        <input bind:value={query} placeholder="Filter chats…" aria-label="Filter chats" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="none" />
+      </div>
+    {/if}
 
-
-  {#if groups.length}
-    <div class="history-list agent-chat-list">
-      {#each groups as group (group.label)}
-        <div class="agent-chat-group" role="presentation">{group.label}</div>
-        {#each group.chats as chat (chat.id)}
-          {@const chatStore = storeOf(chat)}
-          <div class="history-entry agent-chat" class:active={isActive(chat) && vm.topView === 'agent'}>
-            {#if renamingId === chat.id}
-              <div class="agent-rename">
-                <input
-                  class="field field-sm agent-rename-input"
-                  bind:this={renameInput}
-                  bind:value={renameValue}
-                  aria-label="Rename chat"
-                  aria-invalid={renameError ? 'true' : undefined}
-                  maxlength="120"
-                  spellcheck="false"
-                  onkeydown={onRenameKeydown}
-                  onblur={() => void commitRename()}
-                  autocomplete="off"
-                  autocorrect="off"
-                  autocapitalize="none"
-                />
-                {#if renameError}<span class="agent-rename-error" role="alert">{renameError}</span>{/if}
-              </div>
-            {:else}
-              <button
-                class="history-entry-main agent-chat-main"
-                type="button"
-                onclick={() => openChat(chat)}
-                ondblclick={() => { if (!archived) void startRename(chat.id, chat.title); }}
-                onkeydown={(event) => { if (!archived) onRowKeydown(event, chat.id, chat.title); }}
-               
-                aria-current={isActive(chat) ? 'page' : undefined}
-                disabled={workspaceBlocked}
-              >
-                {#if chat.driver}
-                  <span class="agent-chat-glyph agent-chat-glyph-codex" class:agent-chat-glyph-claude={chat.driver === 'claude-code'} role="img" aria-label={chat.driver === 'codex' ? 'Codex' : 'Claude Code'}><AgentGlyph driver={chat.driver} size="0.75rem" /></span>
-                {:else}
-                  <span class="agent-chat-glyph agent-chat-glyph-kurlo" role="img" aria-label="Kurlo agent"><KurloGlyph size="0.75rem" /></span>
-                {/if}
-                <span class="agent-chat-title">{chat.title || 'Untitled chat'}</span>
-                {#if chatStore.isWaiting(chat.id)}
-                  <span class="agent-chat-waiting" role="img" aria-label="Waiting for you"></span>
-                {:else if chatStore.isRunning(chat.id)}
-                  <span class="agent-chat-live" role="img" aria-label="Working"></span>
-                {:else}
-                  <span class="agent-chat-time">{chatTime(chat.updatedAt, group.label)}</span>
-                {/if}
-              </button>
-              <button class="btn btn-ghost btn-icon btn-xs history-entry-menu-btn agent-chat-menu-btn" type="button" onclick={(event) => void toggleMenu(chat.id, event)} aria-label="Chat menu" aria-haspopup="menu" aria-expanded={menuChatId === chat.id} disabled={workspaceBlocked}>
-                <svg width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.25"/><circle cx="8" cy="8" r="1.25"/><circle cx="13" cy="8" r="1.25"/></svg>
-              </button>
-              {#if menuChatId === chat.id}
-                <div class="menu request-menu history-entry-menu agent-chat-menu" role="menu" aria-label="Chat menu" tabindex="-1" bind:this={chatMenu} onkeydown={(event) => handleMenuKeydown(event, closeChatMenu)}>
-                  {#if !archived}
-                      <button class="menu-item" type="button" role="menuitem" onclick={() => void startRename(chat.id, chat.title)}><MenuIcon name="rename" />Rename</button>
-                  {/if}
-                  <button class="menu-item" type="button" role="menuitem" onclick={() => void toggleArchived(chat)} disabled={actionPending || chatStore.isRunning(chat.id)}><MenuIcon name={archived ? 'restore' : 'archive'} />{archived ? 'Restore' : 'Archive'}</button>
-                  <button class="menu-item" type="button" role="menuitem" onclick={() => void exportChat(chat)} disabled={actionPending}><MenuIcon name="export" />Export as Markdown…</button>
-                  <div class="menu-separator" role="separator"></div>
-                  <button class="menu-item danger" type="button" role="menuitem" onclick={() => void removeChat(chat)} disabled={chatStore.isRunning(chat.id)}><MenuIcon name="trash" />Delete</button>
+    {#if groups.length}
+      <div class="history-list agent-chat-list">
+        {#each groups as group (group.label)}
+          <div class="agent-chat-group" role="presentation">{group.label}</div>
+          {#each group.chats as chat (chat.id)}
+            {const chatStore = $derived(storeOf(chat))}
+            <div class={['history-entry agent-chat', { active: isActive(chat) && vm.topView === 'agent' }]}>
+              {#if renamingId === chat.id}
+                <div class="agent-rename">
+                  <input
+                    class="field field-sm agent-rename-input"
+                    bind:this={renameInput}
+                    bind:value={renameValue}
+                    aria-label="Rename chat"
+                    aria-invalid={renameError ? 'true' : undefined}
+                    maxlength="120"
+                    spellcheck="false"
+                    onkeydown={onRenameKeydown}
+                    onblur={() => void commitRename()}
+                    autocomplete="off"
+                    autocorrect="off"
+                    autocapitalize="none"
+                  />
+                  {#if renameError}<span class="agent-rename-error" role="alert">{renameError}</span>{/if}
                 </div>
+              {:else}
+                <button
+                  class="history-entry-main agent-chat-main"
+                  type="button"
+                  onclick={() => openChat(chat)}
+                  ondblclick={() => {
+                    if (!archived) void startRename(chat.id, chat.title);
+                  }}
+                  onkeydown={event => {
+                    if (!archived) onRowKeydown(event, chat.id, chat.title);
+                  }}
+                  aria-current={isActive(chat) ? 'page' : undefined}
+                  disabled={workspaceBlocked}
+                >
+                  {#if chat.driver}
+                    <span class={['agent-chat-glyph agent-chat-glyph-codex', { 'agent-chat-glyph-claude': chat.driver === 'claude-code' }]} role="img" aria-label={chat.driver === 'codex' ? 'Codex' : 'Claude Code'}>
+                      <AgentGlyph driver={chat.driver} size="0.75rem" />
+                    </span>
+                  {:else}
+                    <span class="agent-chat-glyph agent-chat-glyph-kurlo" role="img" aria-label="Kurlo agent">
+                      <KurloGlyph size="0.75rem" />
+                    </span>
+                  {/if}
+                  <span class="agent-chat-title">{chat.title || 'Untitled chat'}</span>
+                  {#if chatStore.isWaiting(chat.id)}
+                    <span class="agent-chat-waiting" role="img" aria-label="Waiting for you"></span>
+                  {:else if chatStore.isRunning(chat.id)}
+                    <span class="agent-chat-live" role="img" aria-label="Working"></span>
+                  {:else}
+                    <span class="agent-chat-time">{chatTime(chat.updatedAt, group.label)}</span>
+                  {/if}
+                </button>
+                <button
+                  class="btn btn-ghost btn-icon btn-xs history-entry-menu-btn agent-chat-menu-btn"
+                  type="button"
+                  onclick={event => void toggleMenu(chat.id, event)}
+                  aria-label="Chat menu"
+                  aria-haspopup="menu"
+                  aria-expanded={menuChatId === chat.id}
+                  disabled={workspaceBlocked}
+                >
+                  <svg width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <circle cx="3" cy="8" r="1.25" /><circle cx="8" cy="8" r="1.25" /><circle cx="13" cy="8" r="1.25" />
+                  </svg>
+                </button>
+                {#if menuChatId === chat.id}
+                  <div class="menu request-menu history-entry-menu agent-chat-menu" role="menu" aria-label="Chat menu" tabindex="-1" bind:this={chatMenu} onkeydown={event => handleMenuKeydown(event, closeChatMenu)}>
+                    {#if !archived}
+                      <button class="menu-item" type="button" role="menuitem" onclick={() => void startRename(chat.id, chat.title)}>
+                        <MenuIcon name="rename" />Rename
+                      </button>
+                    {/if}
+                    <button class="menu-item" type="button" role="menuitem" onclick={() => void toggleArchived(chat)} disabled={actionPending || chatStore.isRunning(chat.id)}>
+                      <MenuIcon name={archived ? 'restore' : 'archive'} />{archived ? 'Restore' : 'Archive'}
+                    </button>
+                    <button class="menu-item" type="button" role="menuitem" onclick={() => void exportChat(chat)} disabled={actionPending}>
+                      <MenuIcon name="export" />Export as Markdown…
+                    </button>
+                    <div class="menu-separator" role="separator"></div>
+                    <button class="menu-item danger" type="button" role="menuitem" onclick={() => void removeChat(chat)} disabled={chatStore.isRunning(chat.id)}>
+                      <MenuIcon name="trash" />Delete
+                    </button>
+                  </div>
+                {/if}
               {/if}
-            {/if}
-          </div>
+            </div>
+          {/each}
         {/each}
-      {/each}
-    </div>
-  {:else if visibleChats.length > 0}
-    <EmptyState size="sidebar" title="No chat matches this filter" className="history-empty">
-      <button class="btn btn-secondary" type="button" onclick={() => (query = '')}>Clear filter</button>
-    </EmptyState>
-  {:else if loaded}
-    <EmptyState
-      size="sidebar"
-      icon="bird"
-      title={archived ? 'No archived chats' : 'No chats yet'}
-      text={archived ? undefined : 'Ask the agent to run requests, explain failures or add tests. Chats stay on this computer.'}
-      className="history-empty"
-    />
-  {/if}
+      </div>
+    {:else if visibleChats.length > 0}
+      <EmptyState size="sidebar" title="No chat matches this filter" className="history-empty">
+        <button class="btn btn-secondary" type="button" onclick={() => (query = '')}>Clear filter</button>
+      </EmptyState>
+    {:else if loaded}
+      <EmptyState
+        size="sidebar"
+        icon="bird"
+        title={archived ? 'No archived chats' : 'No chats yet'}
+        text={archived ? undefined : 'Ask the agent to run requests, explain failures or add tests. Chats stay on this computer.'}
+        className="history-empty"
+      />
+    {/if}
   {/if}
 </div>
 
@@ -366,7 +392,7 @@
     background: var(--selected);
   }
   .agent-chat:focus-within .agent-chat-menu-btn,
-  .agent-chat-menu-btn[aria-expanded="true"] {
+  .agent-chat-menu-btn[aria-expanded='true'] {
     opacity: 1;
   }
   .agent-chat-main {
@@ -435,7 +461,8 @@
   .agent-delete-error {
     padding: 0 var(--space-1-5);
   }
-  .agent-rename-error, .agent-delete-error {
+  .agent-rename-error,
+  .agent-delete-error {
     color: var(--danger);
     font-size: var(--text-caption);
   }

@@ -1,14 +1,9 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import { flushSync, untrack } from 'svelte';
   import { uiScale } from '../uiScale';
   import { codeFont, DEFAULT_CODE_FONT_SIZE } from '../codeFont';
-  import {
-    buildResponseMatchOffsets,
-    renderResponseBodyLine,
-    responseMatchLine,
-    type ResponseRenderMode,
-    type ResponseSearchOptions,
-  } from '../response-render';
+  import { buildResponseMatchOffsets, renderResponseBodyLine, responseMatchLine, type ResponseRenderMode, type ResponseSearchOptions } from '../response-render';
   import { responseFieldAtLine, type JsonPath, type ResponseField } from '../responseFields';
   import ResponseFieldMenu from './ResponseFieldMenu.svelte';
   import { responseFoldRegions, unfoldAround, visibleResponseLines } from '../responseFolding';
@@ -77,30 +72,14 @@
   let virtualWindow = $derived.by(() => {
     if (!virtualized) return { start: 0, end: displayLineCount, before: 0, after: 0 };
     const start = Math.max(0, Math.floor((scrollTop - VIRTUAL_OVERSCAN) / lineHeight));
-    const end = Math.min(
-      displayLineCount,
-      Math.ceil((scrollTop + viewportHeight + VIRTUAL_OVERSCAN) / lineHeight),
-    );
-    return {
-      start,
-      end,
-      before: start * lineHeight,
-      after: Math.max(0, (displayLineCount - end) * lineHeight),
-    };
+    const end = Math.min(displayLineCount, Math.ceil((scrollTop + viewportHeight + VIRTUAL_OVERSCAN) / lineHeight));
+    return { start, end, before: start * lineHeight, after: Math.max(0, (displayLineCount - end) * lineHeight) };
   });
   let visibleLines = $derived.by(() => {
     const out = [];
     for (let pos = virtualWindow.start; pos < virtualWindow.end; pos += 1) {
       const index = displayLines ? displayLines[pos] : pos;
-      const rendered = renderResponseBodyLine(
-        rawLines[index],
-        index + 1,
-        mode,
-        search,
-        { value: matchOffsets[index] ?? 0 },
-        searchIndex,
-        searchOptions,
-      );
+      const rendered = renderResponseBodyLine(rawLines[index], index + 1, mode, search, { value: matchOffsets[index] ?? 0 }, searchIndex, searchOptions);
       const region = foldRegions.get(index);
       if (!region) {
         out.push({ ...rendered, region: null, isFolded: false });
@@ -111,20 +90,8 @@
         out.push({ ...rendered, region, isFolded });
         continue;
       }
-      const tail = renderResponseBodyLine(
-        rawLines[region.end].trim(),
-        region.end + 1,
-        mode,
-        '',
-        { value: 0 },
-        -1,
-      );
-      out.push({
-        ...rendered,
-        region,
-        isFolded,
-        html: `${rendered.html}<span class="rsp-fold-placeholder" data-fold-line="${index}">⋯</span>${tail.html}`,
-      });
+      const tail = renderResponseBodyLine(rawLines[region.end].trim(), region.end + 1, mode, '', { value: 0 }, -1);
+      out.push({ ...rendered, region, isFolded, html: `${rendered.html}<span class="rsp-fold-placeholder" data-fold-line="${index}">⋯</span>${tail.html}` });
     }
     return out;
   });
@@ -152,7 +119,7 @@
     const field = row ? responseFieldAtLine(source, Number(row.dataset.lineNumber) - 1) : null;
     if (!field) return;
     event.preventDefault();
-    fieldMenu = { field: { path: [...basePath ?? [], ...field.path], value: field.value }, x: event.clientX, y: event.clientY, source };
+    fieldMenu = { field: { path: [...(basePath ?? []), ...field.path], value: field.value }, x: event.clientX, y: event.clientY, source };
   }
 
   let scrollThumb = $derived.by(() => {
@@ -406,16 +373,20 @@
 {#snippet foldToggle(line: { number: number; region: { start: number; end: number } | null; isFolded: boolean })}
   {#if line.region}
     <button
-      class="response-fold-toggle"
-      class:folded={line.isFolded}
+      class={['response-fold-toggle', { folded: line.isFolded }]}
       type="button"
       tabindex="-1"
       aria-expanded={!line.isFolded}
       aria-label={`${line.isFolded ? 'Unfold' : 'Fold'} lines ${line.region.start + 1}–${line.region.end + 1}`}
       onmousedown={event => event.preventDefault()}
-      onclick={event => { event.stopPropagation(); setFolded(line.region!.start, !line.isFolded); }}
+      onclick={event => {
+        event.stopPropagation();
+        setFolded(line.region!.start, !line.isFolded);
+      }}
     >
-      <svg width="0.5rem" height="0.5rem" viewBox="0 0 8 8" fill="none" aria-hidden="true"><path d="M1.5 2.75L4 5.25l2.5-2.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg width="0.5rem" height="0.5rem" viewBox="0 0 8 8" fill="none" aria-hidden="true">
+        <path d="M1.5 2.75L4 5.25l2.5-2.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
     </button>
   {/if}
 {/snippet}
@@ -423,17 +394,15 @@
 <div class="response-body-frame">
   <div
     bind:this={viewer}
-    class="response-body-viewer"
-    class:virtualized
-    class:nowrap={!wrap && !virtualized}
+    class={['response-body-viewer', { virtualized, nowrap: !wrap && !virtualized }]}
     data-virtualized={virtualized ? 'true' : undefined}
     role="textbox"
     aria-label="Response body"
     aria-readonly="true"
     aria-multiline="true"
     tabindex="0"
-    use:trackViewport
-    use:middleAutoscroll
+    {@attach fromAction(trackViewport)}
+    {@attach fromAction(middleAutoscroll)}
     onscroll={onScroll}
     onkeydown={onKeydown}
     onclick={onViewerClick}
@@ -444,15 +413,18 @@
         <div class="response-gutter">
           <div class="response-lines-spacer" style={`height: ${virtualWindow.before}px`}></div>
           {#each visibleLines as line (line.number)}
-            <div class="response-line-no" data-line-number={line.number}><span aria-hidden="true">{line.number}</span>{@render foldToggle(line)}</div>
+            <div class="response-line-no" data-line-number={line.number}>
+              <span aria-hidden="true">{line.number}</span>{@render foldToggle(line)}
+            </div>
           {/each}
         </div>
         <div class="response-virtual-code">
           <div class="response-lines-spacer" style={`height: ${virtualWindow.before}px`}></div>
           {#each visibleLines as line (line.number)}
             <div class="response-line" data-line-number={line.number}>
-              <!-- eslint-disable-next-line svelte/no-at-html-tags -->
+              <!-- eslint-disable svelte/no-at-html-tags -->
               <code class="response-line-code">{@html line.html}</code>
+              <!-- eslint-enable svelte/no-at-html-tags -->
             </div>
           {/each}
         </div>
@@ -461,24 +433,18 @@
       {#each visibleLines as line (line.number)}
         <div class="response-line" data-line-number={line.number}>
           <span class="response-line-no"><span>{line.number}</span>{@render foldToggle(line)}</span>
-          <!-- eslint-disable-next-line svelte/no-at-html-tags -->
+          <!-- eslint-disable svelte/no-at-html-tags -->
           <code class="response-line-code">{@html line.html}</code>
+          <!-- eslint-enable svelte/no-at-html-tags -->
         </div>
       {/each}
     {/if}
   </div>
   {#if scrollThumb}
-    <div
-      class="response-vscroll"
-      aria-hidden="true"
-      style={`height: ${scrollThumb.track}px`}
-      onpointerdown={onTrackPointerDown}
-      use:ownWheel
-    >
+    <div class="response-vscroll" aria-hidden="true" style={`height: ${scrollThumb.track}px`} onpointerdown={onTrackPointerDown} {@attach fromAction(ownWheel)}>
       <div
-        class="response-vscroll-thumb"
+        class={['response-vscroll-thumb', { dragging }]}
         aria-hidden="true"
-        class:dragging
         style={`height: ${scrollThumb.size}px; transform: translateY(${scrollThumb.offset}px)`}
         onpointerdown={onThumbPointerDown}
         onpointermove={onThumbPointerMove}
@@ -491,14 +457,6 @@
 
 {#if fieldMenu}
   {#key fieldMenu}
-    <ResponseFieldMenu
-      field={fieldMenu.field}
-      x={fieldMenu.x}
-      y={fieldMenu.y}
-      editable={Boolean(basePath && onextract && onassert)}
-      {onextract}
-      {onassert}
-      onclose={() => (fieldMenu = null)}
-    />
+    <ResponseFieldMenu field={fieldMenu.field} x={fieldMenu.x} y={fieldMenu.y} editable={Boolean(basePath && onextract && onassert)} {onextract} {onassert} onclose={() => (fieldMenu = null)} />
   {/key}
 {/if}

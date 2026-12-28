@@ -58,16 +58,7 @@
     {#each icons as icon (icon.id)}
       <label class="app-icon">
         <img src={icon.src} alt="" draggable="false" />
-        <input
-          class="check"
-          type="radio"
-          name="app-icon"
-          aria-label={icon.name}
-          value={icon.id}
-          checked={selected === icon.id}
-          disabled={!selected}
-          onchange={() => choose(icon.id)}
-        />
+        <input class="check" type="radio" name="app-icon" aria-label={icon.name} value={icon.id} checked={selected === icon.id} disabled={!selected} onchange={() => choose(icon.id)} />
       </label>
     {/each}
   </div>

@@ -13,14 +13,15 @@
 
 <div class="ai-tools">
   <p class="ai-tools-intro">
-    Give the model Kurlo's own tools or the tools of MCP servers saved in this workspace. When it calls an MCP tool, Kurlo runs the call with that request's URL, auth and headers and sends the result back, until the model answers or the step limit is reached.
+    Give the model Kurlo's own tools or the tools of MCP servers saved in this workspace. When it calls an MCP tool, Kurlo runs the call with that request's URL, auth and headers and sends the result back, until the model answers or the step limit is
+    reached.
   </p>
 
   <label class="ai-tool-row ai-tool-kurlo">
     <input class="check" type="checkbox" bind:checked={vm.aiKurloTools} />
     <span class="ai-tool-main">
       <span class="ai-tool-name">Kurlo tools</span>
-      <span class="ai-tool-hint">Read this workspace and run its requests in the active environment, without leaving the app. Calls that change data or the workspace files are declined.</span>
+      <span class="ai-tool-hint"> Read this workspace and run its requests in the active environment, without leaving the app. Calls that change data or the workspace files are declined. </span>
     </span>
   </label>
 
@@ -39,17 +40,29 @@
     </div>
   {:else}
     <EmptyState title="No MCP servers yet" text="Save an MCP request with the server's URL and auth, then pick it here." className="ai-tools-empty">
-      <button class="btn btn-secondary" type="button" onclick={() => vm.createDraftRequest('mcp')}>New MCP request</button>
+      <button class="btn btn-secondary" type="button" onclick={() => vm.createDraftRequest('mcp')}> New MCP request </button>
     </EmptyState>
   {/if}
 
   {#if missing.length}
-    <p class="ai-tools-warning" role="status">{missing.length === 1 ? 'One selected server no longer exists' : `${missing.length} selected servers no longer exist`} and will be skipped.</p>
+    <p class="ai-tools-warning" role="status">
+      {missing.length === 1 ? 'One selected server no longer exists' : `${missing.length} selected servers no longer exist`} and will be skipped.
+    </p>
   {/if}
 
   <label class="ai-tools-steps">
     <span>Step limit</span>
-    <input class="field field-md field-mono" class:ai-invalid={stepError} inputmode="numeric" placeholder="8" aria-invalid={Boolean(stepError)} bind:value={vm.aiMaxSteps} autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck={false} />
+    <input
+      class={['field field-md field-mono', { 'ai-invalid': stepError }]}
+      inputmode="numeric"
+      placeholder="8"
+      aria-invalid={Boolean(stepError)}
+      bind:value={vm.aiMaxSteps}
+      autocomplete="off"
+      autocorrect="off"
+      autocapitalize="none"
+      spellcheck={false}
+    />
     <span class="ai-tools-hint">Model calls in one send, counting each round of tool calls.</span>
     {#if stepError}<span class="ai-field-error" role="alert">{stepError}</span>{/if}
   </label>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import { selectName } from '../selectName';
   import EmptyState from './EmptyState.svelte';
   import Chevron from './Chevron.svelte';
@@ -26,18 +27,7 @@
   import { WindowGrowth } from '../windowGrowth.svelte';
   import { uiScale } from '../uiScale';
   import { MAX_FOLDER_DEPTH, MAX_FOLDER_REQUESTS, NAME_MAX_LENGTH } from '../constants';
-  import type {
-    Collection,
-    CollectionGroup,
-    Environment,
-    FolderGroup,
-    HistoryDayGroup,
-    RequestHistoryEntry,
-    RequestSortMode,
-    SavedRequest,
-    SidebarView,
-    WorkspaceDiagnostic,
-  } from '../types/models';
+  import type { Collection, CollectionGroup, Environment, FolderGroup, HistoryDayGroup, RequestHistoryEntry, RequestSortMode, SavedRequest, SidebarView, WorkspaceDiagnostic } from '../types/models';
   import type { TopView } from '../stores/ui';
   import { environmentColorVar } from '../environmentColors';
   import { fileManagerLabel } from '../utils';
@@ -59,12 +49,8 @@
     | { type: 'loadtest-group'; key: string; height: number; collectionId: string; count: number; collapsed: boolean; depth: number }
     | { type: 'folder'; key: string; height: number; folder: FolderGroup; collectionId: string; depth: number }
     | { type: 'folder-empty'; key: string; height: number; folder: FolderGroup; collectionId: string; depth: number };
-  type HistorySidebarRow =
-    | { type: 'day'; key: string; height: number; group: HistoryDayGroup }
-    | { type: 'entry'; key: string; height: number; entry: RequestHistoryEntry };
-  type EnvironmentSidebarRow =
-    | { type: 'none'; key: string; height: number }
-    | { type: 'environment'; key: string; height: number; environment: Environment };
+  type HistorySidebarRow = { type: 'day'; key: string; height: number; group: HistoryDayGroup } | { type: 'entry'; key: string; height: number; entry: RequestHistoryEntry };
+  type EnvironmentSidebarRow = { type: 'none'; key: string; height: number } | { type: 'environment'; key: string; height: number; environment: Environment };
 
   const ROW_HEIGHT = 30;
   const REQUEST_ROW_HEIGHT = 28;
@@ -463,17 +449,22 @@
   $effect(() => {
     const head = specsHeadEl;
     if (!head || workspaceBlocked) return;
-    return addFileDropZone(head, paths => { void appVm.dropFilesOnApiSpecs(paths); });
+    return addFileDropZone(head, paths => {
+      void appVm.dropFilesOnApiSpecs(paths);
+    });
   });
 
   $effect(() => {
     const root = collectionListEl;
     const start = specsStartEl;
     if (!root || !start) return;
-    const observer = new IntersectionObserver(entries => {
-      const entry = entries[entries.length - 1];
-      specsBelow = !entry.isIntersecting && entry.boundingClientRect.top > root.getBoundingClientRect().top;
-    }, { root });
+    const observer = new IntersectionObserver(
+      entries => {
+        const entry = entries[entries.length - 1];
+        specsBelow = !entry.isIntersecting && entry.boundingClientRect.top > root.getBoundingClientRect().top;
+      },
+      { root },
+    );
     observer.observe(start);
     return () => observer.disconnect();
   });
@@ -499,7 +490,7 @@
   let collectionsHeadTop = $derived(anchorOffset(collectionRows, { key: COLLECTIONS_HEAD_KEY, delta: 0 }, collectionRowHeights, $uiScale) ?? 0);
   let collectionsHeadShown = $derived(collectionRows.some(row => row.type === 'collections-head'));
   let historyRows = $derived(buildHistoryRows());
-  let treeRequests = $derived(collectionRows.flatMap(row => row.type === 'request' && !row.req.isInvalid ? [row.req] : []));
+  let treeRequests = $derived(collectionRows.flatMap(row => (row.type === 'request' && !row.req.isInvalid ? [row.req] : [])));
   let treeRequestOrder = $derived(treeRequests.map(request => request.id));
   let treeRequestsById = $derived(new Map(treeRequests.map(request => [request.id, request])));
   let selectedRequestIds = $derived(new Set(requestSelection.ids));
@@ -589,7 +580,11 @@
   function trackViewport(node: HTMLElement, sync: () => void) {
     const observer = new ResizeObserver(() => sync());
     observer.observe(node);
-    return { destroy() { observer.disconnect(); } };
+    return {
+      destroy() {
+        observer.disconnect();
+      },
+    };
   }
 
   function syncCollectionViewport(force = true) {
@@ -626,9 +621,11 @@
     const target = appVm.sidebarRenameTarget;
     if (target) untrack(() => sidebarSections.open('collections'));
     if (!target || !collectionListEl) return;
-    const row = collectionRows.find(candidate => target.folderPath.length
-      ? candidate.type === 'folder' && candidate.collectionId === target.collectionId && candidate.folder.path.join('\u0000') === target.folderPath.join('\u0000')
-      : candidate.type === 'collection' && candidate.group.collection.id === target.collectionId);
+    const row = collectionRows.find(candidate =>
+      target.folderPath.length
+        ? candidate.type === 'folder' && candidate.collectionId === target.collectionId && candidate.folder.path.join('\u0000') === target.folderPath.join('\u0000')
+        : candidate.type === 'collection' && candidate.group.collection.id === target.collectionId,
+    );
     if (!row) return;
     untrack(() => {
       appVm.sidebarRenameTarget = null;
@@ -849,12 +846,7 @@
   function buildEnvironmentRows(): EnvironmentSidebarRow[] {
     return [
       { type: 'none', key: 'environment:none', height: ENVIRONMENT_NONE_ROW_HEIGHT },
-      ...activeWorkspaceEnvironments.map(environment => ({
-        type: 'environment' as const,
-        key: `environment:${environment.id}`,
-        height: ENVIRONMENT_ROW_HEIGHT,
-        environment,
-      })),
+      ...activeWorkspaceEnvironments.map(environment => ({ type: 'environment' as const, key: `environment:${environment.id}`, height: ENVIRONMENT_ROW_HEIGHT, environment })),
     ];
   }
 
@@ -870,7 +862,7 @@
 
   function updateRequestHover(event: PointerEvent) {
     const row = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-sidebar-hover-key]') : null;
-    hoveredRowKey = draggingRequests.length || draggingCollectionId ? '' : row?.dataset.sidebarHoverKey ?? '';
+    hoveredRowKey = draggingRequests.length || draggingCollectionId ? '' : (row?.dataset.sidebarHoverKey ?? '');
   }
 
   function clearRequestHover() {
@@ -891,7 +883,9 @@
       canLoadTest: Boolean(loadTestCollectionId),
       duplicate: () => duplicateRequests(ids),
       star: () => setRequestsStarred(ids, !allStarred),
-      loadTest: () => { if (loadTestCollectionId) createLoadTest(loadTestCollectionId, loadTestIds); },
+      loadTest: () => {
+        if (loadTestCollectionId) createLoadTest(loadTestCollectionId, loadTestIds);
+      },
       remove: () => deleteRequests(ids),
     };
   }
@@ -934,7 +928,9 @@
 
   function finishGroupDrop(moved: unknown) {
     if (draggingRequests.length > 1) {
-      void Promise.resolve(moved).then(done => { if (done) clearRequestSelection(); });
+      void Promise.resolve(moved).then(done => {
+        if (done) clearRequestSelection();
+      });
     }
     clearRequestDragState();
   }
@@ -988,7 +984,10 @@
   }
 
   function onRequestDragOver(request: SavedRequest, event: DragEvent) {
-    if (!canDropOnRequest(request)) { refuseRequestDrop(event); return; }
+    if (!canDropOnRequest(request)) {
+      refuseRequestDrop(event);
+      return;
+    }
     event.preventDefault();
     event.stopPropagation();
     if (requestSortMode === 'name') {
@@ -1017,9 +1016,7 @@
     event.preventDefault();
     event.stopPropagation();
     const ids = draggingRequests.map(source => source.id);
-    finishGroupDrop(requestSortMode === 'name'
-      ? moveRequests(ids, request.collectionId, request.folderPath ?? [])
-      : moveRequests(ids, request.collectionId, request.folderPath ?? [], { id: request.id, placement: requestDropPlacement }));
+    finishGroupDrop(requestSortMode === 'name' ? moveRequests(ids, request.collectionId, request.folderPath ?? []) : moveRequests(ids, request.collectionId, request.folderPath ?? [], { id: request.id, placement: requestDropPlacement }));
   }
 
   function folderDropKey(collectionId: string, path: string[]) {
@@ -1032,7 +1029,10 @@
   }
 
   function onFolderDragOver(collectionId: string, path: string[], event: DragEvent) {
-    if (!canDropRequestInFolder(collectionId, path)) { refuseRequestDrop(event); return; }
+    if (!canDropRequestInFolder(collectionId, path)) {
+      refuseRequestDrop(event);
+      return;
+    }
     event.preventDefault();
     event.stopPropagation();
     dragOverRequestId = '';
@@ -1050,7 +1050,13 @@
     if (!canDropRequestInFolder(collectionId, path)) return;
     event.preventDefault();
     event.stopPropagation();
-    finishGroupDrop(moveRequests(draggingRequests.map(source => source.id), collectionId, path));
+    finishGroupDrop(
+      moveRequests(
+        draggingRequests.map(source => source.id),
+        collectionId,
+        path,
+      ),
+    );
   }
 
   function collectionById(collectionId: string) {
@@ -1156,7 +1162,10 @@
   }
 
   function onCollectionDragOver(collectionId: string, event: DragEvent) {
-    if (draggingRequests.length) { onFolderDragOver(collectionId, [], event); return; }
+    if (draggingRequests.length) {
+      onFolderDragOver(collectionId, [], event);
+      return;
+    }
     if (collectionDragDisabled() || !draggingCollectionId || draggingCollectionId === collectionId) return;
     event.preventDefault();
     const target = currentElement(event);
@@ -1176,7 +1185,10 @@
   }
 
   function onCollectionDrop(collectionId: string, event: DragEvent) {
-    if (draggingRequests.length) { onFolderDrop(collectionId, [], event); return; }
+    if (draggingRequests.length) {
+      onFolderDrop(collectionId, [], event);
+      return;
+    }
     if (collectionDragDisabled()) return;
     event.preventDefault();
     const sourceId = event.dataTransfer?.getData('application/x-kurlo-collection-id') || draggingCollectionId;
@@ -1185,31 +1197,34 @@
     }
     clearCollectionDragState();
   }
-
 </script>
 
-<aside class="sidebar" class:workspace-blocked={workspaceBlocked} onpointermove={updateRequestHover} onpointerover={updateRequestHover} onpointerleave={clearRequestHover}>
+<aside class={['sidebar', { 'workspace-blocked': workspaceBlocked }]} onpointermove={updateRequestHover} onpointerover={updateRequestHover} onpointerleave={clearRequestHover}>
   <div class="sidebar-titlebar titlebar-drag-region"></div>
 
   {#if sidebarView === 'collections'}
     <div class="collections-panel">
       <div class="field field-md field-wrap sidebar-search">
         <svg width="0.75rem" height="0.75rem" viewBox="0 0 13 13" fill="none" aria-hidden="true">
-          <circle cx="5.8" cy="5.8" r="3.8" stroke="currentColor" stroke-width="1.3"/>
-          <path d="M8.7 8.7l2.7 2.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+          <circle cx="5.8" cy="5.8" r="3.8" stroke="currentColor" stroke-width="1.3" />
+          <path d="M8.7 8.7l2.7 2.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
         </svg>
         <input bind:this={sidebarSearchInput} bind:value={sidebarSearch} placeholder={`${treeFilterLabel}…`} aria-label={treeFilterLabel} spellcheck="false" disabled={workspaceBlocked} autocomplete="off" autocorrect="off" autocapitalize="none" />
       </div>
       <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-      <div class="collection-list" role="list" tabindex="-1" bind:this={collectionListEl} use:trackViewport={syncCollectionViewport} onscroll={onCollectionScroll} onkeydown={onCollectionListKeydown}>
+      <div class="collection-list" role="list" tabindex="-1" bind:this={collectionListEl} {@attach fromAction(trackViewport, () => syncCollectionViewport)} onscroll={onCollectionScroll} onkeydown={onCollectionListKeydown}>
         {#if collectionsHeadShown}
           <div class="sidebar-section-track" style={`top: ${collectionsHeadTop}px; height: ${collectionRowsHeight - collectionsHeadTop}px`}>
             {#if selectionBatch}
               <div class="collections-head sidebar-section-head sidebar-selection-bar" role="status" aria-label="Request selection">
                 <span class="sidebar-selection-count">{selectionBatch.count} selected</span>
                 <div class="collections-head-actions">
-                  <button class="btn btn-ghost btn-icon btn-sm" type="button" onclick={selectionBatch.remove} aria-label={`Delete ${selectionBatch.count} requests`} disabled={workspaceBlocked}><MenuIcon name="trash" /></button>
-                  <button class="btn btn-ghost btn-icon btn-sm" type="button" onclick={clearRequestSelection} aria-label="Clear selection"><AddCloseIcon /></button>
+                  <button class="btn btn-ghost btn-icon btn-sm" type="button" onclick={selectionBatch.remove} aria-label={`Delete ${selectionBatch.count} requests`} disabled={workspaceBlocked}>
+                    <MenuIcon name="trash" />
+                  </button>
+                  <button class="btn btn-ghost btn-icon btn-sm" type="button" onclick={clearRequestSelection} aria-label="Clear selection">
+                    <AddCloseIcon />
+                  </button>
                 </div>
               </div>
             {:else}
@@ -1220,9 +1235,23 @@
                   {#if collectionsCollapsed}<span class="sidebar-section-count">{collectionGroups.length}</span>{/if}
                 </button>
                 <div class="collections-head-actions">
-                  <CollectionTreeMenu {requestSortMode} {setRequestSortMode} {openPostmanImport} {openPostmanReport} {workspaceBlocked} anyOpen={anyCollectionOpen} canFold={collectionGroups.length > 0 && !filtering} toggleAll={() => void (anyCollectionOpen ? appVm.collapseAllCollections() : appVm.expandAllCollections())} deletedCount={recentlyDeleted} openRecentlyDeleted={() => (recentlyDeletedOpen = true)} bind:trigger={treeMenuButton} />
+                  <CollectionTreeMenu
+                    {requestSortMode}
+                    {setRequestSortMode}
+                    {openPostmanImport}
+                    {openPostmanReport}
+                    {workspaceBlocked}
+                    anyOpen={anyCollectionOpen}
+                    canFold={collectionGroups.length > 0 && !filtering}
+                    toggleAll={() => void (anyCollectionOpen ? appVm.collapseAllCollections() : appVm.expandAllCollections())}
+                    deletedCount={recentlyDeleted}
+                    openRecentlyDeleted={() => (recentlyDeletedOpen = true)}
+                    bind:trigger={treeMenuButton}
+                  />
                   <RecentlyDeleted kinds={['request', 'folder', 'collection']} disabled={workspaceBlocked} anchor={treeMenuButton} bind:open={recentlyDeletedOpen} />
-                  <button class="btn btn-ghost btn-icon btn-sm collection-add" type="button" onclick={createCollection} aria-label="New collection" disabled={workspaceBlocked}><AddCloseIcon add /></button>
+                  <button class="btn btn-ghost btn-icon btn-sm collection-add" type="button" onclick={createCollection} aria-label="New collection" disabled={workspaceBlocked}>
+                    <AddCloseIcon add />
+                  </button>
                 </div>
               </div>
             {/if}
@@ -1232,360 +1261,522 @@
           <EmptyState size="sidebar" title={hasSpecs ? 'Nothing matches this filter' : 'No requests match this filter'} className="history-empty" />
         {/if}
         <div role="presentation" style={`min-height: ${collectionRowsHeight}px`}>
-        <div class="sidebar-virtual-spacer" style={`height: ${visibleCollectionRows.before}px`}></div>
-        {#each visibleCollectionRows.rows as row (row.key)}
-          <div class="sidebar-vrow" use:measureRow={row.key}>
-          {#if row.type === 'onboarding'}
-            <div class="sidebar-onboarding" role="status">
-              <svg width="2.125rem" height="2.125rem" viewBox="0 0 32 32" fill="none" aria-hidden="true" opacity="0.4">
-                <path d="M5 9h6l2 2h14v15a2 2 0 01-2 2H5a2 2 0 01-2-2V11a2 2 0 012-2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-              </svg>
-              <p class="sidebar-onboarding-title">No collections yet</p>
-              <p class="sidebar-onboarding-hint">Organize requests into collections — or import from Bruno/OpenCollection, Postman, Insomnia, OpenAPI, or HAR.</p>
-              <div class="sidebar-onboarding-actions">
-                <button class="btn btn-primary" type="button" onclick={createCollection} disabled={workspaceBlocked}>New collection</button>
-                <button class="btn btn-secondary" type="button" onclick={openPostmanImport} disabled={workspaceBlocked}>Import collection</button>
-              </div>
-            </div>
-          {:else if row.type === 'collections-head'}
-            <div class="sidebar-section-space"></div>
-          {:else if row.type === 'starred-group'}
-            <button class="starred-head" type="button" onclick={toggleStarredCollapsed} aria-expanded={starredExpanded} disabled={filtering}>
-              <Chevron collapsed={!starredExpanded} />
-              <MenuIcon name="star" />
-              <span>Starred</span>
-              <span class="collection-count">{pinnedRequests.length}</span>
-            </button>
-          {:else if row.type === 'starred'}
-            <div class="starred-row" role="listitem">
-              <SidebarRequestRow
-                filter={sidebarSearch}
-                req={row.req}
-                depth={COLLECTION_CHILD_DEPTH}
-                menuKey={row.key}
-                hovered={hoveredRowKey === row.key}
-                {activeRequestId}
-                {topView}
-                {openRequestMenuId}
-                {requestTabLabel}
-                {switchRequest}
-                {toggleRequestMenu}
-                {renameRequest}
-                {duplicateRequest}
-                {duplicateRequestAs}
-                {copyRequestCurl}
-                {openRequestToSide}
-                {revealInFileManager}
-                {createLoadTestFromRequest}
-                {toggleRequestPinned}
-                {deleteRequest}
-                {openWorkspaceDiagnostic}
-                starred
-                disabled={workspaceBlocked}
-              />
-            </div>
-          {:else if row.type === 'request'}
-            <SidebarRequestRow
-              filter={sidebarSearch}
-              req={row.req}
-              depth={row.depth}
-              menuKey={row.menuKey}
-              hovered={hoveredRowKey === row.menuKey}
-              dragEnabled={!collectionDragDisabled() && !collectionById(row.req.collectionId)?.isInvalid}
-              dragging={draggingRequestIds.has(row.req.id)}
-              selected={selectedRequestIds.has(row.req.id)}
-              batch={selectedRequestIds.has(row.req.id) ? selectionBatch : undefined}
-              onrowclick={(event) => onRequestRowClick(row.req, event)}
-              onrowmenu={(event) => onRequestRowMenu(row.req, row.menuKey, event)}
-              dropPlacement={dragOverRequestId === row.req.id ? requestDropPlacement : undefined}
-              ondragstart={(event) => onRequestDragStart(row.req, event)}
-              ondragover={(event) => onRequestDragOver(row.req, event)}
-              ondragleave={onRequestDragLeave}
-              ondrop={(event) => onRequestDrop(row.req, event)}
-              ondragend={clearRequestDragState}
-              {activeRequestId}
-              {topView}
-              {openRequestMenuId}
-              {requestTabLabel}
-              {switchRequest}
-              {toggleRequestMenu}
-              {renameRequest}
-              {duplicateRequest}
-              {duplicateRequestAs}
-              {copyRequestCurl}
-              {openRequestToSide}
-              {revealInFileManager}
-              {createLoadTestFromRequest}
-              {toggleRequestPinned}
-              {deleteRequest}
-              {openWorkspaceDiagnostic}
-              starred={starredRequestIds.has(row.req.id)}
-              disabled={workspaceBlocked}
-            />
-          {:else if row.type === 'collection'}
-            <div
-              class="collection-group"
-              class:has-diagnostic={Boolean(row.group.collection.workspaceDiagnostics?.length)}
-              class:dragging={draggingCollectionId === row.group.collection.id}
-              class:drop-before={dragOverCollectionId === row.group.collection.id && dragOverPlacement === 'before'}
-              class:drop-after={dragOverCollectionId === row.group.collection.id && dragOverPlacement === 'after'}
-              role="listitem"
-              draggable={!row.group.collection.isInvalid && !collectionDragDisabled() && editingCollectionId !== row.group.collection.id}
-              ondragstart={(event) => onCollectionDragStart(row.group.collection.id, event)}
-              ondragover={(event) => onCollectionDragOver(row.group.collection.id, event)}
-              ondragleave={onCollectionDragLeave}
-              ondrop={(event) => onCollectionDrop(row.group.collection.id, event)}
-              ondragend={clearCollectionDragState}
-            >
-              <div class="collection-folder hover-managed" class:customizing={collectionIcons.isEditing(row.group.collection)} class:request-drop-target={dragOverFolderKey === folderDropKey(row.group.collection.id, [])} class:hovered={hoveredRowKey === row.key} data-sidebar-hover-key={row.key} role="presentation" oncontextmenu={(event) => { if (workspaceBlocked || row.group.collection.isInvalid || event.target instanceof HTMLInputElement) return; event.preventDefault(); toggleCollectionMenu(row.group.collection.id, event); }}>
-                <span class="collection-drag-handle" aria-hidden="true">
-                  <svg width="0.625rem" height="0.875rem" viewBox="0 0 10 14" fill="none">
-                    <circle cx="3" cy="3" r="1" fill="currentColor"/>
-                    <circle cx="7" cy="3" r="1" fill="currentColor"/>
-                    <circle cx="3" cy="7" r="1" fill="currentColor"/>
-                    <circle cx="7" cy="7" r="1" fill="currentColor"/>
-                    <circle cx="3" cy="11" r="1" fill="currentColor"/>
-                    <circle cx="7" cy="11" r="1" fill="currentColor"/>
+          <div class="sidebar-virtual-spacer" style={`height: ${visibleCollectionRows.before}px`}></div>
+          {#each visibleCollectionRows.rows as row (row.key)}
+            <div class="sidebar-vrow" {@attach fromAction(measureRow, () => row.key)}>
+              {#if row.type === 'onboarding'}
+                <div class="sidebar-onboarding" role="status">
+                  <svg width="2.125rem" height="2.125rem" viewBox="0 0 32 32" fill="none" aria-hidden="true" opacity="0.4">
+                    <path d="M5 9h6l2 2h14v15a2 2 0 01-2 2H5a2 2 0 01-2-2V11a2 2 0 012-2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
                   </svg>
-                </span>
-                <button class="collection-collapse" type="button" onclick={() => toggleCollectionCollapsed(row.group.collection.id)} aria-label={row.group.collection.collapsed ? 'Expand collection' : 'Collapse collection'} disabled={workspaceBlocked}>
-                  <Chevron collapsed={row.group.collection.collapsed} />
-                </button>
-                {#if showCollectionIcons}
-                  <button class="btn btn-ghost btn-icon collection-glyph" type="button" aria-label={`Change icon and color for ${row.group.collection.name}`} aria-haspopup="dialog" onclick={() => editCollectionIcon(row.group.collection)} disabled={workspaceBlocked || row.group.collection.isInvalid}>
-                    <CollectionIcon collection={row.group.collection} />
-                  </button>
-                {/if}
-                {#if collectionIcons.draft && collectionIcons.isEditing(row.group.collection) && !workspaceBlocked && !row.group.collection.isInvalid && !appVm.sidebarHidden}
-                  <CollectionIconPicker collection={row.group.collection} draft={collectionIcons.draft} />
-                {/if}
-                {#if editingCollectionId === row.group.collection.id}
-                  <input
-                    class="collection-name-input"
-                    maxlength={NAME_MAX_LENGTH}
-                    bind:this={editingCollectionInput}
-                    bind:value={editingCollectionName}
-                    aria-label="Collection name"
-                    spellcheck="false"
-                    onblur={commitCollectionInlineRename}
-                    onkeydown={onCollectionNameKeydown}
-                    onclick={(event) => event.stopPropagation()}
-                    ondblclick={(event) => event.stopPropagation()}
-                    autocomplete="off"
-                    autocorrect="off"
-                    autocapitalize="none"
-                  />
-                {:else}
-                  <button
-                    class="collection-name"
-                    type="button"
-                    onclick={(event) => { event.stopPropagation(); if (row.group.collection.workspaceDiagnostics?.length) openWorkspaceDiagnostic(row.group.collection.workspaceDiagnostics); else void openCollectionSettings(row.group.collection.id); }}
-                    disabled={workspaceBlocked}
-                    ondblclick={(event) => { if (!workspaceBlocked) startCollectionInlineRename(row.group.collection, event); }}
-                  ><MatchText text={row.group.collection.name} query={sidebarSearch} /></button>
-                {/if}
-                {#if row.group.collection.workspaceDiagnostics?.length}
-                  <button
-                    class="workspace-diagnostic-chip"
-                    type="button"
-                    aria-label="Collection YAML error"
-                    onclick={(event) => { event.stopPropagation(); openWorkspaceDiagnostic(row.group.collection.workspaceDiagnostics ?? []); }}
-                  >!</button>
-                {/if}
-                {#if openApiUpdates(row.group.collection.id)}
-                  <button
-                    class="openapi-update-dot"
-                    type="button"
-                    aria-label={`OpenAPI spec changed: ${openApiUpdates(row.group.collection.id)}`}
-                    onclick={(event) => { event.stopPropagation(); void openOpenApiSettings(row.group.collection.id); }}
-                    disabled={workspaceBlocked}
-                  ></button>
-                {/if}
-                {#if linkedSpec(row.group.collection)}
-                  <button class="btn btn-ghost btn-icon btn-sm sidebar-link-btn" type="button" aria-label={`Show the spec of ${row.group.collection.name}`} onclick={(event) => { event.stopPropagation(); void showLinkedSpec(linkedSpec(row.group.collection)); }} disabled={workspaceBlocked}><MenuIcon name="docs" /></button>
-                {/if}
-                <span class="collection-count">{row.group.requests.length}</span>
-                {#if !row.group.collection.isInvalid}
-                  <button class="btn btn-ghost btn-icon btn-sm collection-menu-btn" type="button" onclick={(event) => toggleCollectionMenu(row.group.collection.id, event)} aria-label="Collection menu" disabled={workspaceBlocked}>•••</button>
-                {/if}
-                {#if !row.group.collection.isInvalid && openCollectionMenuId === row.group.collection.id}
-                  <div class="menu request-menu collection-menu" use:floatingMenu>
-                    <button class="menu-item" type="button" onclick={() => createNewRequest(row.group.collection.id)} disabled={workspaceBlocked}><MenuIcon name="request" />Add request</button>
-                    <button class="menu-item" type="button" onclick={() => createFolderInCollection(row.group.collection.id)} disabled={workspaceBlocked}><MenuIcon name="folder" />Add folder</button>
-                    <button class="menu-item" type="button" onclick={() => createLoadTest(row.group.collection.id)} disabled={workspaceBlocked}><MenuIcon name="load" />New load test</button>
-                    <div class="menu-separator" role="separator"></div>
-                    <button class="menu-item" type="button" onclick={() => openCollectionSettings(row.group.collection.id)} disabled={workspaceBlocked}><MenuIcon name="settings" />Settings</button>
-                    <button class="menu-item" type="button" onclick={() => editCollectionIcon(row.group.collection)} disabled={workspaceBlocked}><MenuIcon name="palette" />Change icon and color…</button>
-                    <button class="menu-item" type="button" onclick={() => renameCollection(row.group.collection.id)} disabled={workspaceBlocked}><MenuIcon name="rename" />Rename</button>
-                    <button class="menu-item" type="button" onclick={() => duplicateCollection(row.group.collection.id)} disabled={workspaceBlocked}><MenuIcon name="duplicate" />Duplicate</button>
-                    <button class="menu-item" type="button" onclick={() => openFindReplace(row.group.collection.id)} disabled={workspaceBlocked}><MenuIcon name="replace" />Find and replace…</button>
-                    <button class="menu-item" type="button" onclick={() => openOpenApiSettings(row.group.collection.id)} disabled={workspaceBlocked}><MenuIcon name="import" />OpenAPI sync…</button>
-                    {#if linkedSpec(row.group.collection)}<button class="menu-item" type="button" onclick={() => showLinkedSpec(linkedSpec(row.group.collection))}><MenuIcon name="docs" />Show spec</button>{:else if row.group.collection.openapi}<button class="menu-item" type="button" onclick={() => appVm.openApiReference({ collectionId: row.group.collection.id })}><MenuIcon name="docs" />API reference</button>{/if}
-                    <button class="menu-item" type="button" onclick={() => buildCollectionDocs(row.group.collection.id)} disabled={workspaceBlocked}><MenuIcon name="docs" />Build documentation</button>
-                    <button class="menu-item" type="button" onclick={() => exportCollection(row.group.collection.id)} disabled={workspaceBlocked}><MenuIcon name="export" />Export…</button>
-                    {#if revealInFileManager && fileManagerLabel()}<button class="menu-item" type="button" onclick={() => revealInFileManager('collection', row.group.collection.id)}><MenuIcon name="open" />{fileManagerLabel()}</button>{/if}
-                    <div class="menu-separator" role="separator"></div>
-                    <button class="menu-item danger" type="button" onclick={() => deleteCollection(row.group.collection.id)} disabled={workspaceBlocked}><MenuIcon name="trash" />Delete collection</button>
+                  <p class="sidebar-onboarding-title">No collections yet</p>
+                  <p class="sidebar-onboarding-hint">Organize requests into collections — or import from Bruno/OpenCollection, Postman, Insomnia, OpenAPI, or HAR.</p>
+                  <div class="sidebar-onboarding-actions">
+                    <button class="btn btn-primary" type="button" onclick={createCollection} disabled={workspaceBlocked}> New collection </button>
+                    <button class="btn btn-secondary" type="button" onclick={openPostmanImport} disabled={workspaceBlocked}> Import collection </button>
                   </div>
-                {/if}
-              </div>
-            </div>
-          {:else if row.type === 'loadtest-group'}
-            <div class="collection-tree-node" style={`--tree-depth: ${row.depth}`}>
-              <div class="collection-subfolder sidebar-loadtest-group hover-managed" class:hovered={hoveredRowKey === row.key} data-sidebar-hover-key={row.key} role="presentation">
-                <button class="subfolder-collapse" type="button" onclick={() => toggleLoadTestGroup(row.collectionId)} aria-label={row.collapsed ? 'Expand load tests' : 'Collapse load tests'} aria-expanded={!row.collapsed}>
-                  <Chevron collapsed={row.collapsed} />
+                </div>
+              {:else if row.type === 'collections-head'}
+                <div class="sidebar-section-space"></div>
+              {:else if row.type === 'starred-group'}
+                <button class="starred-head" type="button" onclick={toggleStarredCollapsed} aria-expanded={starredExpanded} disabled={filtering}>
+                  <Chevron collapsed={!starredExpanded} />
+                  <MenuIcon name="star" />
+                  <span>Starred</span>
+                  <span class="collection-count">{pinnedRequests.length}</span>
                 </button>
-                <span class="folder-title sidebar-loadtest-group-title"><span class="sidebar-loadtest-icon" aria-hidden="true"><MenuIcon name="load" /></span>Load tests</span>
-                <span class="collection-count">{row.count}</span>
-                <button class="btn btn-ghost btn-icon btn-sm folder-menu-btn" type="button" onclick={() => createLoadTest(row.collectionId)} aria-label="New load test" disabled={workspaceBlocked}><AddCloseIcon add /></button>
-              </div>
-            </div>
-          {:else if row.type === 'loadtest'}
-            {@const testKey = loadRunKey(row.collectionId, row.loadTest.id)}
-            {@const running = runningLoadTestKey === testKey}
-            <div
-              class="collection-request-wrap hover-managed"
-              class:hovered={hoveredRowKey === row.key}
-              data-sidebar-hover-key={row.key}
-              class:in-folder={true}
-              class:active={testKey === activeLoadTestKey && topView === 'loadtest'}
-              style={`--tree-depth: ${row.depth}`}
-            >
-              {#if editingLoadTestId === row.loadTest.id && editingLoadTestCollectionId === row.collectionId}
-                <input class="field field-sm sidebar-request-title-input" maxlength={NAME_MAX_LENGTH} bind:this={editingLoadTestInput} bind:value={editingLoadTestName} aria-label="Load test name" spellcheck="false" onblur={commitLoadTestRename} onkeydown={(event) => {
-                  if (event.key === 'Enter') { event.preventDefault(); void commitLoadTestRename(); }
-                  else if (event.key === 'Escape') { event.preventDefault(); cancelLoadTestRename(); }
-                }}
-                  autocomplete="off"
-                  autocorrect="off"
-                  autocapitalize="none"
+              {:else if row.type === 'starred'}
+                <div class="starred-row" role="listitem">
+                  <SidebarRequestRow
+                    filter={sidebarSearch}
+                    req={row.req}
+                    depth={COLLECTION_CHILD_DEPTH}
+                    menuKey={row.key}
+                    hovered={hoveredRowKey === row.key}
+                    {activeRequestId}
+                    {topView}
+                    {openRequestMenuId}
+                    {requestTabLabel}
+                    {switchRequest}
+                    {toggleRequestMenu}
+                    {renameRequest}
+                    {duplicateRequest}
+                    {duplicateRequestAs}
+                    {copyRequestCurl}
+                    {openRequestToSide}
+                    {revealInFileManager}
+                    {createLoadTestFromRequest}
+                    {toggleRequestPinned}
+                    {deleteRequest}
+                    {openWorkspaceDiagnostic}
+                    starred
+                    disabled={workspaceBlocked}
+                  />
+                </div>
+              {:else if row.type === 'request'}
+                <SidebarRequestRow
+                  filter={sidebarSearch}
+                  req={row.req}
+                  depth={row.depth}
+                  menuKey={row.menuKey}
+                  hovered={hoveredRowKey === row.menuKey}
+                  dragEnabled={!collectionDragDisabled() && !collectionById(row.req.collectionId)?.isInvalid}
+                  dragging={draggingRequestIds.has(row.req.id)}
+                  selected={selectedRequestIds.has(row.req.id)}
+                  batch={selectedRequestIds.has(row.req.id) ? selectionBatch : undefined}
+                  onrowclick={event => onRequestRowClick(row.req, event)}
+                  onrowmenu={event => onRequestRowMenu(row.req, row.menuKey, event)}
+                  dropPlacement={dragOverRequestId === row.req.id ? requestDropPlacement : undefined}
+                  ondragstart={event => onRequestDragStart(row.req, event)}
+                  ondragover={event => onRequestDragOver(row.req, event)}
+                  ondragleave={onRequestDragLeave}
+                  ondrop={event => onRequestDrop(row.req, event)}
+                  ondragend={clearRequestDragState}
+                  {activeRequestId}
+                  {topView}
+                  {openRequestMenuId}
+                  {requestTabLabel}
+                  {switchRequest}
+                  {toggleRequestMenu}
+                  {renameRequest}
+                  {duplicateRequest}
+                  {duplicateRequestAs}
+                  {copyRequestCurl}
+                  {openRequestToSide}
+                  {revealInFileManager}
+                  {createLoadTestFromRequest}
+                  {toggleRequestPinned}
+                  {deleteRequest}
+                  {openWorkspaceDiagnostic}
+                  starred={starredRequestIds.has(row.req.id)}
+                  disabled={workspaceBlocked}
                 />
-              {:else}
-              <button
-                class="collection-request"
-                type="button"
-                onclick={() => openLoadTest(row.collectionId, row.loadTest.id)}
-                ondblclick={(event) => { if (!workspaceBlocked && !running) startLoadTestRename(row.collectionId, row.loadTest, event); }}
-                oncontextmenu={(event) => { if (workspaceBlocked) return; event.preventDefault(); toggleLoadTestMenu(testKey, event); }}
-                disabled={workspaceBlocked}
-              >
-                <span class="sidebar-loadtest-icon" aria-hidden="true"><MenuIcon name="load" /></span>
-                <span class="collection-title"><MatchText text={row.loadTest.name} query={sidebarSearch} /></span>
-                {#if running}
-                  <span class="sidebar-loadtest-status running"><span class="sr-only">running</span></span>
-                {:else if loadRunResults[testKey]}
-                  {@const status = loadRunResults[testKey].status}
-                  <span class="sidebar-loadtest-status {status}"><span class="sr-only">last run {LOAD_RUN_STATUS[status] ?? status}</span></span>
-                {/if}
-              </button>
-              {/if}
-              <button class="btn btn-ghost btn-icon btn-sm request-menu-btn" type="button" onclick={(event) => toggleLoadTestMenu(testKey, event)} aria-label="Load test menu" disabled={workspaceBlocked}>•••</button>
-              {#if openLoadTestMenuId === testKey}
-                <div class="menu request-menu" use:floatingMenu>
-                  <button class="menu-item" type="button" onclick={() => runLoadTest(row.collectionId, row.loadTest.id)} disabled={workspaceBlocked || Boolean(runningLoadTestKey)}><MenuIcon name="play" />Run with k6</button>
-                  <button class="menu-item" type="button" onclick={() => exportLoadTest(row.collectionId, row.loadTest.id)}><MenuIcon name="export" />Export k6 script</button>
-                  <div class="menu-separator" role="separator"></div>
-                  <button class="menu-item" type="button" onclick={() => renameLoadTest(row.collectionId, row.loadTest.id)} disabled={workspaceBlocked || running}><MenuIcon name="rename" />Rename</button>
-                  <button class="menu-item" type="button" onclick={() => duplicateLoadTest(row.collectionId, row.loadTest.id)} disabled={workspaceBlocked}><MenuIcon name="duplicate" />Duplicate</button>
-                  <div class="menu-separator" role="separator"></div>
-                  <button class="menu-item danger" type="button" onclick={() => deleteLoadTest(row.collectionId, row.loadTest.id)} disabled={workspaceBlocked || running}><MenuIcon name="trash" />Delete</button>
+              {:else if row.type === 'collection'}
+                {const __cls0 = $derived(Boolean(row.group.collection.workspaceDiagnostics?.length))}
+                <div
+                  class={[
+                    'collection-group',
+                    {
+                      'has-diagnostic': __cls0,
+                      dragging: draggingCollectionId === row.group.collection.id,
+                      'drop-before': dragOverCollectionId === row.group.collection.id && dragOverPlacement === 'before',
+                      'drop-after': dragOverCollectionId === row.group.collection.id && dragOverPlacement === 'after',
+                    },
+                  ]}
+                  role="listitem"
+                  draggable={!row.group.collection.isInvalid && !collectionDragDisabled() && editingCollectionId !== row.group.collection.id}
+                  ondragstart={event => onCollectionDragStart(row.group.collection.id, event)}
+                  ondragover={event => onCollectionDragOver(row.group.collection.id, event)}
+                  ondragleave={onCollectionDragLeave}
+                  ondrop={event => onCollectionDrop(row.group.collection.id, event)}
+                  ondragend={clearCollectionDragState}
+                >
+                  {const __cls1 = $derived(collectionIcons.isEditing(row.group.collection))}
+                  {const __cls2 = $derived(dragOverFolderKey === folderDropKey(row.group.collection.id, []))}
+                  <div
+                    class={['collection-folder hover-managed', { customizing: __cls1, 'request-drop-target': __cls2, hovered: hoveredRowKey === row.key }]}
+                    data-sidebar-hover-key={row.key}
+                    role="presentation"
+                    oncontextmenu={event => {
+                      if (workspaceBlocked || row.group.collection.isInvalid || event.target instanceof HTMLInputElement) return;
+                      event.preventDefault();
+                      toggleCollectionMenu(row.group.collection.id, event);
+                    }}
+                  >
+                    <span class="collection-drag-handle" aria-hidden="true">
+                      <svg width="0.625rem" height="0.875rem" viewBox="0 0 10 14" fill="none">
+                        <circle cx="3" cy="3" r="1" fill="currentColor" />
+                        <circle cx="7" cy="3" r="1" fill="currentColor" />
+                        <circle cx="3" cy="7" r="1" fill="currentColor" />
+                        <circle cx="7" cy="7" r="1" fill="currentColor" />
+                        <circle cx="3" cy="11" r="1" fill="currentColor" />
+                        <circle cx="7" cy="11" r="1" fill="currentColor" />
+                      </svg>
+                    </span>
+                    <button
+                      class="collection-collapse"
+                      type="button"
+                      onclick={() => toggleCollectionCollapsed(row.group.collection.id)}
+                      aria-label={row.group.collection.collapsed ? 'Expand collection' : 'Collapse collection'}
+                      disabled={workspaceBlocked}
+                    >
+                      <Chevron collapsed={row.group.collection.collapsed} />
+                    </button>
+                    {#if showCollectionIcons}
+                      <button
+                        class="btn btn-ghost btn-icon collection-glyph"
+                        type="button"
+                        aria-label={`Change icon and color for ${row.group.collection.name}`}
+                        aria-haspopup="dialog"
+                        onclick={() => editCollectionIcon(row.group.collection)}
+                        disabled={workspaceBlocked || row.group.collection.isInvalid}
+                      >
+                        <CollectionIcon collection={row.group.collection} />
+                      </button>
+                    {/if}
+                    {#if collectionIcons.draft && collectionIcons.isEditing(row.group.collection) && !workspaceBlocked && !row.group.collection.isInvalid && !appVm.sidebarHidden}
+                      <CollectionIconPicker collection={row.group.collection} draft={collectionIcons.draft} />
+                    {/if}
+                    {#if editingCollectionId === row.group.collection.id}
+                      <input
+                        class="collection-name-input"
+                        maxlength={NAME_MAX_LENGTH}
+                        bind:this={editingCollectionInput}
+                        bind:value={editingCollectionName}
+                        aria-label="Collection name"
+                        spellcheck="false"
+                        onblur={commitCollectionInlineRename}
+                        onkeydown={onCollectionNameKeydown}
+                        onclick={event => event.stopPropagation()}
+                        ondblclick={event => event.stopPropagation()}
+                        autocomplete="off"
+                        autocorrect="off"
+                        autocapitalize="none"
+                      />
+                    {:else}
+                      <button
+                        class="collection-name"
+                        type="button"
+                        onclick={event => {
+                          event.stopPropagation();
+                          if (row.group.collection.workspaceDiagnostics?.length) openWorkspaceDiagnostic(row.group.collection.workspaceDiagnostics);
+                          else void openCollectionSettings(row.group.collection.id);
+                        }}
+                        disabled={workspaceBlocked}
+                        ondblclick={event => {
+                          if (!workspaceBlocked) startCollectionInlineRename(row.group.collection, event);
+                        }}
+                      >
+                        <MatchText text={row.group.collection.name} query={sidebarSearch} />
+                      </button>
+                    {/if}
+                    {#if row.group.collection.workspaceDiagnostics?.length}
+                      <button
+                        class="workspace-diagnostic-chip"
+                        type="button"
+                        aria-label="Collection YAML error"
+                        onclick={event => {
+                          event.stopPropagation();
+                          openWorkspaceDiagnostic(row.group.collection.workspaceDiagnostics ?? []);
+                        }}
+                      >
+                        !
+                      </button>
+                    {/if}
+                    {#if openApiUpdates(row.group.collection.id)}
+                      <button
+                        class="openapi-update-dot"
+                        type="button"
+                        aria-label={`OpenAPI spec changed: ${openApiUpdates(row.group.collection.id)}`}
+                        onclick={event => {
+                          event.stopPropagation();
+                          void openOpenApiSettings(row.group.collection.id);
+                        }}
+                        disabled={workspaceBlocked}
+                      ></button>
+                    {/if}
+                    {#if linkedSpec(row.group.collection)}
+                      <button
+                        class="btn btn-ghost btn-icon btn-sm sidebar-link-btn"
+                        type="button"
+                        aria-label={`Show the spec of ${row.group.collection.name}`}
+                        onclick={event => {
+                          event.stopPropagation();
+                          void showLinkedSpec(linkedSpec(row.group.collection));
+                        }}
+                        disabled={workspaceBlocked}
+                      >
+                        <MenuIcon name="docs" />
+                      </button>
+                    {/if}
+                    <span class="collection-count">{row.group.requests.length}</span>
+                    {#if !row.group.collection.isInvalid}
+                      <button class="btn btn-ghost btn-icon btn-sm collection-menu-btn" type="button" onclick={event => toggleCollectionMenu(row.group.collection.id, event)} aria-label="Collection menu" disabled={workspaceBlocked}> ••• </button>
+                    {/if}
+                    {#if !row.group.collection.isInvalid && openCollectionMenuId === row.group.collection.id}
+                      <div class="menu request-menu collection-menu" {@attach fromAction(floatingMenu)}>
+                        <button class="menu-item" type="button" onclick={() => createNewRequest(row.group.collection.id)} disabled={workspaceBlocked}>
+                          <MenuIcon name="request" />Add request
+                        </button>
+                        <button class="menu-item" type="button" onclick={() => createFolderInCollection(row.group.collection.id)} disabled={workspaceBlocked}>
+                          <MenuIcon name="folder" />Add folder
+                        </button>
+                        <button class="menu-item" type="button" onclick={() => createLoadTest(row.group.collection.id)} disabled={workspaceBlocked}>
+                          <MenuIcon name="load" />New load test
+                        </button>
+                        <div class="menu-separator" role="separator"></div>
+                        <button class="menu-item" type="button" onclick={() => openCollectionSettings(row.group.collection.id)} disabled={workspaceBlocked}>
+                          <MenuIcon name="settings" />Settings
+                        </button>
+                        <button class="menu-item" type="button" onclick={() => editCollectionIcon(row.group.collection)} disabled={workspaceBlocked}>
+                          <MenuIcon name="palette" />Change icon and color…
+                        </button>
+                        <button class="menu-item" type="button" onclick={() => renameCollection(row.group.collection.id)} disabled={workspaceBlocked}>
+                          <MenuIcon name="rename" />Rename
+                        </button>
+                        <button class="menu-item" type="button" onclick={() => duplicateCollection(row.group.collection.id)} disabled={workspaceBlocked}>
+                          <MenuIcon name="duplicate" />Duplicate
+                        </button>
+                        <button class="menu-item" type="button" onclick={() => openFindReplace(row.group.collection.id)} disabled={workspaceBlocked}>
+                          <MenuIcon name="replace" />Find and replace…
+                        </button>
+                        <button class="menu-item" type="button" onclick={() => openOpenApiSettings(row.group.collection.id)} disabled={workspaceBlocked}>
+                          <MenuIcon name="import" />OpenAPI sync…
+                        </button>
+                        {#if linkedSpec(row.group.collection)}<button class="menu-item" type="button" onclick={() => showLinkedSpec(linkedSpec(row.group.collection))}>
+                            <MenuIcon name="docs" />Show spec
+                          </button>{:else if row.group.collection.openapi}<button class="menu-item" type="button" onclick={() => appVm.openApiReference({ collectionId: row.group.collection.id })}>
+                            <MenuIcon name="docs" />API reference
+                          </button>{/if}
+                        <button class="menu-item" type="button" onclick={() => buildCollectionDocs(row.group.collection.id)} disabled={workspaceBlocked}>
+                          <MenuIcon name="docs" />Build documentation
+                        </button>
+                        <button class="menu-item" type="button" onclick={() => exportCollection(row.group.collection.id)} disabled={workspaceBlocked}>
+                          <MenuIcon name="export" />Export…
+                        </button>
+                        {#if revealInFileManager && fileManagerLabel()}<button class="menu-item" type="button" onclick={() => revealInFileManager('collection', row.group.collection.id)}>
+                            <MenuIcon name="open" />{fileManagerLabel()}
+                          </button>{/if}
+                        <div class="menu-separator" role="separator"></div>
+                        <button class="menu-item danger" type="button" onclick={() => deleteCollection(row.group.collection.id)} disabled={workspaceBlocked}>
+                          <MenuIcon name="trash" />Delete collection
+                        </button>
+                      </div>
+                    {/if}
+                  </div>
+                </div>
+              {:else if row.type === 'loadtest-group'}
+                <div class="collection-tree-node" style={`--tree-depth: ${row.depth}`}>
+                  <div class={['collection-subfolder sidebar-loadtest-group hover-managed', { hovered: hoveredRowKey === row.key }]} data-sidebar-hover-key={row.key} role="presentation">
+                    <button class="subfolder-collapse" type="button" onclick={() => toggleLoadTestGroup(row.collectionId)} aria-label={row.collapsed ? 'Expand load tests' : 'Collapse load tests'} aria-expanded={!row.collapsed}>
+                      <Chevron collapsed={row.collapsed} />
+                    </button>
+                    <span class="folder-title sidebar-loadtest-group-title">
+                      <span class="sidebar-loadtest-icon" aria-hidden="true"><MenuIcon name="load" /></span>Load tests
+                    </span>
+                    <span class="collection-count">{row.count}</span>
+                    <button class="btn btn-ghost btn-icon btn-sm folder-menu-btn" type="button" onclick={() => createLoadTest(row.collectionId)} aria-label="New load test" disabled={workspaceBlocked}>
+                      <AddCloseIcon add />
+                    </button>
+                  </div>
+                </div>
+              {:else if row.type === 'loadtest'}
+                {const testKey = $derived(loadRunKey(row.collectionId, row.loadTest.id))}
+                {const running = $derived(runningLoadTestKey === testKey)}
+                <div
+                  class={['collection-request-wrap hover-managed', { hovered: hoveredRowKey === row.key, 'in-folder': true, active: testKey === activeLoadTestKey && topView === 'loadtest' }]}
+                  data-sidebar-hover-key={row.key}
+                  style={`--tree-depth: ${row.depth}`}
+                >
+                  {#if editingLoadTestId === row.loadTest.id && editingLoadTestCollectionId === row.collectionId}
+                    <input
+                      class="field field-sm sidebar-request-title-input"
+                      maxlength={NAME_MAX_LENGTH}
+                      bind:this={editingLoadTestInput}
+                      bind:value={editingLoadTestName}
+                      aria-label="Load test name"
+                      spellcheck="false"
+                      onblur={commitLoadTestRename}
+                      onkeydown={event => {
+                        if (event.key === 'Enter') {
+                          event.preventDefault();
+                          void commitLoadTestRename();
+                        } else if (event.key === 'Escape') {
+                          event.preventDefault();
+                          cancelLoadTestRename();
+                        }
+                      }}
+                      autocomplete="off"
+                      autocorrect="off"
+                      autocapitalize="none"
+                    />
+                  {:else}
+                    <button
+                      class="collection-request"
+                      type="button"
+                      onclick={() => openLoadTest(row.collectionId, row.loadTest.id)}
+                      ondblclick={event => {
+                        if (!workspaceBlocked && !running) startLoadTestRename(row.collectionId, row.loadTest, event);
+                      }}
+                      oncontextmenu={event => {
+                        if (workspaceBlocked) return;
+                        event.preventDefault();
+                        toggleLoadTestMenu(testKey, event);
+                      }}
+                      disabled={workspaceBlocked}
+                    >
+                      <span class="sidebar-loadtest-icon" aria-hidden="true"><MenuIcon name="load" /></span>
+                      <span class="collection-title"><MatchText text={row.loadTest.name} query={sidebarSearch} /></span>
+                      {#if running}
+                        <span class="sidebar-loadtest-status running"><span class="sr-only">running</span></span>
+                      {:else if loadRunResults[testKey]}
+                        {const status = $derived(loadRunResults[testKey].status)}
+                        <span class="sidebar-loadtest-status {status}">
+                          <span class="sr-only">last run {LOAD_RUN_STATUS[status] ?? status}</span>
+                        </span>
+                      {/if}
+                    </button>
+                  {/if}
+                  <button class="btn btn-ghost btn-icon btn-sm request-menu-btn" type="button" onclick={event => toggleLoadTestMenu(testKey, event)} aria-label="Load test menu" disabled={workspaceBlocked}> ••• </button>
+                  {#if openLoadTestMenuId === testKey}
+                    <div class="menu request-menu" {@attach fromAction(floatingMenu)}>
+                      <button class="menu-item" type="button" onclick={() => runLoadTest(row.collectionId, row.loadTest.id)} disabled={workspaceBlocked || Boolean(runningLoadTestKey)}>
+                        <MenuIcon name="play" />Run with k6
+                      </button>
+                      <button class="menu-item" type="button" onclick={() => exportLoadTest(row.collectionId, row.loadTest.id)}>
+                        <MenuIcon name="export" />Export k6 script
+                      </button>
+                      <div class="menu-separator" role="separator"></div>
+                      <button class="menu-item" type="button" onclick={() => renameLoadTest(row.collectionId, row.loadTest.id)} disabled={workspaceBlocked || running}>
+                        <MenuIcon name="rename" />Rename
+                      </button>
+                      <button class="menu-item" type="button" onclick={() => duplicateLoadTest(row.collectionId, row.loadTest.id)} disabled={workspaceBlocked}>
+                        <MenuIcon name="duplicate" />Duplicate
+                      </button>
+                      <div class="menu-separator" role="separator"></div>
+                      <button class="menu-item danger" type="button" onclick={() => deleteLoadTest(row.collectionId, row.loadTest.id)} disabled={workspaceBlocked || running}>
+                        <MenuIcon name="trash" />Delete
+                      </button>
+                    </div>
+                  {/if}
+                </div>
+              {:else if row.type === 'collection-empty'}
+                <div class="collection-empty" role="status" style={`--tree-depth: ${row.depth}`}>
+                  <button type="button" class="collection-empty-row" onclick={() => createNewRequest(row.collectionId)} disabled={workspaceBlocked}>
+                    <span class="collection-empty-plus" aria-hidden="true"><AddCloseIcon add /></span>
+                    Add request
+                  </button>
+                  <button type="button" class="collection-empty-row" onclick={() => createFolderInCollection(row.collectionId)} disabled={workspaceBlocked}>
+                    <span class="collection-empty-plus" aria-hidden="true"><AddCloseIcon add /></span>
+                    Add folder
+                  </button>
+                </div>
+              {:else if row.type === 'folder'}
+                {const folderRef = $derived(folderCollectionRef(row))}
+                <div class="collection-tree-node" style={`--tree-depth: ${row.depth}`}>
+                  {const __cls3 = $derived(dragOverFolderKey === folderDropKey(row.collectionId, row.folder.path))}
+                  {const __cls4 = $derived(collectionIcons.isEditing(folderRef))}
+                  <div
+                    ondragover={event => onFolderDragOver(row.collectionId, row.folder.path, event)}
+                    ondragleave={onFolderDragLeave}
+                    ondrop={event => onFolderDrop(row.collectionId, row.folder.path, event)}
+                    class={['collection-subfolder hover-managed', { 'request-drop-target': __cls3, customizing: __cls4, hovered: hoveredRowKey === row.key }]}
+                    data-sidebar-hover-key={row.key}
+                    role="presentation"
+                    oncontextmenu={event => {
+                      if (workspaceBlocked) return;
+                      event.preventDefault();
+                      toggleFolderMenu(row.folder.key, event);
+                    }}
+                  >
+                    <button class="subfolder-collapse" type="button" onclick={() => toggleFolderCollapsed(row.collectionId, row.folder.path)} aria-label={row.folder.collapsed ? 'Expand folder' : 'Collapse folder'} disabled={workspaceBlocked}>
+                      <Chevron collapsed={row.folder.collapsed} />
+                    </button>
+                    {#if collectionIcons.showFolderIcons(folderRef)}
+                      <button class="btn btn-ghost btn-icon folder-glyph" type="button" aria-label={`Change icon and color for ${row.folder.name}`} aria-haspopup="dialog" onclick={() => editCollectionIcon(folderRef)} disabled={workspaceBlocked}>
+                        <CollectionIcon collection={folderRef} size="0.8125rem" />
+                      </button>
+                    {/if}
+                    {#if collectionIcons.draft && collectionIcons.isEditing(folderRef) && !workspaceBlocked && !appVm.sidebarHidden}
+                      <CollectionIconPicker collection={folderRef} draft={collectionIcons.draft} />
+                    {/if}
+                    {#if editingFolderKey === row.folder.key}
+                      <input
+                        class="collection-name-input folder-name-input"
+                        maxlength={NAME_MAX_LENGTH}
+                        bind:this={editingFolderInput}
+                        bind:value={editingFolderName}
+                        aria-label="Folder name"
+                        spellcheck="false"
+                        onblur={commitFolderInlineRename}
+                        onkeydown={onFolderNameKeydown}
+                        onclick={event => event.stopPropagation()}
+                        ondblclick={event => event.stopPropagation()}
+                        autocomplete="off"
+                        autocorrect="off"
+                        autocapitalize="none"
+                      />
+                    {:else}
+                      <button
+                        class="folder-title folder-name"
+                        type="button"
+                        onclick={event => {
+                          event.stopPropagation();
+                          void openFolderSettings(row.collectionId, row.folder.path);
+                        }}
+                        ondblclick={event => startFolderInlineRename(row.collectionId, row.folder, event)}
+                        disabled={workspaceBlocked}
+                      >
+                        <MatchText text={row.folder.name} query={sidebarSearch} />
+                      </button>
+                    {/if}
+                    <span class="collection-count">{row.folder.requestCount}</span>
+                    <button class="btn btn-ghost btn-icon btn-sm folder-menu-btn" type="button" onclick={event => toggleFolderMenu(row.folder.key, event)} aria-label="Folder menu" disabled={workspaceBlocked}> ••• </button>
+                    {#if openFolderMenuKey === row.folder.key}
+                      {const folderLoadIds = $derived(folderLoadTestRequestIds(row.folder))}
+                      <div class="menu request-menu folder-menu" {@attach fromAction(floatingMenu)}>
+                        <button class="menu-item" type="button" disabled={workspaceBlocked || !folderCanAcceptRequest(row.folder)} onclick={() => createRequestInFolder(row.collectionId, row.folder.path)}>
+                          <MenuIcon name="request" />Add request
+                        </button>
+                        <button class="menu-item" type="button" disabled={workspaceBlocked || !folderCanAcceptSubfolder(row.folder)} onclick={() => createSubfolder(row.collectionId, row.folder.path)}>
+                          <MenuIcon name="folder" />Add subfolder
+                        </button>
+                        <div class="menu-separator" role="separator"></div>
+                        <button class="menu-item" type="button" onclick={() => runFolder(row.collectionId, row.folder.path)} disabled={workspaceBlocked}>
+                          <MenuIcon name="play" />Run folder
+                        </button>
+                        <button class="menu-item" type="button" onclick={() => createLoadTest(row.collectionId, folderLoadIds)} disabled={workspaceBlocked || !folderLoadIds.length}>
+                          <MenuIcon name="load" />New load test from folder
+                        </button>
+                        <button class="menu-item" type="button" onclick={() => openFindReplace(row.collectionId, row.folder.path)} disabled={workspaceBlocked}>
+                          <MenuIcon name="replace" />Find and replace…
+                        </button>
+                        <button class="menu-item" type="button" onclick={() => openFolderSettings(row.collectionId, row.folder.path)} disabled={workspaceBlocked}>
+                          <MenuIcon name="settings" />Settings
+                        </button>
+                        <button class="menu-item" type="button" onclick={() => editCollectionIcon(folderRef)} disabled={workspaceBlocked}>
+                          <MenuIcon name="palette" />Change icon and color…
+                        </button>
+                        <button class="menu-item" type="button" onclick={() => renameFolder(row.collectionId, row.folder.path)} disabled={workspaceBlocked}>
+                          <MenuIcon name="rename" />Rename
+                        </button>
+                        <button class="menu-item" type="button" onclick={() => duplicateFolder(row.collectionId, row.folder.path)} disabled={workspaceBlocked}>
+                          <MenuIcon name="duplicate" />Duplicate
+                        </button>
+                        <div class="menu-separator" role="separator"></div>
+                        <button class="menu-item danger" type="button" onclick={() => deleteFolder(row.collectionId, row.folder.path)} disabled={workspaceBlocked}>
+                          <MenuIcon name="trash" />Delete folder
+                        </button>
+                      </div>
+                    {/if}
+                  </div>
+                </div>
+              {:else if row.type === 'folder-empty'}
+                <div
+                  ondragover={event => onFolderDragOver(row.collectionId, row.folder.path, event)}
+                  ondragleave={onFolderDragLeave}
+                  ondrop={event => onFolderDrop(row.collectionId, row.folder.path, event)}
+                  class="collection-empty folder-empty"
+                  role="status"
+                  style={`--tree-depth: ${row.depth}`}
+                >
+                  <div class="folder-empty-copy">
+                    <span>Folder is empty</span>
+                    <small>Add a request, a folder, or drag items here to group them together.</small>
+                  </div>
+                  <button type="button" class="collection-empty-row" onclick={() => createRequestInFolder(row.collectionId, row.folder.path)} disabled={workspaceBlocked || !folderCanAcceptRequest(row.folder)}>
+                    <span class="collection-empty-plus" aria-hidden="true"><AddCloseIcon add /></span>
+                    Add request
+                  </button>
+                  <button type="button" class="collection-empty-row" onclick={() => createSubfolder(row.collectionId, row.folder.path)} disabled={workspaceBlocked || !folderCanAcceptSubfolder(row.folder)}>
+                    <span class="collection-empty-plus" aria-hidden="true"><AddCloseIcon add /></span>
+                    Add folder
+                  </button>
                 </div>
               {/if}
             </div>
-          {:else if row.type === 'collection-empty'}
-            <div class="collection-empty" role="status" style={`--tree-depth: ${row.depth}`}>
-              <button type="button" class="collection-empty-row" onclick={() => createNewRequest(row.collectionId)} disabled={workspaceBlocked}>
-                <span class="collection-empty-plus" aria-hidden="true"><AddCloseIcon add /></span>
-                Add request
-              </button>
-              <button type="button" class="collection-empty-row" onclick={() => createFolderInCollection(row.collectionId)} disabled={workspaceBlocked}>
-                <span class="collection-empty-plus" aria-hidden="true"><AddCloseIcon add /></span>
-                Add folder
-              </button>
-            </div>
-          {:else if row.type === 'folder'}
-            {@const folderRef = folderCollectionRef(row)}
-            <div class="collection-tree-node" style={`--tree-depth: ${row.depth}`}>
-              <div ondragover={(event) => onFolderDragOver(row.collectionId, row.folder.path, event)} ondragleave={onFolderDragLeave} ondrop={(event) => onFolderDrop(row.collectionId, row.folder.path, event)} class:request-drop-target={dragOverFolderKey === folderDropKey(row.collectionId, row.folder.path)} class:customizing={collectionIcons.isEditing(folderRef)} class="collection-subfolder hover-managed" class:hovered={hoveredRowKey === row.key} data-sidebar-hover-key={row.key} role="presentation" oncontextmenu={(event) => { if (workspaceBlocked) return; event.preventDefault(); toggleFolderMenu(row.folder.key, event); }}>
-                <button class="subfolder-collapse" type="button" onclick={() => toggleFolderCollapsed(row.collectionId, row.folder.path)} aria-label={row.folder.collapsed ? 'Expand folder' : 'Collapse folder'} disabled={workspaceBlocked}>
-                  <Chevron collapsed={row.folder.collapsed} />
-                </button>
-                {#if collectionIcons.showFolderIcons(folderRef)}
-                  <button class="btn btn-ghost btn-icon folder-glyph" type="button" aria-label={`Change icon and color for ${row.folder.name}`} aria-haspopup="dialog" onclick={() => editCollectionIcon(folderRef)} disabled={workspaceBlocked}>
-                    <CollectionIcon collection={folderRef} size="0.8125rem" />
-                  </button>
-                {/if}
-                {#if collectionIcons.draft && collectionIcons.isEditing(folderRef) && !workspaceBlocked && !appVm.sidebarHidden}
-                  <CollectionIconPicker collection={folderRef} draft={collectionIcons.draft} />
-                {/if}
-                {#if editingFolderKey === row.folder.key}
-                  <input
-                    class="collection-name-input folder-name-input"
-                    maxlength={NAME_MAX_LENGTH}
-                    bind:this={editingFolderInput}
-                    bind:value={editingFolderName}
-                    aria-label="Folder name"
-                    spellcheck="false"
-                    onblur={commitFolderInlineRename}
-                    onkeydown={onFolderNameKeydown}
-                    onclick={(event) => event.stopPropagation()}
-                    ondblclick={(event) => event.stopPropagation()}
-                    autocomplete="off"
-                    autocorrect="off"
-                    autocapitalize="none"
-                  />
-                {:else}
-                  <button class="folder-title folder-name" type="button" onclick={(event) => { event.stopPropagation(); void openFolderSettings(row.collectionId, row.folder.path); }} ondblclick={(event) => startFolderInlineRename(row.collectionId, row.folder, event)} disabled={workspaceBlocked}><MatchText text={row.folder.name} query={sidebarSearch} /></button>
-                {/if}
-                <span class="collection-count">{row.folder.requestCount}</span>
-                <button class="btn btn-ghost btn-icon btn-sm folder-menu-btn" type="button" onclick={(event) => toggleFolderMenu(row.folder.key, event)} aria-label="Folder menu" disabled={workspaceBlocked}>•••</button>
-                {#if openFolderMenuKey === row.folder.key}
-                  {@const folderLoadIds = folderLoadTestRequestIds(row.folder)}
-                  <div class="menu request-menu folder-menu" use:floatingMenu>
-                    <button class="menu-item"
-                      type="button"
-                      disabled={workspaceBlocked || !folderCanAcceptRequest(row.folder)}
-                      onclick={() => createRequestInFolder(row.collectionId, row.folder.path)}
-                    ><MenuIcon name="request" />Add request</button>
-                    <button class="menu-item"
-                      type="button"
-                      disabled={workspaceBlocked || !folderCanAcceptSubfolder(row.folder)}
-                      onclick={() => createSubfolder(row.collectionId, row.folder.path)}
-                    ><MenuIcon name="folder" />Add subfolder</button>
-                    <div class="menu-separator" role="separator"></div>
-                    <button class="menu-item" type="button" onclick={() => runFolder(row.collectionId, row.folder.path)} disabled={workspaceBlocked}><MenuIcon name="play" />Run folder</button>
-                    <button class="menu-item" type="button" onclick={() => createLoadTest(row.collectionId, folderLoadIds)} disabled={workspaceBlocked || !folderLoadIds.length}><MenuIcon name="load" />New load test from folder</button>
-                    <button class="menu-item" type="button" onclick={() => openFindReplace(row.collectionId, row.folder.path)} disabled={workspaceBlocked}><MenuIcon name="replace" />Find and replace…</button>
-                    <button class="menu-item" type="button" onclick={() => openFolderSettings(row.collectionId, row.folder.path)} disabled={workspaceBlocked}><MenuIcon name="settings" />Settings</button>
-                    <button class="menu-item" type="button" onclick={() => editCollectionIcon(folderRef)} disabled={workspaceBlocked}><MenuIcon name="palette" />Change icon and color…</button>
-                    <button class="menu-item" type="button" onclick={() => renameFolder(row.collectionId, row.folder.path)} disabled={workspaceBlocked}><MenuIcon name="rename" />Rename</button>
-                    <button class="menu-item" type="button" onclick={() => duplicateFolder(row.collectionId, row.folder.path)} disabled={workspaceBlocked}><MenuIcon name="duplicate" />Duplicate</button>
-                    <div class="menu-separator" role="separator"></div>
-                    <button class="menu-item danger" type="button" onclick={() => deleteFolder(row.collectionId, row.folder.path)} disabled={workspaceBlocked}><MenuIcon name="trash" />Delete folder</button>
-                  </div>
-                {/if}
-              </div>
-            </div>
-          {:else if row.type === 'folder-empty'}
-            <div ondragover={(event) => onFolderDragOver(row.collectionId, row.folder.path, event)} ondragleave={onFolderDragLeave} ondrop={(event) => onFolderDrop(row.collectionId, row.folder.path, event)} class="collection-empty folder-empty" role="status" style={`--tree-depth: ${row.depth}`}>
-              <div class="folder-empty-copy">
-                <span>Folder is empty</span>
-                <small>Add a request, a folder, or drag items here to group them together.</small>
-              </div>
-              <button type="button" class="collection-empty-row" onclick={() => createRequestInFolder(row.collectionId, row.folder.path)} disabled={workspaceBlocked || !folderCanAcceptRequest(row.folder)}>
-                <span class="collection-empty-plus" aria-hidden="true"><AddCloseIcon add /></span>
-                Add request
-              </button>
-              <button type="button" class="collection-empty-row" onclick={() => createSubfolder(row.collectionId, row.folder.path)} disabled={workspaceBlocked || !folderCanAcceptSubfolder(row.folder)}>
-                <span class="collection-empty-plus" aria-hidden="true"><AddCloseIcon add /></span>
-                Add folder
-              </button>
-            </div>
-          {/if}
-          </div>
-        {/each}
-        <div class="sidebar-virtual-spacer" style={`height: ${visibleCollectionRows.after}px`}></div>
+          {/each}
+          <div class="sidebar-virtual-spacer" style={`height: ${visibleCollectionRows.after}px`}></div>
         </div>
         {#if !filtering || matchedSpecs}
           <div class="sidebar-section-gap" bind:this={specsStartEl}></div>
@@ -1604,11 +1795,21 @@
             {/if}
             <div class="collections-head-actions">
               {#if hasSpecs}<SpecsTreeMenu {workspaceBlocked} canFold={!filtering} />{/if}
-              <button class="btn btn-ghost btn-icon btn-sm collection-add" type="button" onclick={() => appVm.openAddApiSpecs()} aria-label="Add specs" disabled={workspaceBlocked}><AddCloseIcon add /></button>
+              <button class="btn btn-ghost btn-icon btn-sm collection-add" type="button" onclick={() => appVm.openAddApiSpecs()} aria-label="Add specs" disabled={workspaceBlocked}>
+                <AddCloseIcon add />
+              </button>
             </div>
           </div>
           {#if hasSpecs && !specsCollapsed}
-            <SpecsTree bind:this={specsTree} {workspaceBlocked} filter={sidebarSearch} scrollTop={collectionScrollTop - collectionRowsHeight - SECTION_HEAD_HEIGHT * $uiScale} viewportHeight={collectionViewportHeight} overscan={collectionOverscan} showCollection={showLinkedCollection} />
+            <SpecsTree
+              bind:this={specsTree}
+              {workspaceBlocked}
+              filter={sidebarSearch}
+              scrollTop={collectionScrollTop - collectionRowsHeight - SECTION_HEAD_HEIGHT * $uiScale}
+              viewportHeight={collectionViewportHeight}
+              overscan={collectionOverscan}
+              showCollection={showLinkedCollection}
+            />
           {/if}
         {/if}
       </div>
@@ -1617,29 +1818,33 @@
     <div class="history-panel">
       <div class="history-head">
         <span>History</span>
-        <button class="btn btn-ghost btn-icon btn-sm history-menu-btn" type="button" onclick={toggleHistoryHeaderMenu} aria-label="History menu" disabled={workspaceBlocked}>•••</button>
+        <button class="btn btn-ghost btn-icon btn-sm history-menu-btn" type="button" onclick={toggleHistoryHeaderMenu} aria-label="History menu" disabled={workspaceBlocked}> ••• </button>
         {#if historyHeaderMenuOpen}
-          <div class="menu request-menu history-header-menu" use:floatingMenu>
-            <button class="menu-item danger" type="button" onclick={clearRequestHistory} disabled={workspaceBlocked}><MenuIcon name="trash" />Clear all</button>
+          <div class="menu request-menu history-header-menu" {@attach fromAction(floatingMenu)}>
+            <button class="menu-item danger" type="button" onclick={clearRequestHistory} disabled={workspaceBlocked}>
+              <MenuIcon name="trash" />Clear all
+            </button>
           </div>
         {/if}
       </div>
       {#if historyGroups.length}
         <div class="field field-md field-wrap sidebar-search">
           <svg width="0.75rem" height="0.75rem" viewBox="0 0 13 13" fill="none" aria-hidden="true">
-            <circle cx="5.8" cy="5.8" r="3.8" stroke="currentColor" stroke-width="1.3"/>
-            <path d="M8.7 8.7l2.7 2.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+            <circle cx="5.8" cy="5.8" r="3.8" stroke="currentColor" stroke-width="1.3" />
+            <path d="M8.7 8.7l2.7 2.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
           </svg>
           <input bind:value={historyQuery} placeholder="Filter by URL or name…" aria-label="Filter history" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="none" />
         </div>
         <div class="segmented history-status-filter" role="radiogroup" aria-label="Status">
           {#each HISTORY_STATUS_FILTERS as filter, eachIndex (eachIndex)}
-            <button class="segmented-item" type="button" role="radio" aria-checked={historyStatusFilter === filter} class:active={historyStatusFilter === filter} onclick={() => (historyStatusFilter = filter)}>{filter === 'all' ? 'All' : filter}</button>
+            <button class={['segmented-item', { active: historyStatusFilter === filter }]} type="button" role="radio" aria-checked={historyStatusFilter === filter} onclick={() => (historyStatusFilter = filter)}>
+              {filter === 'all' ? 'All' : filter}
+            </button>
           {/each}
         </div>
       {/if}
       {#if historyRows.length}
-        <div class="history-list" bind:this={historyListEl} use:trackViewport={syncHistoryViewport} onscroll={onHistoryScroll}>
+        <div class="history-list" bind:this={historyListEl} {@attach fromAction(trackViewport, () => syncHistoryViewport)} onscroll={onHistoryScroll}>
           <div class="sidebar-virtual-spacer" style={`height: ${visibleHistoryRows.before}px`}></div>
           {#each visibleHistoryRows.rows as row (row.key)}
             {#if row.type === 'day'}
@@ -1648,7 +1853,7 @@
                 <span>{row.group.label}</span>
               </button>
             {:else if row.type === 'entry'}
-              <div class="history-entry request-history-entry" class:active={row.entry.id === activeHistoryId} class:menu-open={openHistoryMenuId === row.entry.id}>
+              <div class={['history-entry request-history-entry', { active: row.entry.id === activeHistoryId, 'menu-open': openHistoryMenuId === row.entry.id }]}>
                 <button class="history-entry-main" type="button" onclick={() => openHistoryDetail(row.entry.id)} aria-current={row.entry.id === activeHistoryId ? 'page' : undefined} disabled={workspaceBlocked}>
                   <RequestTypeBadge request={row.entry.request} />
                   <span class="history-url">{historyPath(row.entry)}</span>
@@ -1660,20 +1865,30 @@
                     <span class="history-stored" aria-label="Response saved">&#9673;</span>
                   {/if}
                 </button>
-                <button class="btn btn-ghost btn-icon btn-sm history-entry-menu-btn" type="button" onclick={(event) => toggleHistoryEntryMenu(row.entry.id, event)} aria-label="History request menu" disabled={workspaceBlocked}>•••</button>
+                <button class="btn btn-ghost btn-icon btn-sm history-entry-menu-btn" type="button" onclick={event => toggleHistoryEntryMenu(row.entry.id, event)} aria-label="History request menu" disabled={workspaceBlocked}> ••• </button>
                 {#if openHistoryMenuId === row.entry.id}
-                  <div class="menu request-menu history-entry-menu" use:floatingMenu>
-                    <button class="menu-item" type="button" onclick={() => openHistoryEntry(row.entry.id)} disabled={workspaceBlocked}><MenuIcon name="open" />Open in editor</button>
+                  <div class="menu request-menu history-entry-menu" {@attach fromAction(floatingMenu)}>
+                    <button class="menu-item" type="button" onclick={() => openHistoryEntry(row.entry.id)} disabled={workspaceBlocked}>
+                      <MenuIcon name="open" />Open in editor
+                    </button>
                     {#if row.entry.responseStored && activeRequestId}
-                      <button class="menu-item" type="button" onclick={() => saveHistoryEntryAsExample(row.entry.id)} disabled={workspaceBlocked}><MenuIcon name="example" />Save as example</button>
+                      <button class="menu-item" type="button" onclick={() => saveHistoryEntryAsExample(row.entry.id)} disabled={workspaceBlocked}>
+                        <MenuIcon name="example" />Save as example
+                      </button>
                     {/if}
                     <div class="menu-separator" role="separator"></div>
                     {#each activeWorkspaceCollections() as collection, eachIndex (eachIndex)}
-                      <button class="menu-item" type="button" onclick={() => saveHistoryEntryToCollection(row.entry.id, collection.id)} disabled={workspaceBlocked}><MenuIcon name="collection" />Save to {collection.name}</button>
+                      <button class="menu-item" type="button" onclick={() => saveHistoryEntryToCollection(row.entry.id, collection.id)} disabled={workspaceBlocked}>
+                        <MenuIcon name="collection" />Save to {collection.name}
+                      </button>
                     {/each}
-                    <button class="menu-item" type="button" onclick={() => saveHistoryEntryToNewCollection(row.entry.id)} disabled={workspaceBlocked}><MenuIcon name="collection-add" />New collection…</button>
+                    <button class="menu-item" type="button" onclick={() => saveHistoryEntryToNewCollection(row.entry.id)} disabled={workspaceBlocked}>
+                      <MenuIcon name="collection-add" />New collection…
+                    </button>
                     <div class="menu-separator" role="separator"></div>
-                    <button class="menu-item danger" type="button" onclick={() => deleteHistoryEntry(row.entry.id)} disabled={workspaceBlocked}><MenuIcon name="trash" />Delete</button>
+                    <button class="menu-item danger" type="button" onclick={() => deleteHistoryEntry(row.entry.id)} disabled={workspaceBlocked}>
+                      <MenuIcon name="trash" />Delete
+                    </button>
                   </div>
                 {/if}
               </div>
@@ -1684,10 +1899,19 @@
       {:else}
         {#if historyGroups.length}
           <EmptyState size="sidebar" title="Nothing matches this filter" className="history-empty">
-            <button class="btn btn-secondary" type="button" onclick={() => { historyQuery = ''; historyStatusFilter = 'all'; }}>Clear filter</button>
+            <button
+              class="btn btn-secondary"
+              type="button"
+              onclick={() => {
+                historyQuery = '';
+                historyStatusFilter = 'all';
+              }}
+            >
+              Clear filter
+            </button>
           </EmptyState>
         {:else}
-        <EmptyState size="sidebar" icon="bird" title="No request history yet" text="Sent requests will be stored here for 14 days." className="history-empty" />
+          <EmptyState size="sidebar" icon="bird" title="No request history yet" text="Sent requests will be stored here for 14 days." className="history-empty" />
         {/if}
       {/if}
     </div>
@@ -1699,10 +1923,12 @@
         <span>Environments</span>
         <div class="collections-head-actions">
           <RecentlyDeleted kinds={['environment']} disabled={workspaceBlocked} />
-          <button class="btn btn-ghost btn-icon btn-sm collection-add" type="button" onclick={createEnvironment} aria-label="New environment" disabled={workspaceBlocked}><AddCloseIcon add /></button>
+          <button class="btn btn-ghost btn-icon btn-sm collection-add" type="button" onclick={createEnvironment} aria-label="New environment" disabled={workspaceBlocked}>
+            <AddCloseIcon add />
+          </button>
         </div>
       </div>
-      <button class="environment-globals-item" class:active={topView === 'globals'} type="button" onclick={openGlobals} disabled={workspaceBlocked}>
+      <button class={['environment-globals-item', { active: topView === 'globals' }]} type="button" onclick={openGlobals} disabled={workspaceBlocked}>
         <span class="environment-dot environment-dot--globals" aria-hidden="true"></span>
         <span class="environment-item-text">
           <span>Globals</span>
@@ -1710,11 +1936,11 @@
         </span>
       </button>
       {#if activeWorkspaceEnvironments.length}
-        <div class="environment-list" bind:this={environmentListEl} use:trackViewport={syncEnvironmentViewport} onscroll={onEnvironmentScroll}>
+        <div class="environment-list" bind:this={environmentListEl} {@attach fromAction(trackViewport, () => syncEnvironmentViewport)} onscroll={onEnvironmentScroll}>
           <div class="sidebar-virtual-spacer" style={`height: ${visibleEnvironmentRows.before}px`}></div>
           {#each visibleEnvironmentRows.rows as row (row.key)}
             {#if row.type === 'none'}
-              <button class="environment-none-item" class:active={!activeEnvironmentId} type="button" onclick={() => selectEnvironment('')} disabled={workspaceBlocked}>
+              <button class={['environment-none-item', { active: !activeEnvironmentId }]} type="button" onclick={() => selectEnvironment('')} disabled={workspaceBlocked}>
                 <span class="environment-dot environment-dot--none" aria-hidden="true"></span>
                 <span class="environment-item-text">
                   <span>No environment</span>
@@ -1722,23 +1948,58 @@
                 </span>
               </button>
             {:else if row.type === 'environment'}
-              <div class="environment-item" class:active={row.environment.id === activeEnvironmentId}>
+              <div class={['environment-item', { active: row.environment.id === activeEnvironmentId }]}>
                 {#if editingEnvironmentId === row.environment.id}
-                <div class="environment-item-main">
-                  <span class="environment-dot" class:env-colored={Boolean(row.environment.color)} style:--env-color={environmentColorVar(row.environment)} aria-hidden="true"></span>
-                  <span class="environment-item-text">
-                    <input class="sidebar-request-title-input" maxlength={NAME_MAX_LENGTH} bind:this={editingEnvironmentInput} bind:value={editingEnvironmentName} aria-label="Sidebar environment name" spellcheck="false" onblur={commitEnvironmentRename} onkeydown={onEnvironmentNameKeydown} autocomplete="off" autocorrect="off" autocapitalize="none" />
-                    <small>{environmentValueCount(row.environment)} {environmentValueCount(row.environment) === 1 ? 'variable' : 'variables'}</small>
-                  </span>
-                </div>
+                  <div class="environment-item-main">
+                    <span class={['environment-dot', { 'env-colored': Boolean(row.environment.color) }]} style:--env-color={environmentColorVar(row.environment)} aria-hidden="true"></span>
+                    <span class="environment-item-text">
+                      <input
+                        class="sidebar-request-title-input"
+                        maxlength={NAME_MAX_LENGTH}
+                        bind:this={editingEnvironmentInput}
+                        bind:value={editingEnvironmentName}
+                        aria-label="Sidebar environment name"
+                        spellcheck="false"
+                        onblur={commitEnvironmentRename}
+                        onkeydown={onEnvironmentNameKeydown}
+                        autocomplete="off"
+                        autocorrect="off"
+                        autocapitalize="none"
+                      />
+                      <small>
+                        {environmentValueCount(row.environment)}
+                        {environmentValueCount(row.environment) === 1 ? 'variable' : 'variables'}
+                      </small>
+                    </span>
+                  </div>
                 {:else}
-                <button class="environment-item-main" type="button" onclick={(event) => { if (event.detail < 2) openEnvironment(row.environment.id); }} ondblclick={() => startEnvironmentRename(row.environment)} onkeydown={(event) => { if (event.key === 'F2' && !event.repeat) { event.preventDefault(); event.stopPropagation(); startEnvironmentRename(row.environment); } }} disabled={workspaceBlocked}>
-                  <span class="environment-dot" class:env-colored={Boolean(row.environment.color)} style:--env-color={environmentColorVar(row.environment)} aria-hidden="true"></span>
-                  <span class="environment-item-text">
-                    <span>{row.environment.name}</span>
-                    <small>{row.environment.id === activeEnvironmentId ? 'In use · ' : ''}{environmentValueCount(row.environment)} {environmentValueCount(row.environment) === 1 ? 'variable' : 'variables'}{#if row.environment.parentId && activeWorkspaceEnvironments.some(candidate => candidate.id === row.environment.parentId)}{` · inherits ${activeWorkspaceEnvironments.find(candidate => candidate.id === row.environment.parentId)?.name}`}{/if}</small>
-                  </span>
-                </button>
+                  <button
+                    class="environment-item-main"
+                    type="button"
+                    onclick={event => {
+                      if (event.detail < 2) openEnvironment(row.environment.id);
+                    }}
+                    ondblclick={() => startEnvironmentRename(row.environment)}
+                    onkeydown={event => {
+                      if (event.key === 'F2' && !event.repeat) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        startEnvironmentRename(row.environment);
+                      }
+                    }}
+                    disabled={workspaceBlocked}
+                  >
+                    <span class={['environment-dot', { 'env-colored': Boolean(row.environment.color) }]} style:--env-color={environmentColorVar(row.environment)} aria-hidden="true"></span>
+                    <span class="environment-item-text">
+                      <span>{row.environment.name}</span>
+                      <small>
+                        {row.environment.id === activeEnvironmentId ? 'In use · ' : ''}{environmentValueCount(row.environment)}
+                        {environmentValueCount(row.environment) === 1
+                          ? 'variable'
+                          : 'variables'}{#if row.environment.parentId && activeWorkspaceEnvironments.some(candidate => candidate.id === row.environment.parentId)}{` · inherits ${activeWorkspaceEnvironments.find(candidate => candidate.id === row.environment.parentId)?.name}`}{/if}
+                      </small>
+                    </span>
+                  </button>
                 {/if}
               </div>
             {/if}
@@ -1747,7 +2008,7 @@
         </div>
       {:else}
         <EmptyState size="sidebar" icon="bird" title="No environments yet" text={'Create one and use values as {{baseUrl}} in requests.'} className="history-empty">
-          <button class="btn btn-secondary" type="button" onclick={createEnvironment} disabled={workspaceBlocked}>Create environment</button>
+          <button class="btn btn-secondary" type="button" onclick={createEnvironment} disabled={workspaceBlocked}> Create environment </button>
         </EmptyState>
       {/if}
       <SecretProvidersSidebar {workspaceBlocked} active={topView === 'secrets'} />

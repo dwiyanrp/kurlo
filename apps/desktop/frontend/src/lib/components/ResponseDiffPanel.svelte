@@ -91,7 +91,8 @@
     <div class="diff-bar">
       <div class="diff-bar-meta">
         <span class="diff-side diff-side-before">
-          {baselineLabel} · {previous.statusCode}{#if previous.duration} · {previous.duration} ms{/if}
+          {baselineLabel} · {previous.statusCode}{#if previous.duration}
+            · {previous.duration} ms{/if}
         </span>
         <span class="diff-arrow" aria-hidden="true">→</span>
         <span class="diff-side diff-side-after">
@@ -121,9 +122,7 @@
     </div>
 
     {#if diff.approximate}
-      <p class="diff-note">
-        The changed region was too large for an exact comparison, so lines are matched by position.
-      </p>
+      <p class="diff-note">The changed region was too large for an exact comparison, so lines are matched by position.</p>
     {/if}
 
     {#if diff.identical}

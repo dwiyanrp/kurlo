@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import { tick } from 'svelte';
   import { floatingMenu } from '../floatingMenu';
   import { focusFirstMenuItem, handleMenuKeydown } from '../menuKeyboard';
@@ -42,22 +43,34 @@
   }
 </script>
 
-<svelte:window onpointerdown={event => { if (open && event.target instanceof Node && !root?.contains(event.target)) open = false; }} />
+<svelte:window
+  onpointerdown={event => {
+    if (open && event.target instanceof Node && !root?.contains(event.target)) open = false;
+  }}
+/>
 
 {#if runs.length}
-  <div class="request-runs" bind:this={root} onfocusout={event => { if (event.relatedTarget instanceof Node && !root?.contains(event.relatedTarget)) open = false; }}>
+  <div
+    class="request-runs"
+    bind:this={root}
+    onfocusout={event => {
+      if (event.relatedTarget instanceof Node && !root?.contains(event.relatedTarget)) open = false;
+    }}
+  >
     <button class="btn btn-ghost btn-sm request-runs-trigger" type="button" bind:this={trigger} aria-label="Request runs" aria-haspopup="menu" aria-expanded={open} onclick={toggle}>
       <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none" aria-hidden="true">
-        <circle cx="6.5" cy="6.5" r="5" stroke="currentColor" stroke-width="1.2"/>
-        <path d="M6.5 3.6v3.1l2 1.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="6.5" cy="6.5" r="5" stroke="currentColor" stroke-width="1.2" />
+        <path d="M6.5 3.6v3.1l2 1.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
       </svg>
       Runs
     </button>
     {#if open}
-      <div class="menu request-runs-menu" role="menu" tabindex="-1" aria-label="Request runs" bind:this={menu} use:floatingMenu={'end'} onkeydown={event => handleMenuKeydown(event, close)}>
+      <div class="menu request-runs-menu" role="menu" tabindex="-1" aria-label="Request runs" bind:this={menu} {@attach fromAction(floatingMenu, () => 'end' as const)} onkeydown={event => handleMenuKeydown(event, close)}>
         {#each runs as entry (entry.id)}
           <button class="menu-item request-run" type="button" role="menuitem" onclick={() => show(entry)}>
-            <span class="request-run-status {entry.statusCode ? statusClass(entry.statusCode) : ''}">{entry.statusCode || entry.status || 'No response'}</span>
+            <span class="request-run-status {entry.statusCode ? statusClass(entry.statusCode) : ''}">
+              {entry.statusCode || entry.status || 'No response'}
+            </span>
             <span class="request-run-time">{sentAt(entry)}</span>
             <span class="request-run-duration">{Math.round(entry.duration)} ms</span>
           </button>

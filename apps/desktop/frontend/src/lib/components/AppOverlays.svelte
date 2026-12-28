@@ -47,66 +47,65 @@
     onShowWelcome: () => void;
   };
 
-  let {
-    startupUpdateInfo,
-    startupUpdateReady,
-    updateMode,
-    autoUpdateInstalling,
-    setUpdateMode,
-    appRuntime,
-    onUpdateInstalled,
-    whatsNewAvailable,
-    onShowWhatsNew,
-    onShowWelcome,
-  }: Props = $props();
+  let { startupUpdateInfo, startupUpdateReady, updateMode, autoUpdateInstalling, setUpdateMode, appRuntime, onUpdateInstalled, whatsNewAvailable, onShowWhatsNew, onShowWelcome }: Props = $props();
 
-  let paletteCommands = $derived(vm.globalSearchOpen ? buildPaletteCommands({
-    hasActiveRequest: vm.topView === 'request' && Boolean(vm.activeRequest),
-    canCopyCurl: Boolean(vm.activeRequest && requestSupportsCurl(vm.activeRequest)),
-    canDuplicateAs: Boolean(vm.activeRequest && requestKindFor(vm.activeRequest) === 'http'),
-    autosave: vm.autosave,
-    canSaveAll: vm.hasUnsavedRequestWork,
-    codePanelAvailable: vm.codePanelAvailable,
-    codePanelOpen: vm.codePanelOpen,
-    sidebarHidden: vm.sidebarHidden,
-    responseLayout: vm.responseLayout,
-    themeMode: vm.appTheme.mode,
-    whatsNewAvailable,
-    showSidebarView: (view) => {
-      vm.sidebarView = view;
-      if (view === 'collections') sidebarSections.show('collections');
-      vm.sidebarHidden = false;
-    },
-    showSpecs: () => {
-      vm.sidebarView = 'collections';
-      sidebarSections.show('specs');
-      vm.sidebarHidden = false;
-    },
-    openGlobals: () => vm.openGlobals(),
-    openCollectionRunner: () => vm.openCollectionRunner(),
-    openMockServer: () => vm.openMockServerTab(),
-    openGit: () => vm.openGitTab(),
-    openCookies: () => vm.openCookieJar(),
-    openSecretProviders: () => openSecretProviders(),
-    addSecretProvider: () => openAddSecretProvider(),
-    refreshSecrets: async () => { await clearSecretValues(); await checkAllSecretProviders(); },
-    clearSecretCache: () => clearSecretValues(),
-    openSettings: (tab) => vm.openSettings(tab),
-    runShortcut: (id) => vm.runShortcut(id),
-    createRequest: (type) => vm.createNewRequest(undefined, type),
-    createCollection: () => vm.createCollection(),
-    createEnvironment: () => vm.createEnvironment(),
-    importCollection: vm.openPostmanImport,
-    copyCurl: () => vm.copyRequestCurl(vm.activeRequestId),
-    findReplaceInCollection: vm.activeRequest && !vm.activeRequest.isDraft
-      ? () => { if (vm.activeRequest) void vm.openFindReplace(vm.activeRequest.collectionId, vm.activeRequest.folderPath ?? []); }
-      : undefined,
-    setResponseLayout: (layout) => vm.setResponseLayout(layout),
-    setThemeMode: (mode) => vm.setThemeMode(mode),
-    showWhatsNew: onShowWhatsNew,
-    showWelcome: onShowWelcome,
-    showRequestInSidebar: vm.activeRequest && !vm.activeRequest.isDraft ? () => vm.showActiveRequestInSidebar() : undefined,
-  }) : []);
+  let paletteCommands = $derived(
+    vm.globalSearchOpen
+      ? buildPaletteCommands({
+          hasActiveRequest: vm.topView === 'request' && Boolean(vm.activeRequest),
+          canCopyCurl: Boolean(vm.activeRequest && requestSupportsCurl(vm.activeRequest)),
+          canDuplicateAs: Boolean(vm.activeRequest && requestKindFor(vm.activeRequest) === 'http'),
+          autosave: vm.autosave,
+          canSaveAll: vm.hasUnsavedRequestWork,
+          codePanelAvailable: vm.codePanelAvailable,
+          codePanelOpen: vm.codePanelOpen,
+          sidebarHidden: vm.sidebarHidden,
+          responseLayout: vm.responseLayout,
+          themeMode: vm.appTheme.mode,
+          whatsNewAvailable,
+          showSidebarView: view => {
+            vm.sidebarView = view;
+            if (view === 'collections') sidebarSections.show('collections');
+            vm.sidebarHidden = false;
+          },
+          showSpecs: () => {
+            vm.sidebarView = 'collections';
+            sidebarSections.show('specs');
+            vm.sidebarHidden = false;
+          },
+          openGlobals: () => vm.openGlobals(),
+          openCollectionRunner: () => vm.openCollectionRunner(),
+          openMockServer: () => vm.openMockServerTab(),
+          openGit: () => vm.openGitTab(),
+          openCookies: () => vm.openCookieJar(),
+          openSecretProviders: () => openSecretProviders(),
+          addSecretProvider: () => openAddSecretProvider(),
+          refreshSecrets: async () => {
+            await clearSecretValues();
+            await checkAllSecretProviders();
+          },
+          clearSecretCache: () => clearSecretValues(),
+          openSettings: tab => vm.openSettings(tab),
+          runShortcut: id => vm.runShortcut(id),
+          createRequest: type => vm.createNewRequest(undefined, type),
+          createCollection: () => vm.createCollection(),
+          createEnvironment: () => vm.createEnvironment(),
+          importCollection: vm.openPostmanImport,
+          copyCurl: () => vm.copyRequestCurl(vm.activeRequestId),
+          findReplaceInCollection:
+            vm.activeRequest && !vm.activeRequest.isDraft
+              ? () => {
+                  if (vm.activeRequest) void vm.openFindReplace(vm.activeRequest.collectionId, vm.activeRequest.folderPath ?? []);
+                }
+              : undefined,
+          setResponseLayout: layout => vm.setResponseLayout(layout),
+          setThemeMode: mode => vm.setThemeMode(mode),
+          showWhatsNew: onShowWhatsNew,
+          showWelcome: onShowWelcome,
+          showRequestInSidebar: vm.activeRequest && !vm.activeRequest.isDraft ? () => vm.showActiveRequestInSidebar() : undefined,
+        })
+      : [],
+  );
 </script>
 
 {#if vm.findReplaceScope}
@@ -118,7 +117,10 @@
     requestLabel={requestTabLabel}
     onApply={vm.applyFindReplace}
     onUndo={vm.undoFindReplace}
-    onOpenRequest={(id: string) => { vm.closeFindReplace(); vm.switchRequest(id); }}
+    onOpenRequest={(id: string) => {
+      vm.closeFindReplace();
+      vm.switchRequest(id);
+    }}
     onClose={vm.closeFindReplace}
   />
 {/if}

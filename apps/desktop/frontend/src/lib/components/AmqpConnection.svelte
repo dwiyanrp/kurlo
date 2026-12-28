@@ -21,7 +21,9 @@
     generation++;
     untrack(() => clearDiscoveryError(vm, amqpDiscovery));
     Object.assign(amqpDiscovery, { busy: false, tested: false, error: '' });
-    return () => { generation++; };
+    return () => {
+      generation++;
+    };
   });
 
   async function inspect() {

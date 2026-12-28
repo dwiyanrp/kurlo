@@ -13,4 +13,4 @@
   <BulkEditToggle bind:active={vm.bulkEditTables.mcpEnv} />
 </div>
 
-<KvTable bind:rows={vm.mcpEnv} bulkEdit={vm.bulkEditTables.mcpEnv} onbulk={(next) => (vm.mcpEnv = next)} />
+<KvTable bind:rows={vm.mcpEnv} bulkEdit={vm.bulkEditTables.mcpEnv} onbulk={next => (vm.mcpEnv = next)} />

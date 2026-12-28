@@ -25,7 +25,9 @@
         {:else}
           {#each chunk.lines as line, lineIndex (lineIndex)}
             <div class="agent-diff-line agent-diff-{line.kind}" role="row">
-              <span class="agent-diff-sign" aria-hidden="true">{line.kind === 'added' ? '+' : line.kind === 'removed' ? '−' : ' '}</span>
+              <span class="agent-diff-sign" aria-hidden="true">
+                {line.kind === 'added' ? '+' : line.kind === 'removed' ? '−' : ' '}
+              </span>
               <span class="agent-diff-text">{line.text || ' '}</span>
             </div>
           {/each}

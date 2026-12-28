@@ -47,13 +47,15 @@
   <div class="secret-failure-head">
     <span class="secret-failure-icon"><MenuIcon name="warning" /></span>
     <span class="secret-failure-title">Request not sent</span>
-    <span class="secret-failure-sub">{failures.length === 1 ? 'A linked variable could not be resolved.' : `${failures.length} linked variables could not be resolved.`}</span>
+    <span class="secret-failure-sub">
+      {failures.length === 1 ? 'A linked variable could not be resolved.' : `${failures.length} linked variables could not be resolved.`}
+    </span>
   </div>
   <div class="secret-failure-list">
     {#each failures as failure, index (index)}
-      {@const provider = providerFor(failure)}
-      {@const keys = variablesFor(failure)}
-      {@const action = secretKindAction(failure.kind)}
+      {const provider = $derived(providerFor(failure))}
+      {const keys = $derived(variablesFor(failure))}
+      {const action = $derived(secretKindAction(failure.kind))}
       <div class="secret-failure-row">
         <ProviderLogo type={provider?.type ?? ''} size="lg" />
         <div class="secret-failure-text">
@@ -65,11 +67,15 @@
         </div>
         <div class="secret-failure-actions">
           {#if action === 'trust' && provider}
-            <button class="btn btn-primary btn-sm" type="button" onclick={() => openSecretProviderTrust(failure.provider)}><MenuIcon name="shield" />Review</button>
+            <button class="btn btn-primary btn-sm" type="button" onclick={() => openSecretProviderTrust(failure.provider)}>
+              <MenuIcon name="shield" />Review
+            </button>
           {:else if action === 'signin' || action === 'install' || action === 'open'}
-            <button class="btn btn-primary btn-sm" type="button" onclick={() => openSecretProviders(provider ? failure.provider : '')}>{action === 'signin' ? 'Sign in' : action === 'install' ? 'How to fix' : 'Open provider'}</button>
+            <button class="btn btn-primary btn-sm" type="button" onclick={() => openSecretProviders(provider ? failure.provider : '')}>
+              {action === 'signin' ? 'Sign in' : action === 'install' ? 'How to fix' : 'Open provider'}
+            </button>
           {:else if action === 'edit'}
-            <button class="btn btn-secondary btn-sm" type="button" onclick={openEnvironment} disabled={!vm.activeEnvironmentId}>Edit link</button>
+            <button class="btn btn-secondary btn-sm" type="button" onclick={openEnvironment} disabled={!vm.activeEnvironmentId}> Edit link </button>
           {/if}
           <button class="btn btn-ghost btn-sm" type="button" onclick={retry}><MenuIcon name="refresh" />Retry</button>
         </div>

@@ -25,7 +25,9 @@
     generation++;
     untrack(() => clearDiscoveryError(vm, natsDiscovery));
     Object.assign(natsDiscovery, { found: emptyNatsDiscovery(), busy: false, tested: false, error: '' });
-    return () => { generation++; };
+    return () => {
+      generation++;
+    };
   });
 
   async function inspect() {

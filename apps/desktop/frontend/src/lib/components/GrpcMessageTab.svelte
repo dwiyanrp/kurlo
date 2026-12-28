@@ -27,7 +27,7 @@
 </script>
 
 <div class="body-section">
-  <div class="body-editor-wrap grpc-message-editor-wrap" class:connected-message-editor={streamOpen} role="presentation" onkeydowncapture={onKeydown}>
+  <div class={['body-editor-wrap grpc-message-editor-wrap', { 'connected-message-editor': streamOpen }]} role="presentation" onkeydowncapture={onKeydown}>
     <div class="body-editor-toolbar grpc-message-toolbar">
       <span class="grpc-message-format" role="note" aria-label="Message format">JSON</span>
 
@@ -35,13 +35,9 @@
 
       <div class="grpc-message-actions">
         <SavedMessagesMenu canSend={streamOpen || (Boolean(vm.grpcMethod) && Boolean(vm.url.trim()) && !vm.loading)} />
-        <button class="btn btn-secondary btn-sm toolbar-btn" type="button" onclick={vm.useGrpcExampleMessage}>
-          Use example message
-        </button>
+        <button class="btn btn-secondary btn-sm toolbar-btn" type="button" onclick={vm.useGrpcExampleMessage}> Use example message </button>
         {#if clientStreaming}
-          <button class="btn btn-secondary btn-sm toolbar-btn" type="button" disabled={!streamOpen} onclick={vm.grpcStreamEnd} data-testid="grpc-stream-end">
-            End stream
-          </button>
+          <button class="btn btn-secondary btn-sm toolbar-btn" type="button" disabled={!streamOpen} onclick={vm.grpcStreamEnd} data-testid="grpc-stream-end"> End stream </button>
           <button class="btn btn-primary btn-sm grpc-stream-send" type="button" disabled={!streamOpen} onclick={vm.grpcStreamSendCurrentMessage} data-testid="grpc-stream-send">
             Send
             {#if streamOpen}<RequestShortcutHint />{/if}
@@ -55,7 +51,7 @@
       bind:value={vm.bodyContent}
       viewStateKey={vm.activeRequestId ? `grpc-msg:${vm.activeRequestId}` : ''}
       language="json"
-      placeholder={placeholder}
+      {placeholder}
       fillHeight={true}
       compact={true}
       testId="grpc-message-editor"

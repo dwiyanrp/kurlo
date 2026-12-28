@@ -22,13 +22,19 @@
 
 {#snippet diffLine(row: { kind: GitDiffItem['kind']; text: string; line: number | null })}
   {#if row.kind === 'hunk'}
-    <div class="git-diff-line hunk"><span class="git-diff-line-no">⋯</span><span class="git-diff-sign"></span><code>{row.text}</code></div>
+    <div class="git-diff-line hunk">
+      <span class="git-diff-line-no">⋯</span><span class="git-diff-sign"></span><code>{row.text}</code>
+    </div>
   {:else if row.kind === 'note'}
-    <div class="git-diff-line note"><span class="git-diff-line-no"></span><span class="git-diff-sign"></span><code>{row.text}</code></div>
+    <div class="git-diff-line note">
+      <span class="git-diff-line-no"></span><span class="git-diff-sign"></span><code>{row.text}</code>
+    </div>
   {:else}
-    <div class="git-diff-line" class:added={row.kind === 'added'} class:removed={row.kind === 'removed'}>
+    <div class={['git-diff-line', { added: row.kind === 'added', removed: row.kind === 'removed' }]}>
       <span class="git-diff-line-no">{row.line}</span>
-      <span class="git-diff-sign" aria-hidden="true">{row.kind === 'added' ? '+' : row.kind === 'removed' ? '−' : ''}</span>
+      <span class="git-diff-sign" aria-hidden="true">
+        {row.kind === 'added' ? '+' : row.kind === 'removed' ? '−' : ''}
+      </span>
       <code>{row.text || ' '}</code>
     </div>
   {/if}
@@ -38,14 +44,14 @@
   {#if item.kind === 'section'}
     <div class="git-diff-section-label">{item.text}</div>
   {:else if item.kind === 'file'}
-    <div class="git-diff-file flat" class:first={item.first}>{item.text}</div>
+    <div class={['git-diff-file flat', { first: item.first }]}>{item.text}</div>
   {:else}
     {@render diffLine(item)}
   {/if}
 {/snippet}
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div class="git-diff-code" class:expanded bind:this={scroller} role="region" tabindex={expanded ? 0 : undefined} aria-label={ariaLabel}>
+<div class={['git-diff-code', { expanded }]} bind:this={scroller} role="region" tabindex={expanded ? 0 : undefined} aria-label={ariaLabel}>
   {#if virtual}
     <VirtualList rows={items} row={diffItem} rowHeight={expanded ? 18 : 16.5} {scroller} className="git-diff-virtual" />
   {:else}

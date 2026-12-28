@@ -11,12 +11,7 @@
   let failed = $state(false);
   let inherited = $derived(vm.collectionSettingIsInherited('schemaRegistryUrl'));
   let configured = $derived(Boolean(vm.schemaRegistryUrl.trim()) || inherited);
-  let value = $derived({
-    schemaRegistryUrl: vm.schemaRegistryUrl,
-    schemaRegistryAuth: vm.schemaRegistryAuth,
-    schemaRegistryUser: vm.schemaRegistryUser,
-    schemaRegistryPassword: vm.schemaRegistryPassword,
-  });
+  let value = $derived({ schemaRegistryUrl: vm.schemaRegistryUrl, schemaRegistryAuth: vm.schemaRegistryAuth, schemaRegistryUser: vm.schemaRegistryUser, schemaRegistryPassword: vm.schemaRegistryPassword });
 
   $effect(() => {
     void [vm.activeRequestId, vm.activeEnvironmentId, vm.enableSSLVerification, value];
@@ -24,7 +19,9 @@
     busy = false;
     result = '';
     failed = false;
-    return () => { generation++; };
+    return () => {
+      generation++;
+    };
   });
 
   async function check() {
@@ -61,8 +58,10 @@
   onchange={(field, next) => vm.setSchemaRegistryField(field, next as RequestSettings[typeof field])}
 >
   <div class="registry-check">
-    <button type="button" class="btn btn-secondary btn-sm" disabled={!configured || busy} onclick={check}>{busy ? 'Connecting…' : 'Test registry'}</button>
-    {#if result}<span class="registry-result" class:failed role="status">{result}</span>{/if}
+    <button type="button" class="btn btn-secondary btn-sm" disabled={!configured || busy} onclick={check}>
+      {busy ? 'Connecting…' : 'Test registry'}
+    </button>
+    {#if result}<span class={['registry-result', { failed }]} role="status">{result}</span>{/if}
   </div>
 </SchemaRegistrySetting>
 

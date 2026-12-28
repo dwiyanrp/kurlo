@@ -9,8 +9,7 @@
 </script>
 
 <div class="mqtt-version">
-  <Select size="md" floating {disabled} ariaLabel="MQTT version" bind:value={vm.mqtt.version}
-    options={MQTT_VERSIONS.map(value => ({ value, label: 'MQTT ' + value }))} />
+  <Select size="md" floating {disabled} ariaLabel="MQTT version" bind:value={vm.mqtt.version} options={MQTT_VERSIONS.map(value => ({ value, label: 'MQTT ' + value }))} />
 </div>
 
 <style>

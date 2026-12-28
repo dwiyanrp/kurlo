@@ -72,61 +72,77 @@
       <span class="apiref-chip apiref-mono">{current} → {next}</span>
       <div class="apiref-head-actions">
         <button class="btn btn-secondary btn-sm" type="button" onclick={keep}>Keep {current}</button>
-        <button class="btn btn-primary btn-sm" type="button" onclick={move} disabled={!changes || moving || vm.workspaceBlocked}>{#if moving}<BirdSpinner />{/if}Move to {next}</button>
+        <button class="btn btn-primary btn-sm" type="button" onclick={move} disabled={!changes || moving || vm.workspaceBlocked}>
+          {#if moving}<BirdSpinner />{/if}Move to {next}
+        </button>
       </div>
     </header>
-    <div class="apispec-source-body"><div class="spec-review-inner">
-      {#if error}
-        <ErrorState title="Could not compare the versions" message={error} />
-      {:else if !changes}
-        <BirdLoader label="Comparing the versions" />
-      {:else}
-        <p class="apiref-muted">
-          {#if !changes.length}The {apiSpecKindOf(spec.kind) === 'proto' ? 'methods and their messages' : 'operations and their messages'} are the same in both versions.
-          {:else}Requests are not rewritten. After the move, every request linked to this spec uses {next}.{/if}
-          {#if breaking}<strong class="spec-review-breaking">{breaking} request{breaking === 1 ? '' : 's'} will fail: the operation is gone.</strong>{/if}
-        </p>
-        {#each ['removed', 'changed', 'added'] as const as kind (kind)}
-          {@const rows = changes.filter(change => change.kind === kind)}
-          {#if rows.length}
-            <section class="apiref-section" aria-label={HEADINGS[kind]}>
-              <div class="spec-review-head">
-                <h2 class="apiref-section-title">{HEADINGS[kind]}</h2>
-                {#if kind === 'added' && collections.length > 1}
-                  <Select size="sm" floating ariaLabel="Collection for new requests" value={collectionId} options={collections.map(collection => ({ value: collection.id, label: collection.name }))} onChange={value => (collectionId = value)} />
-                {/if}
-              </div>
-              {#each rows as change (change.key)}
-                <div class="spec-review-row">
-                  <span class="apiref-mono spec-review-label">{change.label}</span>
-                  <div class="spec-review-operation">
-                    <span class="spec-review-title">{change.title}</span>
-                    {#if kind === 'added'}
-                      {#if collections.length}
-                        <label class="spec-review-add"><input type="checkbox" class="check" checked={add.includes(change.key)} onchange={() => toggle(change.key)} />Add a request</label>
-                      {/if}
-                    {:else}
-                      <span class="apiref-muted">{change.requests.length ? `${change.requests.length} request${change.requests.length === 1 ? '' : 's'}` : 'No requests'}</span>
-                    {/if}
-                  </div>
-                  {#if change.details.length}
-                    <ul class="spec-review-details">
-                      {#each change.details.slice(0, MAX_DETAILS) as detail (detail)}<li class="apiref-mono">{detail}</li>{/each}
-                      {#if change.details.length > MAX_DETAILS}<li>and {change.details.length - MAX_DETAILS} more</li>{/if}
-                    </ul>
-                  {/if}
-                  {#if change.requests.length}
-                    <div class="spec-review-requests">
-                      {#each change.requests as request (request.id)}<button class="btn-link" type="button" onclick={() => vm.switchRequest(request.id)}>{request.name}</button>{/each}
-                    </div>
+    <div class="apispec-source-body">
+      <div class="spec-review-inner">
+        {#if error}
+          <ErrorState title="Could not compare the versions" message={error} />
+        {:else if !changes}
+          <BirdLoader label="Comparing the versions" />
+        {:else}
+          <p class="apiref-muted">
+            {#if !changes.length}The {apiSpecKindOf(spec.kind) === 'proto' ? 'methods and their messages' : 'operations and their messages'} are the same in both versions.
+            {:else}Requests are not rewritten. After the move, every request linked to this spec uses {next}.{/if}
+            {#if breaking}<strong class="spec-review-breaking">
+                {breaking} request{breaking === 1 ? '' : 's'} will fail: the operation is gone.
+              </strong>{/if}
+          </p>
+          {#each ['removed', 'changed', 'added'] as const as kind (kind)}
+            {const rows = $derived(changes.filter(change => change.kind === kind))}
+            {#if rows.length}
+              <section class="apiref-section" aria-label={HEADINGS[kind]}>
+                <div class="spec-review-head">
+                  <h2 class="apiref-section-title">{HEADINGS[kind]}</h2>
+                  {#if kind === 'added' && collections.length > 1}
+                    <Select size="sm" floating ariaLabel="Collection for new requests" value={collectionId} options={collections.map(collection => ({ value: collection.id, label: collection.name }))} onChange={value => (collectionId = value)} />
                   {/if}
                 </div>
-              {/each}
-            </section>
-          {/if}
-        {/each}
-      {/if}
-    </div></div>
+                {#each rows as change (change.key)}
+                  <div class="spec-review-row">
+                    <span class="apiref-mono spec-review-label">{change.label}</span>
+                    <div class="spec-review-operation">
+                      <span class="spec-review-title">{change.title}</span>
+                      {#if kind === 'added'}
+                        {#if collections.length}
+                          <label class="spec-review-add">
+                            <input type="checkbox" class="check" checked={add.includes(change.key)} onchange={() => toggle(change.key)} />Add a request
+                          </label>
+                        {/if}
+                      {:else}
+                        <span class="apiref-muted">
+                          {change.requests.length ? `${change.requests.length} request${change.requests.length === 1 ? '' : 's'}` : 'No requests'}
+                        </span>
+                      {/if}
+                    </div>
+                    {#if change.details.length}
+                      <ul class="spec-review-details">
+                        {#each change.details.slice(0, MAX_DETAILS) as detail (detail)}<li class="apiref-mono">
+                            {detail}
+                          </li>{/each}
+                        {#if change.details.length > MAX_DETAILS}<li>
+                            and {change.details.length - MAX_DETAILS} more
+                          </li>{/if}
+                      </ul>
+                    {/if}
+                    {#if change.requests.length}
+                      <div class="spec-review-requests">
+                        {#each change.requests as request (request.id)}<button class="btn-link" type="button" onclick={() => vm.switchRequest(request.id)}>
+                            {request.name}
+                          </button>{/each}
+                      </div>
+                    {/if}
+                  </div>
+                {/each}
+              </section>
+            {/if}
+          {/each}
+        {/if}
+      </div>
+    </div>
   </div>
 {:else}
   <EmptyState icon="docs" title="This spec is gone" text="It was removed from the workspace." />

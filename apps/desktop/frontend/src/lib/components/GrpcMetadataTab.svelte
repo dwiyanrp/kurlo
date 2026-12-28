@@ -20,7 +20,7 @@
 </div>
 
 {#if kafka}
-  <KvTable bind:rows={vm.reqHeaders} bulkEdit={vm.bulkEditTables.headers} onbulk={(next) => (vm.reqHeaders = next)} />
+  <KvTable bind:rows={vm.reqHeaders} bulkEdit={vm.bulkEditTables.headers} onbulk={next => (vm.reqHeaders = next)} />
 {:else}
-  <KvTable bind:rows={vm.grpcMetadata} bulkEdit={vm.bulkEditTables.metadata} onbulk={(next) => (vm.grpcMetadata = next)} />
+  <KvTable bind:rows={vm.grpcMetadata} bulkEdit={vm.bulkEditTables.metadata} onbulk={next => (vm.grpcMetadata = next)} />
 {/if}

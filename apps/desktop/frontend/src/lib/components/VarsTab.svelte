@@ -16,7 +16,7 @@
   <BulkEditToggle bind:active={vm.bulkEditTables.vars} />
 </div>
 
-<KvTable bind:rows={vm.requestVars} keyLabel="Name" rowLabel="variable" className="request-vars-table" bulkEdit={vm.bulkEditTables.vars} onbulk={(next) => (vm.requestVars = next)} />
+<KvTable bind:rows={vm.requestVars} keyLabel="Name" rowLabel="variable" className="request-vars-table" bulkEdit={vm.bulkEditTables.vars} onbulk={next => (vm.requestVars = next)} />
 
 {#if showPostResponse}
   <div class="request-vars-heading request-vars-heading--next">
@@ -25,5 +25,16 @@
     <BulkEditToggle bind:active={vm.bulkEditTables.postVars} />
   </div>
 
-  <KvTable bind:rows={vm.postResponseVars} bulkEdit={vm.bulkEditTables.postVars} onbulk={(next) => (vm.postResponseVars = next)} keyLabel="Name" valueLabel="Expression" valuePlaceholder="res.body.token" variables={false} valueMono rowLabel="variable" className="request-vars-table" />
+  <KvTable
+    bind:rows={vm.postResponseVars}
+    bulkEdit={vm.bulkEditTables.postVars}
+    onbulk={next => (vm.postResponseVars = next)}
+    keyLabel="Name"
+    valueLabel="Expression"
+    valuePlaceholder="res.body.token"
+    variables={false}
+    valueMono
+    rowLabel="variable"
+    className="request-vars-table"
+  />
 {/if}

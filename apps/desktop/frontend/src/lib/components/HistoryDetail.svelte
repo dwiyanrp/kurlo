@@ -75,15 +75,17 @@
     {#snippet subtitle()}
       Sent {sentLabel}
       {#if source}
-        · from <button class="btn-link history-detail-link" type="button" onclick={() => onGoToSource(source.id)} disabled={workspaceBlocked}>{source.location}</button>
+        · from <button class="btn-link history-detail-link" type="button" onclick={() => onGoToSource(source.id)} disabled={workspaceBlocked}>
+          {source.location}
+        </button>
       {/if}
     {/snippet}
     {#snippet actions()}
       {#if canCopyCurl}
         <button class="btn btn-secondary" type="button" onclick={onCopyCurl}>Copy as cURL</button>
       {/if}
-      <button class="btn btn-secondary history-detail-delete" type="button" onclick={onDelete} disabled={workspaceBlocked}>Delete</button>
-      <button class="btn btn-primary" type="button" onclick={onOpenInEditor} disabled={workspaceBlocked}>Open in editor</button>
+      <button class="btn btn-secondary history-detail-delete" type="button" onclick={onDelete} disabled={workspaceBlocked}> Delete </button>
+      <button class="btn btn-primary" type="button" onclick={onOpenInEditor} disabled={workspaceBlocked}> Open in editor </button>
     {/snippet}
   </PageHeader>
 
@@ -91,7 +93,9 @@
     <div class="history-detail-stats">
       <div class="runner-stat">
         <span>Status</span>
-        <strong class={entry.statusCode ? statusClass(entry.statusCode) : 'history-detail-failed'}>{entry.statusCode ? entry.status || entry.statusCode : 'No response'}</strong>
+        <strong class={entry.statusCode ? statusClass(entry.statusCode) : 'history-detail-failed'}>
+          {entry.statusCode ? entry.status || entry.statusCode : 'No response'}
+        </strong>
       </div>
       <div class="runner-stat">
         <span>Time</span>
@@ -112,7 +116,7 @@
     </div>
 
     <div class="history-detail-url">
-      <RequestTypeBadge request={request} />
+      <RequestTypeBadge {request} />
       <code>{request.url}</code>
     </div>
 
@@ -123,7 +127,8 @@
         {#if requestHeaders.length}
           <dl class="history-detail-kv">
             {#each requestHeaders as row, eachIndex (eachIndex)}
-              <dt>{row.key}</dt><dd>{rowValue(row)}</dd>
+              <dt>{row.key}</dt>
+              <dd>{rowValue(row)}</dd>
             {/each}
           </dl>
         {:else}
@@ -139,7 +144,8 @@
         {:else if (request.bodyType === 'form' || request.bodyType === 'urlencoded') && formRows.length}
           <dl class="history-detail-kv">
             {#each formRows as row, eachIndex (eachIndex)}
-              <dt>{row.key}</dt><dd>{rowValue(row)}</dd>
+              <dt>{row.key}</dt>
+              <dd>{rowValue(row)}</dd>
             {/each}
           </dl>
         {:else if request.bodyType === 'binary' && request.bodyFileName}
@@ -160,7 +166,8 @@
           {#if responseHeaders.length}
             <dl class="history-detail-kv">
               {#each responseHeaders as header, eachIndex (eachIndex)}
-                <dt>{header.key}</dt><dd data-decode>{header.value}</dd>
+                <dt>{header.key}</dt>
+                <dd data-decode>{header.value}</dd>
               {/each}
             </dl>
           {/if}
@@ -169,7 +176,7 @@
             <p class="history-detail-note">Only the first 2 MB were kept.</p>
           {/if}
           {#if displayBody}
-            <div class="history-detail-viewer" class:fixed={virtualized}>
+            <div class={['history-detail-viewer', { fixed: virtualized }]}>
               <ResponseBodyViewer source={displayBody} mode={renderMode} search="" searchIndex={0} {virtualized} page={0} />
             </div>
           {:else}

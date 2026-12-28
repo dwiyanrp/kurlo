@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import Notice from './Notice.svelte';
   import BirdSpinner from './BirdSpinner.svelte';
   import AddCloseIcon from './AddCloseIcon.svelte';
@@ -50,15 +51,17 @@
     activeFile = 'script.k6.js';
     const current = ++request;
     loading = true;
-    void onExport(inline, separate).then(next => {
-      if (current !== request) return;
-      result = next;
-      loading = false;
-    }).catch(() => {
-      if (current !== request) return;
-      result = { script: '', fileName: '', warnings: [], steps: [], error: 'Could not generate the k6 export.' };
-      loading = false;
-    });
+    void onExport(inline, separate)
+      .then(next => {
+        if (current !== request) return;
+        result = next;
+        loading = false;
+      })
+      .catch(() => {
+        if (current !== request) return;
+        result = { script: '', fileName: '', warnings: [], steps: [], error: 'Could not generate the k6 export.' };
+        loading = false;
+      });
   });
 
   async function save() {
@@ -73,7 +76,7 @@
 
   function copy() {
     if (!result?.script) return;
-    onCopy(folder ? result.files?.find(file => file.path === activeFile)?.content ?? result.script : result.script);
+    onCopy(folder ? (result.files?.find(file => file.path === activeFile)?.content ?? result.script) : result.script);
     copied = true;
     if (copiedTimer) clearTimeout(copiedTimer);
     copiedTimer = setTimeout(() => (copied = false), 1400);
@@ -87,14 +90,16 @@
   }
 </script>
 
-<div class="dialog-backdrop" role="presentation" onmousedown={(event) => event.target === event.currentTarget && onClose()}>
-  <div class="modal k6-export" role="dialog" aria-modal="true" aria-labelledby="k6-export-title" tabindex="-1" use:trapFocus onkeydown={onKeydown}>
+<div class="dialog-backdrop" role="presentation" onmousedown={event => event.target === event.currentTarget && onClose()}>
+  <div class="modal k6-export" role="dialog" aria-modal="true" aria-labelledby="k6-export-title" tabindex="-1" {@attach fromAction(trapFocus)} onkeydown={onKeydown}>
     <div class="modal-head">
       <div class="k6-export-title">
         <h2 class="modal-title" id="k6-export-title">Export to k6</h2>
         <span class="loadtest-hint">{loadTest.name} · {stepCount} step{stepCount === 1 ? '' : 's'}</span>
       </div>
-      <button type="button" class="btn btn-ghost btn-icon" onclick={onClose} aria-label="Close dialog"><AddCloseIcon /></button>
+      <button type="button" class="btn btn-ghost btn-icon" onclick={onClose} aria-label="Close dialog">
+        <AddCloseIcon />
+      </button>
     </div>
 
     <div class="k6-export-body">
@@ -102,21 +107,21 @@
         <section class="loadtest-field">
           <span class="loadtest-label">Export as</span>
           <div class="segmented segmented-md" role="radiogroup" aria-label="Export format">
-            <button class="segmented-item" type="button" role="radio" aria-checked={!folder} disabled={saving} onclick={() => (folder = false)}>Single script</button>
-            <button class="segmented-item" type="button" role="radio" aria-checked={folder} disabled={saving} onclick={() => (folder = true)}>Folder</button>
+            <button class="segmented-item" type="button" role="radio" aria-checked={!folder} disabled={saving} onclick={() => (folder = false)}> Single script </button>
+            <button class="segmented-item" type="button" role="radio" aria-checked={folder} disabled={saving} onclick={() => (folder = true)}> Folder </button>
           </div>
-          <span class="loadtest-hint">{folder ? 'A new folder with script.k6.js and data.json when the test uses data. Choose its parent folder when saving.' : 'One script with test data included.'}</span>
+          <span class="loadtest-hint">
+            {folder ? 'A new folder with script.k6.js and data.json when the test uses data. Choose its parent folder when saving.' : 'One script with test data included.'}
+          </span>
         </section>
         <section class="loadtest-field">
           <span class="loadtest-label">Secrets</span>
           <div class="segmented segmented-md" role="radiogroup" aria-label="Secrets">
-            <button class="segmented-item" type="button" role="radio" aria-checked={!inlineSecrets} disabled={saving} onclick={() => (inlineSecrets = false)}>Pass when running</button>
-            <button class="segmented-item" type="button" role="radio" aria-checked={inlineSecrets} disabled={saving} onclick={() => (inlineSecrets = true)}>Write into the script</button>
+            <button class="segmented-item" type="button" role="radio" aria-checked={!inlineSecrets} disabled={saving} onclick={() => (inlineSecrets = false)}> Pass when running </button>
+            <button class="segmented-item" type="button" role="radio" aria-checked={inlineSecrets} disabled={saving} onclick={() => (inlineSecrets = true)}> Write into the script </button>
           </div>
           <span class="loadtest-hint">
-            {inlineSecrets
-              ? 'Secret values are written into the file. Do not commit or share it.'
-              : 'Secret values stay out of the file; k6 reads them from the environment.'}
+            {inlineSecrets ? 'Secret values are written into the file. Do not commit or share it.' : 'Secret values stay out of the file; k6 reads them from the environment.'}
           </span>
         </section>
 
@@ -133,7 +138,11 @@
           {:else if warnings.length}
             <ul class="k6-export-warnings">
               {#each warnings as warning (`${warning.step}|${warning.message}`)}
-                <li><span class="tag tag-warning">{warning.step ? `Step ${warning.step}` : 'Test'}</span><span>{warning.message}</span></li>
+                <li>
+                  <span class="tag tag-warning">{warning.step ? `Step ${warning.step}` : 'Test'}</span><span>
+                    {warning.message}
+                  </span>
+                </li>
               {/each}
             </ul>
           {:else if result}
@@ -144,21 +153,29 @@
 
       <div class="k6-export-code">
         {#if folder && result?.files?.length}
-          <div class="tab-bar tabs" role="tablist" aria-label="Export files" use:tabListKeyboard>
+          <div class="tab-bar tabs" role="tablist" aria-label="Export files" {@attach fromAction(tabListKeyboard)}>
             {#each result.files as file (file.path)}
-              <button class="tab" type="button" role="tab" aria-selected={activeFile === file.path} tabindex={activeFile === file.path ? 0 : -1} onclick={() => (activeFile = file.path)}>{file.path}</button>
+              <button class="tab" type="button" role="tab" aria-selected={activeFile === file.path} tabindex={activeFile === file.path ? 0 : -1} onclick={() => (activeFile = file.path)}>
+                {file.path}
+              </button>
             {/each}
           </div>
         {/if}
-        <CodeEditor value={folder ? result?.files?.find(file => file.path === activeFile)?.content ?? '' : result?.script ?? ''} language={activeFile === 'data.json' && folder ? 'json' : 'javascript'} readonly fillHeight ariaLabel="k6 script" />
+        <CodeEditor value={folder ? (result?.files?.find(file => file.path === activeFile)?.content ?? '') : (result?.script ?? '')} language={activeFile === 'data.json' && folder ? 'json' : 'javascript'} readonly fillHeight ariaLabel="k6 script" />
       </div>
     </div>
 
     <div class="modal-foot">
-      <span class="loadtest-hint k6-export-file">{#if loading}<BirdSpinner label="Generating the script" />{:else}{result?.fileName ?? ''}{/if}</span>
-      <button class="btn btn-secondary" class:feedback-ok={copied} type="button" disabled={loading || saving || !result?.script} onclick={copy}>{copied ? 'Copied' : 'Copy'}</button>
-      <button class="btn btn-secondary" class:feedback-ok={saved} type="button" disabled={loading || saving || !result?.script} onclick={save}>{saving ? 'Saving…' : saved ? 'Saved' : folder ? 'Save folder…' : 'Save script…'}</button>
-      <button class="btn btn-primary" type="button" disabled={runDisabled || loading || saving || !result?.script} onclick={onRun}>Run with local k6</button>
+      <span class="loadtest-hint k6-export-file">
+        {#if loading}<BirdSpinner label="Generating the script" />{:else}{result?.fileName ?? ''}{/if}
+      </span>
+      <button class={['btn btn-secondary', { 'feedback-ok': copied }]} type="button" disabled={loading || saving || !result?.script} onclick={copy}>
+        {copied ? 'Copied' : 'Copy'}
+      </button>
+      <button class={['btn btn-secondary', { 'feedback-ok': saved }]} type="button" disabled={loading || saving || !result?.script} onclick={save}>
+        {saving ? 'Saving…' : saved ? 'Saved' : folder ? 'Save folder…' : 'Save script…'}
+      </button>
+      <button class="btn btn-primary" type="button" disabled={runDisabled || loading || saving || !result?.script} onclick={onRun}> Run with local k6 </button>
     </div>
   </div>
 </div>

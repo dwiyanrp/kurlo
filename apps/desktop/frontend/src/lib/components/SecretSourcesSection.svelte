@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import BirdSpinner from './BirdSpinner.svelte';
   import AddCloseIcon from './AddCloseIcon.svelte';
   import MenuIcon from './MenuIcon.svelte';
@@ -16,15 +17,7 @@
   import { loadKeysForSource, secretImportKeyset, secretSourceLoading } from '../stores/secretImports.svelte';
   import type { Environment, SecretSource } from '../types/models';
 
-  let {
-    environment,
-    environments,
-    onChange,
-  }: {
-    environment: Environment;
-    environments: Environment[];
-    onChange: (sources: SecretSource[]) => void | Promise<unknown>;
-  } = $props();
+  let { environment, environments, onChange }: { environment: Environment; environments: Environment[]; onChange: (sources: SecretSource[]) => void | Promise<unknown> } = $props();
 
   const sources = $derived(environment.secretSources ?? []);
   const effective = $derived(effectiveEnvironmentRows(environments, environment.id));
@@ -41,7 +34,9 @@
   });
 
   $effect(() => {
-    const timer = setInterval(() => { now = Date.now(); }, 30_000);
+    const timer = setInterval(() => {
+      now = Date.now();
+    }, 30_000);
     return () => clearInterval(timer);
   });
 
@@ -80,7 +75,7 @@
   }
 
   function replace(source: SecretSource, next: SecretSource) {
-    void save(sources.map(item => sameSecretSource(item, source) ? next : item));
+    void save(sources.map(item => (sameSecretSource(item, source) ? next : item)));
   }
 
   function remove(source: SecretSource) {
@@ -130,23 +125,25 @@
         <p>Every key of a secret becomes a variable. A variable row with the same name wins.</p>
       </div>
       {#if canAdd}
-        <button class="btn btn-secondary btn-sm" type="button" onclick={openAdd} aria-haspopup="dialog" aria-expanded={Boolean(addAnchor)}><AddCloseIcon add /> Add source</button>
+        <button class="btn btn-secondary btn-sm" type="button" onclick={openAdd} aria-haspopup="dialog" aria-expanded={Boolean(addAnchor)}>
+          <AddCloseIcon add /> Add source
+        </button>
       {/if}
     </div>
     {#each sources as source (secretSourceId(source))}
-      {@const id = secretSourceId(source)}
-      {@const provider = providerFor(source)}
-      {@const unsupported = provider && !supportsSecretSources(provider)}
-      {@const keyset = unsupported ? undefined : secretImportKeyset(environment.workspaceId, source)}
-      {@const mapping = unsupported ? [] : secretSourceMapping(source, keyset?.keys, effective, environment.id)}
-      {@const imported = mapping.filter(item => item.state === 'imported').length}
-      {@const loading = secretSourceLoading(environment.workspaceId, source)}
+      {const id = $derived(secretSourceId(source))}
+      {const provider = $derived(providerFor(source))}
+      {const unsupported = $derived(provider && !supportsSecretSources(provider))}
+      {const keyset = $derived(unsupported ? undefined : secretImportKeyset(environment.workspaceId, source))}
+      {const mapping = $derived(unsupported ? [] : secretSourceMapping(source, keyset?.keys, effective, environment.id))}
+      {const imported = $derived(mapping.filter(item => item.state === 'imported').length)}
+      {const loading = $derived(secretSourceLoading(environment.workspaceId, source))}
       <div class="secret-source-card" data-testid="secret-source">
         <div class="secret-source-head">
           <ProviderLogo type={provider?.type ?? ''} size="lg" />
           <div class="secret-source-title">
             <SecretRefChip secretRef={{ provider: source.provider, path: source.path, ...(source.version ? { version: source.version } : {}) }} tone={unsupported ? 'error' : tone(source)} />
-            <small class:secret-source-error={unsupported || Boolean(errors[id])}>
+            <small class={{ 'secret-source-error': unsupported || Boolean(errors[id]) }}>
               {#if unsupported}
                 Passwork does not support secretSources. Link individual fields with secretRef instead.
               {:else if errors[id]}
@@ -167,26 +164,71 @@
           {#if !unsupported}
             <label class="secret-source-prefix">
               <span>Prefix</span>
-              <input class="field field-mono secret-input-sm" value={source.prefix ?? ''} placeholder="none" aria-label={`Prefix for ${source.path}`} onchange={(event) => setPrefix(source, event)} onkeydown={prefixKeydown} autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" />
+              <input
+                class="field field-mono secret-input-sm"
+                value={source.prefix ?? ''}
+                placeholder="none"
+                aria-label={`Prefix for ${source.path}`}
+                onchange={event => setPrefix(source, event)}
+                onkeydown={prefixKeydown}
+                autocomplete="off"
+                spellcheck="false"
+                autocorrect="off"
+                autocapitalize="none"
+              />
             </label>
           {/if}
           {#if !unsupported && provider && !provider.trusted}
-            <button class="btn btn-secondary btn-sm" type="button" onclick={() => { openSecretProviders(provider.id); secretProviders.trustPromptId = provider.id; }}><MenuIcon name="lock" />Review</button>
+            <button
+              class="btn btn-secondary btn-sm"
+              type="button"
+              onclick={() => {
+                openSecretProviders(provider.id);
+                secretProviders.trustPromptId = provider.id;
+              }}
+            >
+              <MenuIcon name="lock" />Review
+            </button>
           {:else}
-            <button class="btn btn-ghost btn-sm" type="button" onclick={() => loadKeys(source)} disabled={unsupported || loading || !provider?.valid}>{#if loading}<BirdSpinner size="1rem" />{:else}<MenuIcon name="refresh" />{/if}Load keys</button>
+            <button class="btn btn-ghost btn-sm" type="button" onclick={() => loadKeys(source)} disabled={unsupported || loading || !provider?.valid}>
+              {#if loading}<BirdSpinner size="1rem" />{:else}<MenuIcon name="refresh" />{/if}Load keys
+            </button>
           {/if}
           <div class="env-more" onfocusout={closeMenu}>
-            <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label={`Actions for ${source.path}`} aria-haspopup="menu" aria-expanded={menuFor === id} onclick={() => (menuFor = menuFor === id ? '' : id)}>•••</button>
+            <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label={`Actions for ${source.path}`} aria-haspopup="menu" aria-expanded={menuFor === id} onclick={() => (menuFor = menuFor === id ? '' : id)}> ••• </button>
             {#if menuFor === id}
-              <div class="menu request-menu env-more-menu" role="menu" aria-label="Source actions" tabindex="-1" use:floatingMenu={'end'} use:focusFirstMenuItem onkeydown={onMenuKeydown}>
+              <div class="menu request-menu env-more-menu" role="menu" aria-label="Source actions" tabindex="-1" {@attach fromAction(floatingMenu, () => 'end' as const)} {@attach node => focusFirstMenuItem(node)} onkeydown={onMenuKeydown}>
                 {#if provider}
-                  <button class="menu-item" type="button" role="menuitem" onclick={() => { menuFor = ''; openSecretProviders(provider.id); }}><MenuIcon name="open" />Open provider</button>
+                  <button
+                    class="menu-item"
+                    type="button"
+                    role="menuitem"
+                    onclick={() => {
+                      menuFor = '';
+                      openSecretProviders(provider.id);
+                    }}
+                  >
+                    <MenuIcon name="open" />Open provider
+                  </button>
                 {/if}
                 {#if !unsupported && source.keys}
-                  <button class="menu-item" type="button" role="menuitem" onclick={() => { menuFor = ''; const { keys: _keys, ...rest } = source; replace(source, rest); }}><MenuIcon name="import" />Import every key</button>
+                  <button
+                    class="menu-item"
+                    type="button"
+                    role="menuitem"
+                    onclick={() => {
+                      menuFor = '';
+                      const { keys: _keys, ...rest } = source;
+                      replace(source, rest);
+                    }}
+                  >
+                    <MenuIcon name="import" />Import every key
+                  </button>
                 {/if}
                 <div class="menu-separator" role="separator"></div>
-                <button class="menu-item danger" type="button" role="menuitem" onclick={() => remove(source)}><MenuIcon name="trash" />Remove source</button>
+                <button class="menu-item danger" type="button" role="menuitem" onclick={() => remove(source)}>
+                  <MenuIcon name="trash" />Remove source
+                </button>
               </div>
             {/if}
           </div>
@@ -194,8 +236,8 @@
         {#if mapping.length}
           <div class="secret-source-keys">
             {#each mapping as item (item.key)}
-              <div class="secret-source-key" class:skipped={!item.included}>
-                <input type="checkbox" class="check" checked={item.included} aria-label={`Import ${item.key}`} onchange={(event) => replace(source, toggleSecretSourceKey(source, item.key, inputChecked(event), keyset?.keys))} />
+              <div class={['secret-source-key', { skipped: !item.included }]}>
+                <input type="checkbox" class="check" checked={item.included} aria-label={`Import ${item.key}`} onchange={event => replace(source, toggleSecretSourceKey(source, item.key, inputChecked(event), keyset?.keys))} />
                 <span class="secret-source-field">{item.key}</span>
                 <span class="secret-source-arrow" aria-hidden="true">→</span>
                 <span class="secret-source-variable">{item.variable}</span>

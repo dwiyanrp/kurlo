@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import Chevron from './Chevron.svelte';
   import BirdSpinner from './BirdSpinner.svelte';
   import AddCloseIcon from './AddCloseIcon.svelte';
@@ -26,7 +27,25 @@
   import { gitPullRequestUrl, type AiSignInKind, type AgentApproval, type AgentAttachment, type AiBlock } from '../backend';
   import { openExternalURL } from '../externalLinks';
   import { AI_PROMPT_MAX_CHARS, aiComposerSends, aiErrorView, aiConnectionProblem, type AiStepView } from '../stores/features/ai';
-  import { AGENT_STARTERS, AGENT_TEMPLATES, AGENT_WRITE_TOOLS, agentEffortLabel, agentStepSummary, agentTurnSegments, agentContextPercent, agentQuotaWindows, agentFindRequest, agentTemplatePlaceholder, agentToolLabel, agentToolTarget, agentTurnAnswer, agentTurnsFromMessages, type AgentTemplate, type AgentToolTarget, type AgentTurnView } from '../agent';
+  import {
+    AGENT_STARTERS,
+    AGENT_TEMPLATES,
+    AGENT_WRITE_TOOLS,
+    agentEffortLabel,
+    agentStepSummary,
+    agentTurnSegments,
+    agentContextPercent,
+    agentQuotaWindows,
+    agentFindRequest,
+    agentTemplatePlaceholder,
+    agentToolLabel,
+    agentToolTarget,
+    agentTurnAnswer,
+    agentTurnsFromMessages,
+    type AgentTemplate,
+    type AgentToolTarget,
+    type AgentTurnView,
+  } from '../agent';
   import { addFileDropZone } from '../fileDrop';
   import { agentWorkspaceNotes, clipboardSet, openFileDialog } from '../backend';
 
@@ -105,12 +124,12 @@
   const notes = $derived(agentStore.notes && agentStore.notes.chatId === agentStore.activeChatId ? agentStore.notes : null);
   const lastPersisted = $derived(persisted.at(-1) ?? null);
   const activeSummary = $derived(agentStore.chats.find(chat => chat.id === agentStore.activeChatId));
-  const archived = $derived(Boolean(activeSummary ? activeSummary.archivedAt : (agentStore.activeChat?.id === agentStore.activeChatId && agentStore.activeChat?.archivedAt)));
+  const archived = $derived(Boolean(activeSummary ? activeSummary.archivedAt : agentStore.activeChat?.id === agentStore.activeChatId && agentStore.activeChat?.archivedAt));
   const canRetry = $derived(!archived && !agentStore.running && Boolean((lastPersisted && (!agentTurnAnswer(lastPersisted.steps) || notes?.error)) || (notes?.error && agentStore.draft.trim())));
   const approvals = $derived(agentStore.activeApprovals);
   const chatLoaded = $derived(Boolean(agentStore.activeChat && agentStore.activeChat.id === agentStore.activeChatId));
   const chatSaved = $derived(Boolean(agentStore.activeChatId));
-  const title = $derived(chatLoaded ? agentStore.activeChat?.title ?? '' : agentStore.chats.find(chat => chat.id === agentStore.activeChatId)?.title ?? '');
+  const title = $derived(chatLoaded ? (agentStore.activeChat?.title ?? '') : (agentStore.chats.find(chat => chat.id === agentStore.activeChatId)?.title ?? ''));
   const usage = $derived(agentStore.activeChat && agentStore.activeChat.id === agentStore.activeChatId ? agentStore.usage : null);
   const liveContext = $derived(agentStore.running && agentStore.context?.chatId === agentStore.activeChatId ? agentStore.context : null);
   const driverModels = $derived(agentStore.driver === 'codex' ? codexConnectionStore.status.models : agentStore.driver === 'claude-code' ? claudeConnectionStore.status.models : []);
@@ -140,23 +159,39 @@
   const environmentColor = $derived(agentStore.selectedEnvironment?.color);
   const collectionLabel = $derived(agentStore.selectedCollection?.label ?? 'Any collection');
   const environmentLabel = $derived(agentStore.selectedEnvironment?.label ?? 'No environment');
-  const contextRuns = $derived.by(() => turns.flatMap(turn => turn.steps.flatMap(step => step.blocks.filter(block => block.type === 'tool_use' && (block.name === 'run_request' || block.name === 'send_request')).flatMap(block => {
-    const result = step.toolResults.find(item => item.id === block.id);
-    if (!result) return [];
-    const summary = agentStepSummary(block, result);
-    return [{ method: summary.detail.split(' ')[0] || 'REQ', name: summary.target || summary.detail || agentToolLabel(block.name), status: summary.status }];
-  }))).slice(-6));
+  const contextRuns = $derived.by(() =>
+    turns
+      .flatMap(turn =>
+        turn.steps.flatMap(step =>
+          step.blocks
+            .filter(block => block.type === 'tool_use' && (block.name === 'run_request' || block.name === 'send_request'))
+            .flatMap(block => {
+              const result = step.toolResults.find(item => item.id === block.id);
+              if (!result) return [];
+              const summary = agentStepSummary(block, result);
+              return [{ method: summary.detail.split(' ')[0] || 'REQ', name: summary.target || summary.detail || agentToolLabel(block.name), status: summary.status }];
+            }),
+        ),
+      )
+      .slice(-6),
+  );
   const contextChanges = $derived.by(() => {
-    const waiting = approvals.flatMap(approval => approval.kind === 'write' && approval.changes.length ? approval.changes.map(change => ({ name: change.path, label: '', waiting: true })) : [{ name: approval.tool, label: '', waiting: true }]);
-    const done = turns.flatMap(turn => turn.steps.flatMap(step => step.blocks.filter(block => block.type === 'tool_use' && AGENT_WRITE_TOOLS.includes(block.name ?? '')).flatMap(block => {
-      const result = step.toolResults.find(item => item.id === block.id);
-      if (!result || result.isError) return [];
-      const summary = agentStepSummary(block, result);
-      return [{ name: summary.target || agentToolLabel(block.name), label: agentToolLabel(block.name).toLowerCase(), waiting: false }];
-    })));
+    const waiting = approvals.flatMap(approval => (approval.kind === 'write' && approval.changes.length ? approval.changes.map(change => ({ name: change.path, label: '', waiting: true })) : [{ name: approval.tool, label: '', waiting: true }]));
+    const done = turns.flatMap(turn =>
+      turn.steps.flatMap(step =>
+        step.blocks
+          .filter(block => block.type === 'tool_use' && AGENT_WRITE_TOOLS.includes(block.name ?? ''))
+          .flatMap(block => {
+            const result = step.toolResults.find(item => item.id === block.id);
+            if (!result || result.isError) return [];
+            const summary = agentStepSummary(block, result);
+            return [{ name: summary.target || agentToolLabel(block.name), label: agentToolLabel(block.name).toLowerCase(), waiting: false }];
+          }),
+      ),
+    );
     return [...done.slice(-6), ...waiting];
   });
-  const tightestQuota = $derived(quotaWindows.reduce<(typeof quotaWindows)[number] | null>((low, window) => !low || window.remaining < low.remaining ? window : low, null));
+  const tightestQuota = $derived(quotaWindows.reduce<(typeof quotaWindows)[number] | null>((low, window) => (!low || window.remaining < low.remaining ? window : low), null));
   const selectedCodexDefaultEffort = $derived(driverModels.find(model => model.id === (agentStore.activeChat?.model || agentStore.model || driverModelId))?.defaultEffort ?? '');
   const effortModel = $derived(driverModels.find(model => model.id === (agentStore.model || driverModelId)));
   const effortValues = $derived(effortModel?.efforts ?? []);
@@ -171,7 +206,7 @@
   const AGENT_BUDGET_MAX_TOKENS = 1_000_000_000;
   const AGENT_BUDGET_MAX_REQUESTS = 100_000;
   const modeLabel = $derived(modeOptions.find(option => option.value === agentStore.mode)?.label ?? 'Ask for changes');
-  const requestsSent = $derived(agentStore.activeChat?.id === agentStore.activeChatId ? agentStore.activeChat?.requestsSent ?? 0 : 0);
+  const requestsSent = $derived(agentStore.activeChat?.id === agentStore.activeChatId ? (agentStore.activeChat?.requestsSent ?? 0) : 0);
   const contextSummary = $derived(`${collectionLabel} · ${environmentLabel}`);
   const permissionsSummary = $derived(agentStore.mode === 'ask' ? modeLabel : `${modeLabel} · ${agentStore.allowedHosts.length} ${agentStore.allowedHosts.length === 1 ? 'host' : 'hosts'}`);
   const budgetSummary = $derived.by(() => {
@@ -190,14 +225,19 @@
     const clean = event.currentTarget.value.replace(/\D+/g, '');
     if (clean !== event.currentTarget.value) event.currentTarget.value = clean;
   }
-  const modeNote = $derived(agentStore.mode === 'ask'
-    ? 'Only reading runs on its own. Every request and change waits for you.'
-    : agentStore.mode === 'auto'
-      ? 'Requests and workspace changes run on their own. Unsafe requests to other hosts and git push still wait for you.'
-      : 'Reads and GET requests run on their own. Changes and unsafe requests wait for you.');
+  const modeNote = $derived(
+    agentStore.mode === 'ask'
+      ? 'Only reading runs on its own. Every request and change waits for you.'
+      : agentStore.mode === 'auto'
+        ? 'Requests and workspace changes run on their own. Unsafe requests to other hosts and git push still wait for you.'
+        : 'Reads and GET requests run on their own. Changes and unsafe requests wait for you.',
+  );
   let hostsDraft = $derived(agentStore.allowedHosts.join(', '));
   function commitHosts() {
-    agentStore.allowedHosts = hostsDraft.split(/[\s,]+/).map(host => host.trim()).filter(Boolean);
+    agentStore.allowedHosts = hostsDraft
+      .split(/[\s,]+/)
+      .map(host => host.trim())
+      .filter(Boolean);
   }
   function budgetValue(value: string, limit: number): number {
     const parsed = Number.parseInt(value.replace(/\D+/g, ''), 10);
@@ -279,7 +319,6 @@
     stickToBottom = true;
   });
 
-
   let approvalCount = 0;
   $effect(() => {
     const count = approvals.length;
@@ -335,11 +374,9 @@
     else set.add(key);
   }
 
-  const savedRequestList = $derived(vm.requests.filter(request => !request.isDraft).map(request => ({
-    id: request.id,
-    name: request.name ?? '',
-    path: [vm.collectionNameById(request.collectionId), ...(request.folderPath ?? []), request.name ?? ''].filter(Boolean).join('/'),
-  })));
+  const savedRequestList = $derived(
+    vm.requests.filter(request => !request.isDraft).map(request => ({ id: request.id, name: request.name ?? '', path: [vm.collectionNameById(request.collectionId), ...(request.folderPath ?? []), request.name ?? ''].filter(Boolean).join('/') })),
+  );
 
   function targetLabel(target: AgentToolTarget): string {
     if (target.kind === 'history') return 'Open entry';
@@ -348,8 +385,7 @@
   }
 
   function targetEnvironment(ref: string) {
-    return vm.activeWorkspaceEnvironments.find(environment => environment.id === ref)
-      ?? vm.activeWorkspaceEnvironments.find(environment => environment.name.toLowerCase() === ref.toLowerCase());
+    return vm.activeWorkspaceEnvironments.find(environment => environment.id === ref) ?? vm.activeWorkspaceEnvironments.find(environment => environment.name.toLowerCase() === ref.toLowerCase());
   }
 
   function canOpen(target: AgentToolTarget): boolean {
@@ -428,7 +464,9 @@
     if (!text) return;
     await clipboardSet(text);
     copiedKey = key;
-    setTimeout(() => { if (copiedKey === key) copiedKey = ''; }, 1500);
+    setTimeout(() => {
+      if (copiedKey === key) copiedKey = '';
+    }, 1500);
   }
 
   async function commitTitle() {
@@ -440,8 +478,6 @@
     titleError = await agentStore.rename(id, titleDraft);
     if (titleError) titleDraft = title;
   }
-
-
 
   function onTitleKeydown(event: KeyboardEvent) {
     const input = event.currentTarget as HTMLInputElement;
@@ -462,7 +498,7 @@
   let compactError = $state('');
   let summaryOpen = $state(false);
   const compactedAt = $derived(chatLoaded && agentStore.activeChat?.summary && agentStore.activeChat.summaryBefore ? agentStore.activeChat.summaryBefore : null);
-  const messageTotal = $derived(chatLoaded ? agentStore.activeChat?.messageCount ?? (agentStore.activeChat?.messageOffset ?? 0) + (agentStore.activeChat?.messages.length ?? 0) : 0);
+  const messageTotal = $derived(chatLoaded ? (agentStore.activeChat?.messageCount ?? (agentStore.activeChat?.messageOffset ?? 0) + (agentStore.activeChat?.messages.length ?? 0)) : 0);
   const compacting = $derived(Boolean(agentStore.compactingChat) && agentStore.compactingChat === agentStore.activeChatId);
   const historySummary = $derived(compactedAt !== null ? `${compactedAt} compacted` : `${messageTotal} ${messageTotal === 1 ? 'message' : 'messages'}`);
 
@@ -573,16 +609,26 @@
 {#snippet copyButton(key: string, text: string, label: string)}
   <button class="btn btn-ghost btn-icon btn-xs agent-copy" type="button" onclick={() => void copyText(key, text)} aria-label={copiedKey === key ? 'Copied' : label}>
     {#if copiedKey === key}
-      <svg width="0.75rem" height="0.75rem" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 6.5 5 9l4.5-6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg width="0.75rem" height="0.75rem" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+        <path d="M2.5 6.5 5 9l4.5-6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
     {:else}
-      <svg width="0.75rem" height="0.75rem" viewBox="0 0 12 12" fill="none" aria-hidden="true"><rect x="3.75" y="3.75" width="6.5" height="6.5" rx="1.25" stroke="currentColor" stroke-width="1.2"/><path d="M8.25 2.5v-.25c0-.55-.45-1-1-1h-4.5c-.55 0-1 .45-1 1v4.5c0 .55.45 1 1 1H3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      <svg width="0.75rem" height="0.75rem" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+        <rect x="3.75" y="3.75" width="6.5" height="6.5" rx="1.25" stroke="currentColor" stroke-width="1.2" /><path
+          d="M8.25 2.5v-.25c0-.55-.45-1-1-1h-4.5c-.55 0-1 .45-1 1v4.5c0 .55.45 1 1 1H3"
+          stroke="currentColor"
+          stroke-width="1.2"
+          stroke-linecap="round"
+        />
+      </svg>
     {/if}
   </button>
 {/snippet}
 
-
 {#snippet sparkle(size: string)}
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 13.6 8a2 2 0 0 0 1.4 1.4l4.5 1.6-4.5 1.6a2 2 0 0 0-1.4 1.4L12 18.5 10.4 14A2 2 0 0 0 9 12.6L4.5 11 9 9.4A2 2 0 0 0 10.4 8z"/><path d="M18.5 3v3M17 4.5h3"/></svg>
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12 3.5 13.6 8a2 2 0 0 0 1.4 1.4l4.5 1.6-4.5 1.6a2 2 0 0 0-1.4 1.4L12 18.5 10.4 14A2 2 0 0 0 9 12.6L4.5 11 9 9.4A2 2 0 0 0 10.4 8z" /><path d="M18.5 3v3M17 4.5h3" />
+  </svg>
 {/snippet}
 
 {#snippet hint(text: string)}
@@ -591,21 +637,24 @@
 
 {#snippet starterIcon(id: string)}
   <svg width="1rem" height="1rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    {#if id === 'check'}<path d="M7 5l12 7-12 7z"/>
-    {:else if id === 'tests'}<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 12l2 2 4-4"/>
-    {:else if id === 'cover'}<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13h6"/>
-    {:else}<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>{/if}
+    {#if id === 'check'}<path d="M7 5l12 7-12 7z" />
+    {:else if id === 'tests'}<rect x="4" y="3" width="16" height="18" rx="2" /><path d="M9 12l2 2 4-4" />
+    {:else if id === 'cover'}<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="M12 10v6M9 13h6" />
+    {:else}<circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />{/if}
   </svg>
 {/snippet}
 
 {#snippet errorCard(text: string)}
-  {@const view = aiErrorView(text)}
+  {const view = $derived(aiErrorView(text))}
   <div class="agent-error" role="alert">
     <strong>{view.title}</strong>
     {#if view.status}<span class="agent-error-status">{view.status}</span>{/if}
     {#if view.message}<div class="agent-error-message"><Markdown source={view.message} compact /></div>{/if}
     {#if view.hint}<span class="agent-error-hint">{view.hint}</span>{/if}
-    {#if aiConnectionProblem(text)}<details><summary>Technical details</summary><div class="agent-error-message"><Markdown source={text} compact /></div></details>{/if}
+    {#if aiConnectionProblem(text)}<details>
+        <summary>Technical details</summary>
+        <div class="agent-error-message"><Markdown source={text} compact /></div>
+      </details>{/if}
   </div>
 {/snippet}
 
@@ -641,7 +690,9 @@
     {#if chatSaved}
       <div class="agent-header">
         <div class="agent-title-field">
-          <span class="request-title-input agent-title-measure" aria-hidden="true">{titleDraft || titlePlaceholder}{'\u00a0'}</span>
+          <span class="request-title-input agent-title-measure" aria-hidden="true">
+            {titleDraft || titlePlaceholder}{'\u00a0'}
+          </span>
           <input
             class="request-title-input agent-title-input"
             bind:value={titleDraft}
@@ -664,321 +715,454 @@
       </div>
     {/if}
 
-    <div class="agent-body" class:details-open={agentNavigation.detailsOpen} class:details-cover={detailsCover} style:--agent-details-w={detailsCover ? `calc(100vw - var(--rail-w) - ${rem(shellLayout.sidebarWidth)})` : undefined}>
-      <div class="agent-main-slot" class:covered={agentNavigation.detailsOpen && detailsCover} inert={agentNavigation.detailsOpen && detailsCover}>
-      <div class="agent-main">
-        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-        <div class="agent-chat" bind:this={scroller} role="region" aria-label="Conversation" tabindex="0">
-          {#if agentStore.loadError}
-            {@render errorCard(agentStore.loadError)}
-          {:else if !turns.length && !agentStore.activeChatId}
-            <div class="agent-empty">
-              <span class="agent-empty-icon" aria-hidden="true">{@render sparkle('1.375rem')}</span>
-              <h2 class="agent-empty-title">What should we check?</h2>
-              <p class="agent-empty-text">The agent sees the requests, collections and environments in this workspace.</p>
-              <div class="agent-empty-rules">
-                <span><svg width="0.875rem" height="0.875rem" viewBox="0 0 12 12" fill="none" aria-hidden="true" class="agent-rule-ok"><path d="M2.5 6.5 5 9l4.5-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Reads and GET requests run on their own</span>
-                <span><svg width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="none" aria-hidden="true" class="agent-rule-wait"><path d="M8 1.75 2.75 4v3.6c0 3.2 2.2 5.7 5.25 6.65 3.05-.95 5.25-3.45 5.25-6.65V4L8 1.75Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Changes to data or files wait for you</span>
-              </div>
-              <div class="agent-starters">
-                {#each starters as template (template.id)}
-                  <button class="option-card agent-starter" type="button" aria-label={template.title} onclick={() => void useTemplate(template)} disabled={workspaceBlocked}>
-                    <span class="agent-starter-icon" aria-hidden="true">{@render starterIcon(template.id)}</span>
-                    <span class="agent-starter-copy">
-                      <span class="agent-starter-title agent-starter-title-full">{template.title}</span>
-                      <span class="agent-starter-title agent-starter-title-short" aria-hidden="true">{starterLabels[template.id]}</span>
-                      <span class="agent-starter-text">{template.summary}</span>
-                    </span>
-                  </button>
-                {/each}
-              </div>
-            </div>
-          {/if}
-
-          {#if agentStore.activeChat?.messageOffset && agentStore.loadingEarlier}
-            <div class="agent-earlier"><BirdSpinner size="1.5rem" label="Loading earlier messages" /></div>
-          {/if}
-          {#if agentStore.historyError}<div class="agent-note agent-history-error"><span role="alert">{agentStore.historyError}</span><button class="btn btn-ghost btn-sm" type="button" onclick={loadEarlier}>Retry</button></div>{/if}
-          {#key `${agentStore.workspaceId}:${agentStore.activeChatId}`}
-          <VirtualAgentHistory bind:this={history} items={turns} {scroller} follow={stickToBottom} {onScroll}>
-            {#snippet children(turn)}
-            <div class="agent-turn">
-              {#if turn.attachments.length}
-                <ul class="agent-message-files" aria-label="Attachments">
-                  {#each turn.attachments as file, index (file.id || `${index}:${file.name}`)}
-                    <li class="agent-message-file">
-                      {#if file.preview || (file.id && file.mediaType)}
-                        <button class="btn btn-secondary agent-file-button" class:agent-image-file={file.preview} type="button" aria-label={`Open ${file.name}`} onclick={event => { event.currentTarget.focus(); openAttachment = file; }}>
-                          {#if file.preview}
-                            <img src={file.preview} alt={`Preview of ${file.name}`} draggable="false" class:vector={file.mediaType === 'image/svg+xml'} />
-                          {:else}
-                            {@render attachmentName(file.name)}
-                          {/if}
-                        </button>
-                      {:else}
-                        <div class="agent-file-label">{@render attachmentName(file.name)}</div>
-                      {/if}
-                    </li>
+    <div class={['agent-body', { 'details-open': agentNavigation.detailsOpen, 'details-cover': detailsCover }]} style:--agent-details-w={detailsCover ? `calc(100vw - var(--rail-w) - ${rem(shellLayout.sidebarWidth)})` : undefined}>
+      <div class={['agent-main-slot', { covered: agentNavigation.detailsOpen && detailsCover }]} inert={agentNavigation.detailsOpen && detailsCover}>
+        <div class="agent-main">
+          <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+          <div class="agent-chat" bind:this={scroller} role="region" aria-label="Conversation" tabindex="0">
+            {#if agentStore.loadError}
+              {@render errorCard(agentStore.loadError)}
+            {:else if !turns.length && !agentStore.activeChatId}
+              <div class="agent-empty">
+                <span class="agent-empty-icon" aria-hidden="true">{@render sparkle('1.375rem')}</span>
+                <h2 class="agent-empty-title">What should we check?</h2>
+                <p class="agent-empty-text">The agent sees the requests, collections and environments in this workspace.</p>
+                <div class="agent-empty-rules">
+                  <span>
+                    <svg width="0.875rem" height="0.875rem" viewBox="0 0 12 12" fill="none" aria-hidden="true" class="agent-rule-ok">
+                      <path d="M2.5 6.5 5 9l4.5-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>Reads and GET requests run on their own
+                  </span>
+                  <span>
+                    <svg width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="none" aria-hidden="true" class="agent-rule-wait">
+                      <path d="M8 1.75 2.75 4v3.6c0 3.2 2.2 5.7 5.25 6.65 3.05-.95 5.25-3.45 5.25-6.65V4L8 1.75Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+                    </svg>Changes to data or files wait for you
+                  </span>
+                </div>
+                <div class="agent-starters">
+                  {#each starters as template (template.id)}
+                    <button class="option-card agent-starter" type="button" aria-label={template.title} onclick={() => void useTemplate(template)} disabled={workspaceBlocked}>
+                      <span class="agent-starter-icon" aria-hidden="true">{@render starterIcon(template.id)}</span>
+                      <span class="agent-starter-copy">
+                        <span class="agent-starter-title agent-starter-title-full">{template.title}</span>
+                        <span class="agent-starter-title agent-starter-title-short" aria-hidden="true">
+                          {starterLabels[template.id]}
+                        </span>
+                        <span class="agent-starter-text">{template.summary}</span>
+                      </span>
+                    </button>
                   {/each}
-                </ul>
-              {/if}
-              {#if compactedAt !== null && turn.messageIndex === compactedAt}
+                </div>
+              </div>
+            {/if}
+
+            {#if agentStore.activeChat?.messageOffset && agentStore.loadingEarlier}
+              <div class="agent-earlier"><BirdSpinner size="1.5rem" label="Loading earlier messages" /></div>
+            {/if}
+            {#if agentStore.historyError}<div class="agent-note agent-history-error">
+                <span role="alert">{agentStore.historyError}</span><button class="btn btn-ghost btn-sm" type="button" onclick={loadEarlier}> Retry </button>
+              </div>{/if}
+            {#key `${agentStore.workspaceId}:${agentStore.activeChatId}`}
+              <VirtualAgentHistory bind:this={history} items={turns} {scroller} follow={stickToBottom} {onScroll}>
+                {#snippet children(turn)}
+                  <div class="agent-turn">
+                    {#if turn.attachments.length}
+                      <ul class="agent-message-files" aria-label="Attachments">
+                        {#each turn.attachments as file, index (file.id || `${index}:${file.name}`)}
+                          <li class="agent-message-file">
+                            {#if file.preview || (file.id && file.mediaType)}
+                              <button
+                                class={['btn btn-secondary agent-file-button', { 'agent-image-file': file.preview }]}
+                                type="button"
+                                aria-label={`Open ${file.name}`}
+                                onclick={event => {
+                                  event.currentTarget.focus();
+                                  openAttachment = file;
+                                }}
+                              >
+                                {#if file.preview}
+                                  <img src={file.preview} alt={`Preview of ${file.name}`} draggable="false" class={{ vector: file.mediaType === 'image/svg+xml' }} />
+                                {:else}
+                                  {@render attachmentName(file.name)}
+                                {/if}
+                              </button>
+                            {:else}
+                              <div class="agent-file-label">{@render attachmentName(file.name)}</div>
+                            {/if}
+                          </li>
+                        {/each}
+                      </ul>
+                    {/if}
+                    {#if compactedAt !== null && turn.messageIndex === compactedAt}
+                      <div class="agent-compact-divider" role="separator">Messages above are compacted. The agent works from their summary.</div>
+                    {/if}
+                    {#if turn.prompt}
+                      <div class={['agent-user-row', { editing: agentStore.editing !== null && turn.messageIndex !== undefined && agentStore.editing.index === turn.messageIndex }]}>
+                        <div class="agent-message-actions">
+                          {#if !turn.live && !agentStore.driver && !archived && turn.messageIndex !== undefined}
+                            {const index = $derived(turn.messageIndex)}
+                            <button class="btn btn-ghost btn-icon btn-sm agent-copy" type="button" aria-label="Edit message" disabled={agentStore.running} onclick={() => void editMessage(index, turn.prompt)}>
+                              <svg width="0.75rem" height="0.75rem" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                                <path d="M10.5 2.75 13.25 5.5 5.75 13H3v-2.75l7.5-7.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+                              </svg>
+                            </button>
+                            <button class="btn btn-ghost btn-icon btn-sm agent-copy" type="button" aria-label="Branch from here" disabled={agentStore.running || branching} onclick={() => void branchFrom(index, turn.prompt)}>
+                              <svg width="0.75rem" height="0.75rem" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                                <circle cx="4.5" cy="3.5" r="1.75" stroke="currentColor" stroke-width="1.4" /><circle cx="4.5" cy="12.5" r="1.75" stroke="currentColor" stroke-width="1.4" /><circle
+                                  cx="11.5"
+                                  cy="5.5"
+                                  r="1.75"
+                                  stroke="currentColor"
+                                  stroke-width="1.4"
+                                /><path d="M4.5 5.25v5.5M11.5 7.25c0 2.5-2 3-5.5 3.75" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+                              </svg>
+                            </button>
+                          {/if}
+                          {@render copyButton(`${turn.id}:prompt`, turn.prompt, 'Copy message')}
+                        </div>
+                        <div class="agent-user">{turn.prompt}</div>
+                      </div>
+                    {/if}
+                    {#each agentTurnSegments(turn.steps) as segment, segmentIndex (segmentIndex)}
+                      {#if segment.kind === 'error'}
+                        {@render errorCard(segment.error)}
+                      {:else if segment.kind === 'block' && segment.block.type === 'thinking'}
+                        {const key = $derived(`${turn.id}:${segment.step.index}:${segment.blockIndex}`)}
+                        <div>
+                          <button class="btn btn-ghost btn-sm agent-step-toggle" type="button" aria-expanded={openThinking.has(key)} onclick={() => toggle(openThinking, key)}>
+                            <Chevron direction="right" open={openThinking.has(key)} />
+                            Thinking
+                          </button>
+                          {#if openThinking.has(key)}<div class="agent-thinking">{segment.block.text}</div>{/if}
+                        </div>
+                      {:else if segment.kind === 'block'}
+                        <div class="agent-text">
+                          <Markdown source={segment.block.text ?? ''} compact live={turn.live && !segment.step.done} />
+                        </div>
+                      {:else if segment.kind === 'tools'}
+                        <div class="agent-steps">
+                          {#each segment.items as item (`${item.step.index}:${item.blockIndex}`)}
+                            {const result = $derived(resultFor(item.step, item.block))}
+                            {const key = $derived(`${turn.id}:${item.step.index}:${item.blockIndex}`)}
+                            {const target = $derived(item.step.done ? agentToolTarget(item.block, result) : null)}
+                            {const approval = $derived(turn.live ? approvalFor(item.block) : undefined)}
+                            {const summary = $derived(agentStepSummary(item.block, result))}
+                            <div class={['agent-tool', { 'agent-tool-error': result?.isError }]}>
+                              <div class="agent-tool-row">
+                                <button class="agent-tool-toggle" type="button" aria-expanded={openTools.has(key)} onclick={() => toggle(openTools, key)}>
+                                  {#if result?.isError}
+                                    <span class="agent-tool-state agent-tool-failed" role="img" aria-label="Failed">
+                                      <svg width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                                        <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                                      </svg>
+                                    </span>
+                                  {:else if result}
+                                    <span class="agent-tool-state agent-tool-done" role="img" aria-label="Done">
+                                      <svg width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                                        <path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                                      </svg>
+                                    </span>
+                                  {:else if approval}
+                                    <span class="agent-tool-state agent-tool-waiting" role="img" aria-label="Waiting for you">
+                                      <svg width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                                        <path d="M8 1.75 2.75 4v3.6c0 3.2 2.2 5.7 5.25 6.65 3.05-.95 5.25-3.45 5.25-6.65V4L8 1.75Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+                                      </svg>
+                                    </span>
+                                  {:else if turn.live}
+                                    <span class="agent-tool-state" role="img" aria-label="Running">
+                                      <BirdSpinner />
+                                    </span>
+                                  {:else}
+                                    <span class="agent-tool-state" aria-hidden="true"></span>
+                                  {/if}
+                                  <span class="agent-tool-label">{agentToolLabel(item.block.name)}</span>
+                                  {#if summary.target}<span class="agent-tool-target">{summary.target}</span>{/if}
+                                  <span class="agent-tool-name">{summary.detail || item.block.name}</span>
+                                  {#if summary.status}<span class={['agent-tool-status', { ok: summary.status < 300, warn: summary.status >= 300 && summary.status < 500, bad: summary.status >= 500 }]}>
+                                      {summary.status}
+                                    </span>{/if}
+                                  {#if summary.durationMs}<span class="agent-tool-time">
+                                      {summary.durationMs} ms
+                                    </span>{/if}
+                                  <Chevron direction="right" class="agent-tool-chevron" open={openTools.has(key)} />
+                                </button>
+                                {#if target && canOpen(target)}
+                                  <button class="btn-link agent-tool-open" type="button" onclick={() => openTarget(target)}>
+                                    {targetLabel(target)}
+                                  </button>
+                                {/if}
+                              </div>
+                              {#if openTools.has(key)}
+                                <pre class="agent-tool-body">{item.step.done ? prettyJSON(item.block.input) : item.block.input || ''}</pre>
+                                {#if result}<pre class="agent-tool-body agent-tool-result">{result.text}</pre>{/if}
+                              {/if}
+                              {#if approval}
+                                <div class="agent-tool-approval">
+                                  <AgentApprovalCard {approval} onAnswer={decision => agentStore.answer(approval.id, decision)} />
+                                </div>
+                              {/if}
+                            </div>
+                          {/each}
+                        </div>
+                      {/if}
+                    {/each}
+                    {#if turn.live && !agentStore.compacting && !turn.steps.some(step => step.blocks.length)}
+                      <div class="agent-waiting"><BirdSpinner />Thinking…</div>
+                    {/if}
+                    {#if !turn.live && agentTurnAnswer(turn.steps)}
+                      <div class="agent-message-actions agent-answer-actions">
+                        {@render copyButton(`${turn.id}:answer`, agentTurnAnswer(turn.steps), 'Copy answer')}
+                      </div>
+                    {/if}
+                  </div>
+                {/snippet}
+              </VirtualAgentHistory>
+              {#if compactedAt !== null && compactedAt >= messageTotal && !agentStore.running}
                 <div class="agent-compact-divider" role="separator">Messages above are compacted. The agent works from their summary.</div>
               {/if}
-              {#if turn.prompt}
-                <div class="agent-user-row" class:editing={agentStore.editing !== null && turn.messageIndex !== undefined && agentStore.editing.index === turn.messageIndex}>
-                  <div class="agent-message-actions">
-                    {#if !turn.live && !agentStore.driver && !archived && turn.messageIndex !== undefined}
-                      {@const index = turn.messageIndex}
-                      <button class="btn btn-ghost btn-icon btn-sm agent-copy" type="button" aria-label="Edit message" disabled={agentStore.running} onclick={() => void editMessage(index, turn.prompt)}>
-                        <svg width="0.75rem" height="0.75rem" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10.5 2.75 13.25 5.5 5.75 13H3v-2.75l7.5-7.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
-                      </button>
-                      <button class="btn btn-ghost btn-icon btn-sm agent-copy" type="button" aria-label="Branch from here" disabled={agentStore.running || branching} onclick={() => void branchFrom(index, turn.prompt)}>
-                        <svg width="0.75rem" height="0.75rem" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="4.5" cy="3.5" r="1.75" stroke="currentColor" stroke-width="1.4"/><circle cx="4.5" cy="12.5" r="1.75" stroke="currentColor" stroke-width="1.4"/><circle cx="11.5" cy="5.5" r="1.75" stroke="currentColor" stroke-width="1.4"/><path d="M4.5 5.25v5.5M11.5 7.25c0 2.5-2 3-5.5 3.75" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-                      </button>
-                    {/if}
-                    {@render copyButton(`${turn.id}:prompt`, turn.prompt, 'Copy message')}
-                  </div>
-                  <div class="agent-user">{turn.prompt}</div>
+            {/key}
+
+            {#each approvals.filter(approval => !approval.toolUseId || !live || !live.steps.some(step => step.blocks.some(block => block.id === approval.toolUseId))) as approval (approval.id)}
+              <AgentApprovalCard {approval} onAnswer={decision => agentStore.answer(approval.id, decision)} />
+            {/each}
+
+            {#if notes && !agentStore.running}
+              {#if notes.error}{@render errorCard(notes.error)}{/if}
+              {#each notes.warnings as warning, index (index)}
+                <div class="agent-note" role="status">{warning}</div>
+              {/each}
+            {/if}
+            {#if canRetry}
+              <div class="agent-turn-actions">
+                <button class="btn btn-secondary btn-sm" type="button" onclick={() => void retry()} disabled={workspaceBlocked || retrying || checkingCodex}>
+                  {checkingCodex ? 'Connecting…' : agentStore.driver === 'codex' && notes?.error ? 'Reconnect and retry' : 'Retry'}
+                </button>
+              </div>
+            {/if}
+          </div>
+
+          {#if archived}
+            <div class="agent-composer">
+              <div class="agent-note" role="status">Archived chat. Restore it from the chat menu to continue.</div>
+            </div>
+          {:else}
+            <div class="agent-composer">
+              {#if runningElsewhere}
+                <div class="agent-note" role="status">The agent is working in another chat. You can send here when it finishes.</div>
+              {:else if agentStore.compacting && agentStore.liveInActiveChat}
+                <div class="agent-status" role="status"><BirdSpinner />Compacting context…</div>
+              {:else if agentStore.retrying && agentStore.liveInActiveChat}
+                <div class="agent-status" role="status">
+                  <BirdSpinner />The provider is busy. Codex will retry on its own.
+                </div>
+              {:else if approvals.length && agentStore.liveInActiveChat}
+                <div class="agent-status agent-status-wait" role="status">
+                  <span class="agent-status-dot"></span>{agentStore.driver === 'codex' ? 'Codex' : agentStore.driver === 'claude-code' ? 'Claude Code' : 'The agent'} is waiting for your approval
                 </div>
               {/if}
-              {#each agentTurnSegments(turn.steps) as segment, segmentIndex (segmentIndex)}
-                {#if segment.kind === 'error'}
-                  {@render errorCard(segment.error)}
-                {:else if segment.kind === 'block' && segment.block.type === 'thinking'}
-                  {@const key = `${turn.id}:${segment.step.index}:${segment.blockIndex}`}
-                  <div>
-                    <button class="btn btn-ghost btn-sm agent-step-toggle" type="button" aria-expanded={openThinking.has(key)} onclick={() => toggle(openThinking, key)}>
-                      <Chevron direction="right" open={openThinking.has(key)} />
-                      Thinking
-                    </button>
-                    {#if openThinking.has(key)}<div class="agent-thinking">{segment.block.text}</div>{/if}
-                  </div>
-                {:else if segment.kind === 'block'}
-                  <div class="agent-text"><Markdown source={segment.block.text ?? ''} compact live={turn.live && !segment.step.done} /></div>
-                {:else if segment.kind === 'tools'}
-                  <div class="agent-steps">
-                    {#each segment.items as item (`${item.step.index}:${item.blockIndex}`)}
-                      {@const result = resultFor(item.step, item.block)}
-                      {@const key = `${turn.id}:${item.step.index}:${item.blockIndex}`}
-                      {@const target = item.step.done ? agentToolTarget(item.block, result) : null}
-                      {@const approval = turn.live ? approvalFor(item.block) : undefined}
-                      {@const summary = agentStepSummary(item.block, result)}
-                      <div class="agent-tool" class:agent-tool-error={result?.isError}>
-                        <div class="agent-tool-row">
-                          <button class="agent-tool-toggle" type="button" aria-expanded={openTools.has(key)} onclick={() => toggle(openTools, key)}>
-                            {#if result?.isError}
-                              <span class="agent-tool-state agent-tool-failed" role="img" aria-label="Failed"><svg width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
-                            {:else if result}
-                              <span class="agent-tool-state agent-tool-done" role="img" aria-label="Done"><svg width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                            {:else if approval}
-                              <span class="agent-tool-state agent-tool-waiting" role="img" aria-label="Waiting for you"><svg width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.75 2.75 4v3.6c0 3.2 2.2 5.7 5.25 6.65 3.05-.95 5.25-3.45 5.25-6.65V4L8 1.75Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></span>
-                            {:else if turn.live}
-                              <span class="agent-tool-state" role="img" aria-label="Running"><BirdSpinner /></span>
-                            {:else}
-                              <span class="agent-tool-state" aria-hidden="true"></span>
-                            {/if}
-                            <span class="agent-tool-label">{agentToolLabel(item.block.name)}</span>
-                            {#if summary.target}<span class="agent-tool-target">{summary.target}</span>{/if}
-                            <span class="agent-tool-name">{summary.detail || item.block.name}</span>
-                            {#if summary.status}<span class="agent-tool-status" class:ok={summary.status < 300} class:warn={summary.status >= 300 && summary.status < 500} class:bad={summary.status >= 500}>{summary.status}</span>{/if}
-                            {#if summary.durationMs}<span class="agent-tool-time">{summary.durationMs} ms</span>{/if}
-                            <Chevron direction="right" class="agent-tool-chevron" open={openTools.has(key)} />
-                          </button>
-                          {#if target && canOpen(target)}
-                            <button class="btn-link agent-tool-open" type="button" onclick={() => openTarget(target)}>{targetLabel(target)}</button>
-                          {/if}
-                        </div>
-                        {#if openTools.has(key)}
-                          <pre class="agent-tool-body">{item.step.done ? prettyJSON(item.block.input) : (item.block.input || '')}</pre>
-                          {#if result}<pre class="agent-tool-body agent-tool-result">{result.text}</pre>{/if}
-                        {/if}
-                        {#if approval}
-                          <div class="agent-tool-approval"><AgentApprovalCard {approval} onAnswer={(decision) => agentStore.answer(approval.id, decision)} /></div>
-                        {/if}
-                      </div>
+              <div class={['agent-composer-box', { disabled: workspaceBlocked }]} bind:this={composerBox} data-file-drop-target={attachmentDisabled ? undefined : ''}>
+                <textarea
+                  class="agent-input"
+                  rows="1"
+                  placeholder="Ask to run, explain or change something"
+                  aria-label="Message the agent"
+                  autocomplete="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  {...NO_AUTOCORRECT}
+                  maxlength={AI_PROMPT_MAX_CHARS}
+                  bind:this={composerInput}
+                  bind:value={agentStore.draft}
+                  {@attach fromAction(autoSizeTextarea, () => agentStore.draft)}
+                  onkeydown={onKeydown}
+                  disabled={workspaceBlocked}></textarea>
+                {#if draftAttachments.length}
+                  <div class="agent-context-files" aria-label="Attachments">
+                    {#each draftAttachments as file (file)}
+                      <button class="btn btn-secondary btn-sm agent-context-file" type="button" aria-label={`Remove attachment ${contextName(file)}`} disabled={agentStore.running || workspaceBlocked} onclick={() => removeAttachment(file)}>
+                        <span>{contextName(file)}</span><AddCloseIcon />
+                      </button>
                     {/each}
                   </div>
                 {/if}
-              {/each}
-              {#if turn.live && !agentStore.compacting && !turn.steps.some(step => step.blocks.length)}
-                <div class="agent-waiting"><BirdSpinner />Thinking…</div>
-              {/if}
-              {#if !turn.live && agentTurnAnswer(turn.steps)}
-                <div class="agent-message-actions agent-answer-actions">{@render copyButton(`${turn.id}:answer`, agentTurnAnswer(turn.steps), 'Copy answer')}</div>
-              {/if}
-            </div>
-            {/snippet}
-          </VirtualAgentHistory>
-          {#if compactedAt !== null && compactedAt >= messageTotal && !agentStore.running}
-            <div class="agent-compact-divider" role="separator">Messages above are compacted. The agent works from their summary.</div>
-          {/if}
-          {/key}
-
-          {#each approvals.filter(approval => !approval.toolUseId || !live || !live.steps.some(step => step.blocks.some(block => block.id === approval.toolUseId))) as approval (approval.id)}
-            <AgentApprovalCard {approval} onAnswer={(decision) => agentStore.answer(approval.id, decision)} />
-          {/each}
-
-          {#if notes && !agentStore.running}
-            {#if notes.error}{@render errorCard(notes.error)}{/if}
-            {#each notes.warnings as warning, index (index)}
-              <div class="agent-note" role="status">{warning}</div>
-            {/each}
-          {/if}
-          {#if canRetry}
-            <div class="agent-turn-actions">
-              <button class="btn btn-secondary btn-sm" type="button" onclick={() => void retry()} disabled={workspaceBlocked || retrying || checkingCodex}>{checkingCodex ? 'Connecting…' : agentStore.driver === 'codex' && notes?.error ? 'Reconnect and retry' : 'Retry'}</button>
-            </div>
-          {/if}
-        </div>
-
-        {#if archived}
-          <div class="agent-composer"><div class="agent-note" role="status">Archived chat. Restore it from the chat menu to continue.</div></div>
-        {:else}
-          <div class="agent-composer">
-            {#if runningElsewhere}
-              <div class="agent-note" role="status">The agent is working in another chat. You can send here when it finishes.</div>
-            {:else if agentStore.compacting && agentStore.liveInActiveChat}
-              <div class="agent-status" role="status"><BirdSpinner />Compacting context…</div>
-            {:else if agentStore.retrying && agentStore.liveInActiveChat}
-              <div class="agent-status" role="status"><BirdSpinner />The provider is busy. Codex will retry on its own.</div>
-            {:else if approvals.length && agentStore.liveInActiveChat}
-              <div class="agent-status agent-status-wait" role="status"><span class="agent-status-dot"></span>{agentStore.driver === 'codex' ? 'Codex' : agentStore.driver === 'claude-code' ? 'Claude Code' : 'The agent'} is waiting for your approval</div>
-            {/if}
-            <div class="agent-composer-box" class:disabled={workspaceBlocked} bind:this={composerBox} data-file-drop-target={attachmentDisabled ? undefined : ''}>
-              <textarea
-                class="agent-input"
-                rows="1"
-                placeholder="Ask to run, explain or change something"
-                aria-label="Message the agent"
-                autocomplete="off"
-                autocapitalize="off"
-                spellcheck="false"
-                {...NO_AUTOCORRECT}
-                maxlength={AI_PROMPT_MAX_CHARS}
-                bind:this={composerInput}
-                bind:value={agentStore.draft}
-                use:autoSizeTextarea={agentStore.draft}
-                onkeydown={onKeydown}
-                disabled={workspaceBlocked}
-              ></textarea>
-              {#if draftAttachments.length}
-                <div class="agent-context-files" aria-label="Attachments">
-                  {#each draftAttachments as file (file)}
-                    <button class="btn btn-secondary btn-sm agent-context-file" type="button" aria-label={`Remove attachment ${contextName(file)}`} disabled={agentStore.running || workspaceBlocked} onclick={() => removeAttachment(file)}>
-                      <span>{contextName(file)}</span><AddCloseIcon />
+                {#if attachmentError}<div class="agent-note" role="alert">{attachmentError}</div>{/if}
+                {#if branchError}<div class="agent-note" role="alert">{branchError}</div>{/if}
+                {#if agentStore.editing}
+                  <div class="agent-edit-note" role="status">
+                    <span>Editing an earlier message. Sending replaces it and everything after it.</span>
+                    <button class="btn-link" type="button" onclick={() => agentStore.cancelEdit()}>Cancel</button>
+                  </div>
+                {/if}
+                <div class={['agent-composer-bar', { 'pointer-hints': pointerHints }]}>
+                  <div class="agent-composer-context" role="group" aria-label="Message options" onpointermove={updatePointerHints}>
+                    <button class="btn btn-ghost btn-icon agent-attach" type="button" aria-label="Attach file" disabled={attachmentDisabled || agentStore.attachmentPaths.length >= attachmentLimit} onclick={() => void attachFile()}>
+                      <AddCloseIcon add />
+                      {@render hint('Attach file')}
                     </button>
-                  {/each}
-                </div>
-              {/if}
-              {#if attachmentError}<div class="agent-note" role="alert">{attachmentError}</div>{/if}
-              {#if branchError}<div class="agent-note" role="alert">{branchError}</div>{/if}
-              {#if agentStore.editing}
-                <div class="agent-edit-note" role="status">
-                  <span>Editing an earlier message. Sending replaces it and everything after it.</span>
-                  <button class="btn-link" type="button" onclick={() => agentStore.cancelEdit()}>Cancel</button>
-                </div>
-              {/if}
-              <div class="agent-composer-bar" class:pointer-hints={pointerHints}>
-                <div class="agent-composer-context" role="group" aria-label="Message options" onpointermove={updatePointerHints}>
-                  <button class="btn btn-ghost btn-icon agent-attach" type="button" aria-label="Attach file" disabled={attachmentDisabled || agentStore.attachmentPaths.length >= attachmentLimit} onclick={() => void attachFile()}>
-                    <AddCloseIcon add />
-                    {@render hint('Attach file')}
-                  </button>
-                  <Select value={agentStore.collectionId} options={collectionOptions} floating searchable={collectionOptions.length > 8} searchPlaceholder="Filter collections…" ariaLabel="Collection" disabled={agentStore.running || workspaceBlocked} onChange={value => (agentStore.collectionId = value)}>
-                    {#snippet triggerIcon()}
-                      <svg class:chosen={agentStore.collectionId} width="1rem" height="1rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5z"/><path d="m3 13 9 5 9-5M3 17.5l9 5 9-5"/></svg>
-                      {@render hint(`Collection: ${collectionLabel}`)}
-                    {/snippet}
-                  </Select>
-                  <Select value={agentStore.environmentId} options={environmentOptions} floating searchable={environmentOptions.length > 8} searchPlaceholder="Filter environments…" ariaLabel="Environment" disabled={agentStore.running || workspaceBlocked} onChange={value => (agentStore.environmentId = value)}>
-                    {#snippet triggerIcon()}
-                      <svg class:chosen={agentStore.environmentId} style:color={environmentColor} width="1rem" height="1rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>
-                      {@render hint(`Environment: ${environmentLabel}`)}
-                    {/snippet}
-                  </Select>
-                  {#if vm.gitStatus.isRepo}
-                    <button class="btn btn-ghost agent-branch-toggle" class:on={agentStore.ownBranch} type="button" aria-pressed={agentStore.ownBranch} aria-label="Agent branch" disabled={agentStore.running || workspaceBlocked} onclick={() => (agentStore.ownBranch = !agentStore.ownBranch)}>
-                      <svg width="0.75rem" height="0.75rem" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="4.5" cy="3.5" r="1.75" stroke="currentColor" stroke-width="1.4"/><circle cx="4.5" cy="12.5" r="1.75" stroke="currentColor" stroke-width="1.4"/><circle cx="11.5" cy="5.5" r="1.75" stroke="currentColor" stroke-width="1.4"/><path d="M4.5 5.25v5.5M11.5 7.25c0 2.5-2 3-5.5 3.75" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-                      <span class="agent-branch-label">Branch</span>
-                      {@render hint('Agent branch')}
-                    </button>
-                  {/if}
-                  <div class="agent-templates" onfocusout={onTemplatesFocusOut}>
-                    <button class="btn btn-ghost btn-icon agent-templates-btn" type="button" aria-label="Templates" aria-haspopup="menu" aria-expanded={templatesOpen} onclick={() => void toggleTemplates()} disabled={workspaceBlocked}>
-                      <svg width="0.875rem" height="0.875rem" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 2.75h8M2 6h8M2 9.25h5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
-                      {@render hint('Templates')}
-                    </button>
-                    {#if templatesOpen}
-                      <div class="menu agent-templates-menu" role="menu" tabindex="-1" aria-label="Templates" bind:this={templatesMenu} onkeydown={onTemplatesKeydown}>
-                        {#if workspaceTemplates.length}
-                          <div class="menu-section-label agent-template-group" role="presentation">From kurlo-agent.md</div>
-                          {#each workspaceTemplates as template (template.id)}
+                    <Select
+                      value={agentStore.collectionId}
+                      options={collectionOptions}
+                      floating
+                      searchable={collectionOptions.length > 8}
+                      searchPlaceholder="Filter collections…"
+                      ariaLabel="Collection"
+                      disabled={agentStore.running || workspaceBlocked}
+                      onChange={value => (agentStore.collectionId = value)}
+                    >
+                      {#snippet triggerIcon()}
+                        <svg class={{ chosen: agentStore.collectionId }} width="1rem" height="1rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M12 3 3 8l9 5 9-5-9-5z" /><path d="m3 13 9 5 9-5M3 17.5l9 5 9-5" />
+                        </svg>
+                        {@render hint(`Collection: ${collectionLabel}`)}
+                      {/snippet}
+                    </Select>
+                    <Select
+                      value={agentStore.environmentId}
+                      options={environmentOptions}
+                      floating
+                      searchable={environmentOptions.length > 8}
+                      searchPlaceholder="Filter environments…"
+                      ariaLabel="Environment"
+                      disabled={agentStore.running || workspaceBlocked}
+                      onChange={value => (agentStore.environmentId = value)}
+                    >
+                      {#snippet triggerIcon()}
+                        <svg
+                          class={{ chosen: agentStore.environmentId }}
+                          style:color={environmentColor}
+                          width="1rem"
+                          height="1rem"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.8"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" /><circle cx="15" cy="6" r="2" /><circle cx="9" cy="12" r="2" /><circle cx="17" cy="18" r="2" />
+                        </svg>
+                        {@render hint(`Environment: ${environmentLabel}`)}
+                      {/snippet}
+                    </Select>
+                    {#if vm.gitStatus.isRepo}
+                      <button
+                        class={['btn btn-ghost agent-branch-toggle', { on: agentStore.ownBranch }]}
+                        type="button"
+                        aria-pressed={agentStore.ownBranch}
+                        aria-label="Agent branch"
+                        disabled={agentStore.running || workspaceBlocked}
+                        onclick={() => (agentStore.ownBranch = !agentStore.ownBranch)}
+                      >
+                        <svg width="0.75rem" height="0.75rem" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                          <circle cx="4.5" cy="3.5" r="1.75" stroke="currentColor" stroke-width="1.4" /><circle cx="4.5" cy="12.5" r="1.75" stroke="currentColor" stroke-width="1.4" /><circle
+                            cx="11.5"
+                            cy="5.5"
+                            r="1.75"
+                            stroke="currentColor"
+                            stroke-width="1.4"
+                          /><path d="M4.5 5.25v5.5M11.5 7.25c0 2.5-2 3-5.5 3.75" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+                        </svg>
+                        <span class="agent-branch-label">Branch</span>
+                        {@render hint('Agent branch')}
+                      </button>
+                    {/if}
+                    <div class="agent-templates" onfocusout={onTemplatesFocusOut}>
+                      <button class="btn btn-ghost btn-icon agent-templates-btn" type="button" aria-label="Templates" aria-haspopup="menu" aria-expanded={templatesOpen} onclick={() => void toggleTemplates()} disabled={workspaceBlocked}>
+                        <svg width="0.875rem" height="0.875rem" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                          <path d="M2 2.75h8M2 6h8M2 9.25h5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+                        </svg>
+                        {@render hint('Templates')}
+                      </button>
+                      {#if templatesOpen}
+                        <div class="menu agent-templates-menu" role="menu" tabindex="-1" aria-label="Templates" bind:this={templatesMenu} onkeydown={onTemplatesKeydown}>
+                          {#if workspaceTemplates.length}
+                            <div class="menu-section-label agent-template-group" role="presentation">From kurlo-agent.md</div>
+                            {#each workspaceTemplates as template (template.id)}
+                              <button class="menu-item agent-template" type="button" role="menuitem" onclick={() => void useTemplate(template)}>
+                                <span class="agent-template-title">{template.title}</span>
+                                <span class="agent-template-text">{template.text}</span>
+                              </button>
+                            {/each}
+                            <div class="menu-section-label agent-template-group" role="presentation">Built in</div>
+                          {/if}
+                          {#each AGENT_TEMPLATES as template (template.id)}
                             <button class="menu-item agent-template" type="button" role="menuitem" onclick={() => void useTemplate(template)}>
                               <span class="agent-template-title">{template.title}</span>
                               <span class="agent-template-text">{template.text}</span>
                             </button>
                           {/each}
-                          <div class="menu-section-label agent-template-group" role="presentation">Built in</div>
-                        {/if}
-                        {#each AGENT_TEMPLATES as template (template.id)}
-                          <button class="menu-item agent-template" type="button" role="menuitem" onclick={() => void useTemplate(template)}>
-                            <span class="agent-template-title">{template.title}</span>
-                            <span class="agent-template-text">{template.text}</span>
+                          <div class="menu-separator" role="separator"></div>
+                          <button class="menu-item" type="button" role="menuitem" onclick={editNotes}>
+                            <MenuIcon name="rename" />{notesExist ? 'Edit kurlo-agent.md…' : 'Create kurlo-agent.md…'}
                           </button>
-                        {/each}
-                        <div class="menu-separator" role="separator"></div>
-                        <button class="menu-item" type="button" role="menuitem" onclick={editNotes}><MenuIcon name="rename" />{notesExist ? 'Edit kurlo-agent.md…' : 'Create kurlo-agent.md…'}</button>
-                      </div>
+                        </div>
+                      {/if}
+                    </div>
+                    {#if !agentStore.driver}
+                      <Select value={agentStore.mode} options={modeOptions} floating ariaLabel="Approvals" disabled={agentStore.running || workspaceBlocked} onChange={value => (agentStore.mode = value)}>
+                        {#snippet triggerIcon()}
+                          <svg class={{ auto: agentStore.mode === 'auto' }} width="1rem" height="1rem" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M8 1.75 2.75 4v3.6c0 3.2 2.2 5.7 5.25 6.65 3.05-.95 5.25-3.45 5.25-6.65V4L8 1.75Z" />
+                            {#if agentStore.mode === 'auto'}<path d="m5.75 8 1.5 1.5 3-3" />{:else if agentStore.mode === 'ask'}<path d="M8 5.5V8m0 2v.1" />{/if}
+                          </svg>
+                          {@render hint(`Approvals: ${modeLabel}`)}
+                        {/snippet}
+                      </Select>
                     {/if}
                   </div>
-                  {#if !agentStore.driver}
-                    <Select value={agentStore.mode} options={modeOptions} floating ariaLabel="Approvals" disabled={agentStore.running || workspaceBlocked} onChange={value => (agentStore.mode = value)}>
-                      {#snippet triggerIcon()}
-                        <svg class:auto={agentStore.mode === 'auto'} width="1rem" height="1rem" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                          <path d="M8 1.75 2.75 4v3.6c0 3.2 2.2 5.7 5.25 6.65 3.05-.95 5.25-3.45 5.25-6.65V4L8 1.75Z"/>
-                          {#if agentStore.mode === 'auto'}<path d="m5.75 8 1.5 1.5 3-3"/>{:else if agentStore.mode === 'ask'}<path d="M8 5.5V8m0 2v.1"/>{/if}
+                  <div class="agent-composer-actions">
+                    <AgentPicker disabled={agentStore.running || workspaceBlocked} />
+                    {#if agentStore.driver && effortOptions.length}
+                      <Select
+                        value={effortChoice}
+                        options={effortOptions}
+                        className="agent-effort"
+                        ariaLabel="Effort"
+                        disabled={agentStore.running || workspaceBlocked}
+                        onChange={value => (agentStore.effort = agentEffortToStore(value, effortModel?.defaultEffort ?? ''))}
+                      />
+                    {/if}
+                    {#if agentStore.liveInActiveChat && agentStore.running}
+                      <button class="btn btn-secondary btn-icon agent-stop" type="button" onclick={() => void agentStore.stop()} aria-label="Stop the agent">
+                        <svg width="0.625rem" height="0.625rem" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                          <rect x="2" y="2" width="8" height="8" rx="1.25" fill="currentColor" />
                         </svg>
-                        {@render hint(`Approvals: ${modeLabel}`)}
-                      {/snippet}
-                    </Select>
-                  {/if}
-                </div>
-                <div class="agent-composer-actions">
-                  <AgentPicker disabled={agentStore.running || workspaceBlocked} />
-                  {#if agentStore.driver && effortOptions.length}
-                    <Select value={effortChoice} options={effortOptions} className="agent-effort" ariaLabel="Effort" disabled={agentStore.running || workspaceBlocked} onChange={value => (agentStore.effort = agentEffortToStore(value, effortModel?.defaultEffort ?? ''))} />
-                  {/if}
-                  {#if agentStore.liveInActiveChat && agentStore.running}
-                    <button class="btn btn-secondary btn-icon agent-stop" type="button" onclick={() => void agentStore.stop()} aria-label="Stop the agent">
-                      <svg width="0.625rem" height="0.625rem" viewBox="0 0 12 12" fill="none" aria-hidden="true"><rect x="2" y="2" width="8" height="8" rx="1.25" fill="currentColor"/></svg>
-                    </button>
-                  {:else}
-                    <button class="btn btn-primary btn-icon agent-send" type="button" onclick={send} disabled={workspaceBlocked || agentStore.running || !agentStore.draft.trim()} aria-label="Send">
-                      <svg width="0.875rem" height="0.875rem" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 12V2M2.5 6.5L7 2l4.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    </button>
-                  {/if}
+                      </button>
+                    {:else}
+                      <button class="btn btn-primary btn-icon agent-send" type="button" onclick={send} disabled={workspaceBlocked || agentStore.running || !agentStore.draft.trim()} aria-label="Send">
+                        <svg width="0.875rem" height="0.875rem" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                          <path d="M7 12V2M2.5 6.5L7 2l4.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                      </button>
+                    {/if}
+                  </div>
                 </div>
               </div>
+              <div class="agent-session-status">
+                {#if usage && (usage.input || usage.output)}
+                  <span class="agent-usage" aria-label={`${usage.input.toLocaleString('en-US')} input and ${usage.output.toLocaleString('en-US')} output tokens in this chat`}>
+                    {formatTokens(usage.input + usage.cacheRead + usage.cacheWrite)} in · {formatTokens(usage.output)} out
+                  </span>
+                {/if}
+                {#if agentStore.driver && tightestQuota}
+                  <button
+                    class={['btn-link agent-plan-mini', { low: tightestQuota.remaining < 30 }]}
+                    type="button"
+                    onclick={toggleAgentDetails}
+                    aria-label={`${planName} plan: ${tightestQuota.remaining}% left in the ${tightestQuota.duration} window. Show chat details`}
+                  >
+                    Plan {tightestQuota.remaining}% left
+                  </button>
+                {/if}
+                <span class="agent-composer-hint" aria-hidden="true"><kbd>↵</kbd> send · <kbd>⇧↵</kbd> new line</span>
+              </div>
             </div>
-            <div class="agent-session-status">
-              {#if usage && (usage.input || usage.output)}
-                <span class="agent-usage" aria-label={`${usage.input.toLocaleString('en-US')} input and ${usage.output.toLocaleString('en-US')} output tokens in this chat`}>
-                  {formatTokens(usage.input + usage.cacheRead + usage.cacheWrite)} in · {formatTokens(usage.output)} out
-                </span>
-              {/if}
-              {#if agentStore.driver && tightestQuota}
-                <button class="btn-link agent-plan-mini" class:low={tightestQuota.remaining < 30} type="button" onclick={toggleAgentDetails} aria-label={`${planName} plan: ${tightestQuota.remaining}% left in the ${tightestQuota.duration} window. Show chat details`}>Plan {tightestQuota.remaining}% left</button>
-              {/if}
-              <span class="agent-composer-hint" aria-hidden="true"><kbd>↵</kbd> send · <kbd>⇧↵</kbd> new line</span>
-            </div>
-          </div>
-        {/if}
+          {/if}
+        </div>
       </div>
-
-      </div>
-      <div class="agent-details-shell" class:closed={!agentNavigation.detailsOpen} aria-hidden={!agentNavigation.detailsOpen} inert={!agentNavigation.detailsOpen}>
-        <aside class="agent-context-panel" class:cover={detailsCover} aria-label="Chat details" tabindex="-1" bind:this={detailsPanel} use:escapeKey={onDetailsKeydown}>
+      <div class={['agent-details-shell', { closed: !agentNavigation.detailsOpen }]} aria-hidden={!agentNavigation.detailsOpen} inert={!agentNavigation.detailsOpen}>
+        <aside class={['agent-context-panel', { cover: detailsCover }]} aria-label="Chat details" tabindex="-1" bind:this={detailsPanel} {@attach fromAction(escapeKey, () => onDetailsKeydown)}>
           <div class="agent-details-head">
             <span>Chat details</span>
             <button class="btn btn-ghost btn-icon btn-sm agent-details-close" type="button" aria-label="Close chat details" onclick={closeDetails}>
@@ -986,11 +1170,33 @@
             </button>
           </div>
           <Disclosure title="Context" summary={contextSummary} storageKey="agent-details-context">
-            <div class="agent-kv"><span>Collection</span><span>{agentStore.selectedCollection?.label ?? 'Any'}</span></div>
-            <div class="agent-kv"><span>Environment</span><span>{#if environmentColor}<span class="env-color-dot" style:--env-color={environmentColor} aria-hidden="true"></span>{/if}{agentStore.selectedEnvironment?.label ?? 'None'}{#if agentStore.selectedEnvironment?.protected}<svg class="agent-kv-lock" width="0.6875rem" height="0.6875rem" viewBox="0 0 16 16" fill="none" aria-label="Protected" role="img"><rect x="3.5" y="7" width="9" height="7" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" stroke="currentColor" stroke-width="1.4"/></svg>{/if}</span></div>
+            <div class="agent-kv">
+              <span>Collection</span><span>{agentStore.selectedCollection?.label ?? 'Any'}</span>
+            </div>
+            <div class="agent-kv">
+              <span>Environment</span><span>
+                {#if environmentColor}<span class="env-color-dot" style:--env-color={environmentColor} aria-hidden="true"></span>{/if}{agentStore.selectedEnvironment?.label ?? 'None'}{#if agentStore.selectedEnvironment?.protected}<svg
+                    class="agent-kv-lock"
+                    width="0.6875rem"
+                    height="0.6875rem"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    aria-label="Protected"
+                    role="img"
+                  >
+                    <rect x="3.5" y="7" width="9" height="7" rx="1.5" stroke="currentColor" stroke-width="1.4" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" stroke="currentColor" stroke-width="1.4" />
+                  </svg>{/if}
+              </span>
+            </div>
             <div class="agent-kv"><span>Agent</span><span>{headerAgent}</span></div>
-            <div class="agent-kv"><span>Team notes</span><span><button class="btn-link agent-notes-link" type="button" onclick={() => void agentNotesEditor.show()} disabled={workspaceBlocked}>kurlo-agent.md</button></span></div>
-            {#if agentStore.driver}<div class="agent-kv"><span>Effort</span><span>{agentEffortLabel(agentStore.effort || selectedCodexDefaultEffort)}</span></div>{/if}
+            <div class="agent-kv">
+              <span>Team notes</span><span>
+                <button class="btn-link agent-notes-link" type="button" onclick={() => void agentNotesEditor.show()} disabled={workspaceBlocked}> kurlo-agent.md </button>
+              </span>
+            </div>
+            {#if agentStore.driver}<div class="agent-kv">
+                <span>Effort</span><span>{agentEffortLabel(agentStore.effort || selectedCodexDefaultEffort)}</span>
+              </div>{/if}
           </Disclosure>
 
           {#if !agentStore.driver}
@@ -998,32 +1204,94 @@
               <p class="agent-detail-note">{modeNote} Use the shield on the left of the message box to change it.</p>
               <label class="agent-detail-field agent-detail-stack">
                 <span>Trusted hosts</span>
-                <input class="field field-sm" type="text" value={hostsDraft} placeholder="localhost, *.staging.example.com" spellcheck="false" aria-label="Trusted hosts" disabled={agentStore.running || agentStore.mode === 'ask'} oninput={event => (hostsDraft = event.currentTarget.value)} onchange={commitHosts} autocomplete="off" autocorrect="off" autocapitalize="none" />
+                <input
+                  class="field field-sm"
+                  type="text"
+                  value={hostsDraft}
+                  placeholder="localhost, *.staging.example.com"
+                  spellcheck="false"
+                  aria-label="Trusted hosts"
+                  disabled={agentStore.running || agentStore.mode === 'ask'}
+                  oninput={event => (hostsDraft = event.currentTarget.value)}
+                  onchange={commitHosts}
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="none"
+                />
               </label>
               <p class="agent-detail-note">POST, PUT, PATCH and DELETE to these hosts, and any request in a sandbox environment, run without asking.</p>
             </Disclosure>
             <Disclosure title="Budget" summary={budgetSummary} storageKey="agent-details-budget">
               <label class="agent-detail-field">
                 <span>Tokens</span>
-                <input class="field field-sm agent-detail-number" type="text" inputmode="numeric" maxlength="13" value={agentStore.budgetTokens ? String(agentStore.budgetTokens) : ''} placeholder="No limit" aria-label="Token budget" disabled={agentStore.running} oninput={digitsOnly} onchange={commitTokenBudget} onblur={commitTokenBudget} autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck={false} />
+                <input
+                  class="field field-sm agent-detail-number"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="13"
+                  value={agentStore.budgetTokens ? String(agentStore.budgetTokens) : ''}
+                  placeholder="No limit"
+                  aria-label="Token budget"
+                  disabled={agentStore.running}
+                  oninput={digitsOnly}
+                  onchange={commitTokenBudget}
+                  onblur={commitTokenBudget}
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck={false}
+                />
               </label>
               <label class="agent-detail-field">
                 <span>Sent requests</span>
-                <input class="field field-sm agent-detail-number" type="text" inputmode="numeric" maxlength="7" value={agentStore.budgetRequests ? String(agentStore.budgetRequests) : ''} placeholder="No limit" aria-label="Request budget" disabled={agentStore.running} oninput={digitsOnly} onchange={commitRequestBudget} onblur={commitRequestBudget} autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck={false} />
+                <input
+                  class="field field-sm agent-detail-number"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="7"
+                  value={agentStore.budgetRequests ? String(agentStore.budgetRequests) : ''}
+                  placeholder="No limit"
+                  aria-label="Request budget"
+                  disabled={agentStore.running}
+                  oninput={digitsOnly}
+                  onchange={commitRequestBudget}
+                  onblur={commitRequestBudget}
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck={false}
+                />
               </label>
               {#if agentStore.activeChat && agentStore.activeChat.id === agentStore.activeChatId}
-                <div class="agent-kv"><span>Used</span><span>{formatTokens(chatTokens)} tokens · {requestsSent} {requestsSent === 1 ? 'request' : 'requests'}</span></div>
+                <div class="agent-kv">
+                  <span>Used</span><span>
+                    {formatTokens(chatTokens)} tokens · {requestsSent}
+                    {requestsSent === 1 ? 'request' : 'requests'}
+                  </span>
+                </div>
               {/if}
-              <p class="agent-detail-note">The agent stops when the chat reaches either limit, up to {AGENT_BUDGET_MAX_TOKENS.toLocaleString('en-US')} tokens or {AGENT_BUDGET_MAX_REQUESTS.toLocaleString('en-US')} requests. Changes apply from your next message.</p>
+              <p class="agent-detail-note">
+                The agent stops when the chat reaches either limit, up to {AGENT_BUDGET_MAX_TOKENS.toLocaleString('en-US')} tokens or {AGENT_BUDGET_MAX_REQUESTS.toLocaleString('en-US')} requests. Changes apply from your next message.
+              </p>
             </Disclosure>
             {#if chatLoaded}
               <Disclosure title="History" summary={historySummary} storageKey="agent-details-history">
-                <p class="agent-detail-note">{compactedAt !== null ? 'The agent sees a summary instead of the compacted messages. They stay in the chat for you.' : 'Compacting replaces the messages so far with a summary for the agent, so a long chat costs fewer tokens. The messages stay in the chat for you.'}</p>
+                <p class="agent-detail-note">
+                  {compactedAt !== null
+                    ? 'The agent sees a summary instead of the compacted messages. They stay in the chat for you.'
+                    : 'Compacting replaces the messages so far with a summary for the agent, so a long chat costs fewer tokens. The messages stay in the chat for you.'}
+                </p>
                 {#if compactedAt !== null}
-                  <button class="btn-link agent-summary-toggle" type="button" aria-expanded={summaryOpen} onclick={() => (summaryOpen = !summaryOpen)}>{summaryOpen ? 'Hide summary' : 'Show summary'}</button>
-                  {#if summaryOpen}<div class="agent-summary-text" role="region" aria-label="Chat summary">{agentStore.activeChat?.summary}</div>{/if}
+                  <button class="btn-link agent-summary-toggle" type="button" aria-expanded={summaryOpen} onclick={() => (summaryOpen = !summaryOpen)}>
+                    {summaryOpen ? 'Hide summary' : 'Show summary'}
+                  </button>
+                  {#if summaryOpen}<div class="agent-summary-text" role="region" aria-label="Chat summary">
+                      {agentStore.activeChat?.summary}
+                    </div>{/if}
                 {/if}
-                <button class="btn btn-secondary btn-sm agent-compact" type="button" onclick={() => void compactChat()} disabled={archived || agentStore.running || compacting || messageTotal - (compactedAt ?? 0) < 2}>{compacting ? 'Compacting…' : 'Compact chat'}</button>
+                <button class="btn btn-secondary btn-sm agent-compact" type="button" onclick={() => void compactChat()} disabled={archived || agentStore.running || compacting || messageTotal - (compactedAt ?? 0) < 2}>
+                  {compacting ? 'Compacting…' : 'Compact chat'}
+                </button>
                 {#if compactError}<p class="agent-detail-note agent-detail-error" role="alert">{compactError}</p>{/if}
               </Disclosure>
             {/if}
@@ -1031,27 +1299,52 @@
 
           {#if vm.gitStatus.isRepo}
             <Disclosure title="Git" summary={gitSummary} storageKey="agent-details-git">
-              <div class="agent-kv"><span>Current branch</span><span class="agent-kv-mono">{vm.gitStatus.branch || 'None'}</span></div>
-              <div class="agent-kv"><span>Agent branch</span><span class:agent-kv-mono={agentStore.ownBranch && Boolean(agentStore.activeChat?.branch)}>{agentStore.ownBranch ? agentStore.activeChat?.branch || 'Created on the first change' : 'Off'}</span></div>
-              <p class="agent-detail-note">{agentStore.ownBranch ? 'Each change you approve is committed to the agent branch. Pushing still needs your approval.' : 'Turn on Branch in the message box to commit each approved change to a branch of its own.'}</p>
-              {#if vm.workspaces.length > 1}<p class="agent-detail-note">Git works on the whole folder: a branch switch or commit here also applies to its other {vm.workspaces.length - 1} {vm.workspaces.length === 2 ? 'workspace' : 'workspaces'}.</p>{/if}
-              <button class="btn btn-secondary btn-sm agent-pull-request" type="button" onclick={() => void openPullRequest()} disabled={pullRequestBusy}>Open pull request</button>
-              {#if pullRequestError}<p class="agent-detail-note agent-detail-error" role="alert">{pullRequestError}</p>{/if}
+              <div class="agent-kv">
+                <span>Current branch</span><span class="agent-kv-mono">{vm.gitStatus.branch || 'None'}</span>
+              </div>
+              <div class="agent-kv">
+                <span>Agent branch</span><span class={{ 'agent-kv-mono': agentStore.ownBranch && Boolean(agentStore.activeChat?.branch) }}>
+                  {agentStore.ownBranch ? agentStore.activeChat?.branch || 'Created on the first change' : 'Off'}
+                </span>
+              </div>
+              <p class="agent-detail-note">
+                {agentStore.ownBranch ? 'Each change you approve is committed to the agent branch. Pushing still needs your approval.' : 'Turn on Branch in the message box to commit each approved change to a branch of its own.'}
+              </p>
+              {#if vm.workspaces.length > 1}<p class="agent-detail-note">
+                  Git works on the whole folder: a branch switch or commit here also applies to its other {vm.workspaces.length - 1}
+                  {vm.workspaces.length === 2 ? 'workspace' : 'workspaces'}.
+                </p>{/if}
+              <button class="btn btn-secondary btn-sm agent-pull-request" type="button" onclick={() => void openPullRequest()} disabled={pullRequestBusy}> Open pull request </button>
+              {#if pullRequestError}<p class="agent-detail-note agent-detail-error" role="alert">
+                  {pullRequestError}
+                </p>{/if}
             </Disclosure>
           {/if}
 
           {#if usage && (usage.input || usage.output)}
             <Disclosure title="Usage" summary={usageSummary} storageKey="agent-details-usage" defaultOpen>
               <div class="agent-kv"><span>Input</span><span>{usage.input.toLocaleString('en-US')}</span></div>
-              {#if usage.cacheRead || usage.cacheWrite}<div class="agent-kv"><span>Cached</span><span>{(usage.cacheRead + usage.cacheWrite).toLocaleString('en-US')}</span></div>{/if}
+              {#if usage.cacheRead || usage.cacheWrite}<div class="agent-kv">
+                  <span>Cached</span><span>{(usage.cacheRead + usage.cacheWrite).toLocaleString('en-US')}</span>
+                </div>{/if}
               <div class="agent-kv"><span>Output</span><span>{usage.output.toLocaleString('en-US')}</span></div>
-              {#if usage.reasoning}<div class="agent-kv"><span>Reasoning</span><span>{usage.reasoning.toLocaleString('en-US')}</span></div>{/if}
-              {#if usage.cost}<div class="agent-kv"><span>Cost at API prices</span><span>{formatAgentCost(usage.cost, usage.costCurrency)}</span></div>{/if}
+              {#if usage.reasoning}<div class="agent-kv">
+                  <span>Reasoning</span><span>{usage.reasoning.toLocaleString('en-US')}</span>
+                </div>{/if}
+              {#if usage.cost}<div class="agent-kv">
+                  <span>Cost at API prices</span><span>{formatAgentCost(usage.cost, usage.costCurrency)}</span>
+                </div>{/if}
               {#if contextPercent !== null}
                 <div class="agent-context agent-detail-meter" aria-label="Last reported context">
-                  <span class="agent-detail-meter-head"><span>Context (last request)</span><span>{contextPercent}%</span></span>
-                  <span class="agent-quota-bar agent-quota-bar-wide" aria-hidden="true"><span class="agent-quota-fill" style:width={`${contextPercent}%`}></span></span>
-                  <span class="agent-detail-meter-note">{formatTokens(contextTokens)} / {formatTokens(contextWindow)} tokens</span>
+                  <span class="agent-detail-meter-head">
+                    <span>Context (last request)</span><span>{contextPercent}%</span>
+                  </span>
+                  <span class="agent-quota-bar agent-quota-bar-wide" aria-hidden="true">
+                    <span class="agent-quota-fill" style:width={`${contextPercent}%`}></span>
+                  </span>
+                  <span class="agent-detail-meter-note">
+                    {formatTokens(contextTokens)} / {formatTokens(contextWindow)} tokens
+                  </span>
                 </div>
               {/if}
             </Disclosure>
@@ -1062,20 +1355,36 @@
               <div class="agent-limits">
                 {#each quotaWindows as window, index (`${window.label}:${index}`)}
                   <div class="agent-detail-meter">
-                    <span class="agent-detail-meter-head"><span>{window.duration === '5h' ? '5-hour window' : window.duration === '7d' ? 'Weekly' : window.label}</span><span>{window.remaining}% left</span></span>
-                    <span class="agent-quota-bar agent-quota-bar-wide" aria-hidden="true"><span class="agent-quota-fill" class:low={window.remaining < 30} style:width={`${window.remaining}%`}></span></span>
-                    {#if window.resetsAt > 0}<span class="agent-detail-meter-note agent-limit-resets">resets {new Date(window.resetsAt * 1000).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>{/if}
+                    <span class="agent-detail-meter-head">
+                      <span>
+                        {window.duration === '5h' ? '5-hour window' : window.duration === '7d' ? 'Weekly' : window.label}
+                      </span><span>{window.remaining}% left</span>
+                    </span>
+                    <span class="agent-quota-bar agent-quota-bar-wide" aria-hidden="true">
+                      <span class={['agent-quota-fill', { low: window.remaining < 30 }]} style:width={`${window.remaining}%`}></span>
+                    </span>
+                    {#if window.resetsAt > 0}<span class="agent-detail-meter-note agent-limit-resets">
+                        resets {new Date(window.resetsAt * 1000).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+                      </span>{/if}
                   </div>
                 {/each}
               </div>
-              <p class="agent-detail-note">Shared with your other {agentStore.driver === 'claude-code' ? 'Claude Code' : 'Codex'} sessions.</p>
+              <p class="agent-detail-note">
+                Shared with your other {agentStore.driver === 'claude-code' ? 'Claude Code' : 'Codex'} sessions.
+              </p>
             </Disclosure>
           {/if}
 
           {#if contextChanges.length}
             <Disclosure title="Changes" summary={changesSummary} storageKey="agent-details-changes" defaultOpen>
               {#each contextChanges as change, index (index)}
-                <div class="agent-context-item"><span class="agent-dot" class:wait={change.waiting}></span><span class="agent-context-item-name">{change.name}</span><span class="agent-context-item-meta" class:wait={change.waiting}>{change.waiting ? 'waiting' : change.label}</span></div>
+                <div class="agent-context-item">
+                  <span class={['agent-dot', { wait: change.waiting }]}></span><span class="agent-context-item-name">
+                    {change.name}
+                  </span><span class={['agent-context-item-meta', { wait: change.waiting }]}>
+                    {change.waiting ? 'waiting' : change.label}
+                  </span>
+                </div>
               {/each}
             </Disclosure>
           {/if}
@@ -1083,18 +1392,26 @@
           {#if contextRuns.length}
             <Disclosure title="Runs" summary={String(contextRuns.length)} storageKey="agent-details-runs">
               {#each contextRuns as run, index (index)}
-                <div class="agent-context-item"><span class="agent-context-method">{run.method}</span><span class="agent-context-item-name">{run.name}</span>{#if run.status}<span class="agent-tool-status" class:ok={run.status < 300} class:warn={run.status >= 300 && run.status < 500} class:bad={run.status >= 500}>{run.status}</span>{/if}</div>
+                <div class="agent-context-item">
+                  <span class="agent-context-method">{run.method}</span><span class="agent-context-item-name">
+                    {run.name}
+                  </span>{#if run.status}<span class={['agent-tool-status', { ok: run.status < 300, warn: run.status >= 300 && run.status < 500, bad: run.status >= 500 }]}>
+                      {run.status}
+                    </span>{/if}
+                </div>
               {/each}
             </Disclosure>
           {/if}
         </aside>
       </div>
     </div>
-{/if}
+  {/if}
 </div>
 
 {#snippet attachmentName(name: string)}
-  <svg width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2h5l3 3v9H4zM9 2v3h3" stroke="currentColor" stroke-linejoin="round"/></svg>
+  <svg width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+    <path d="M4 2h5l3 3v9H4zM9 2v3h3" stroke="currentColor" stroke-linejoin="round" />
+  </svg>
   <span>{name}</span>
 {/snippet}
 
@@ -1395,7 +1712,8 @@
     min-width: 0;
     max-width: min(100%, 16rem);
   }
-  .agent-file-button, .agent-file-label {
+  .agent-file-button,
+  .agent-file-label {
     display: flex;
     align-items: center;
     gap: var(--space-1-5);
@@ -1429,10 +1747,12 @@
     padding: var(--space-3);
     object-fit: contain;
   }
-  .agent-file-button :global(svg), .agent-file-label :global(svg) {
+  .agent-file-button :global(svg),
+  .agent-file-label :global(svg) {
     flex: 0 0 auto;
   }
-  .agent-file-button span, .agent-file-label span {
+  .agent-file-button span,
+  .agent-file-label span {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1729,7 +2049,9 @@
     border-radius: var(--radius-xl);
     background: var(--bg);
     box-shadow: var(--shadow-composer);
-    transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
+    transition:
+      border-color var(--dur-fast),
+      box-shadow var(--dur-fast);
   }
   .agent-composer-box:has(.agent-input:focus) {
     border-color: var(--accent-border-48);
@@ -1849,8 +2171,8 @@
     pointer-events: none;
     visibility: hidden;
   }
-  .agent-composer-bar.pointer-hints:not(:has(:global([aria-expanded="true"]))) :global(.btn:hover > .agent-hint),
-  .agent-composer-bar:not(:hover):not(:has(:global([aria-expanded="true"]))) :global(.btn:focus-visible > .agent-hint) {
+  .agent-composer-bar.pointer-hints:not(:has(:global([aria-expanded='true']))) :global(.btn:hover > .agent-hint),
+  .agent-composer-bar:not(:hover):not(:has(:global([aria-expanded='true']))) :global(.btn:focus-visible > .agent-hint) {
     visibility: visible;
     transition: visibility 0s var(--dur-base);
   }
@@ -1961,19 +2283,73 @@
   .agent-composer-hint kbd {
     font-family: var(--font-mono);
   }
-  .agent-session-status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); padding: 0 var(--space-1); color: var(--text-3); font-size: var(--text-caption); font-variant-numeric: tabular-nums; }
-  .agent-plan-mini { color: var(--text-3); font-size: var(--text-caption); text-decoration: none; }
-  .agent-plan-mini:hover { color: var(--text); }
-  .agent-plan-mini.low { color: var(--s4xx); }
-  .agent-quota-bar { display: inline-block; width: 3rem; height: 0.25rem; overflow: hidden; border-radius: var(--radius-full); background: var(--border-subtle); }
-  .agent-quota-bar-wide { display: block; width: 100%; height: 0.375rem; }
-  .agent-quota-fill { display: block; height: 100%; background: var(--accent); }
-  .agent-quota-fill.low { background: var(--s4xx); }
-  .agent-detail-meter { display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--text-label); }
-  .agent-detail-meter-head { display: flex; justify-content: space-between; gap: var(--space-2); color: var(--text-3); }
-  .agent-detail-meter-head > span:last-child { color: var(--text); font-variant-numeric: tabular-nums; }
-  .agent-detail-meter-note { color: var(--text-3); font-size: var(--text-caption); }
-  .agent-detail-note { margin: 0; color: var(--text-3); font-size: var(--text-caption); }
+  .agent-session-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    padding: 0 var(--space-1);
+    color: var(--text-3);
+    font-size: var(--text-caption);
+    font-variant-numeric: tabular-nums;
+  }
+  .agent-plan-mini {
+    color: var(--text-3);
+    font-size: var(--text-caption);
+    text-decoration: none;
+  }
+  .agent-plan-mini:hover {
+    color: var(--text);
+  }
+  .agent-plan-mini.low {
+    color: var(--s4xx);
+  }
+  .agent-quota-bar {
+    display: inline-block;
+    width: 3rem;
+    height: 0.25rem;
+    overflow: hidden;
+    border-radius: var(--radius-full);
+    background: var(--border-subtle);
+  }
+  .agent-quota-bar-wide {
+    display: block;
+    width: 100%;
+    height: 0.375rem;
+  }
+  .agent-quota-fill {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+  }
+  .agent-quota-fill.low {
+    background: var(--s4xx);
+  }
+  .agent-detail-meter {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    font-size: var(--text-label);
+  }
+  .agent-detail-meter-head {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-2);
+    color: var(--text-3);
+  }
+  .agent-detail-meter-head > span:last-child {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .agent-detail-meter-note {
+    color: var(--text-3);
+    font-size: var(--text-caption);
+  }
+  .agent-detail-note {
+    margin: 0;
+    color: var(--text-3);
+    font-size: var(--text-caption);
+  }
   .agent-detail-field {
     display: flex;
     align-items: center;
@@ -2072,7 +2448,6 @@
     border-left: none;
   }
 
-
   .agent-branch-toggle {
     gap: var(--space-1);
     color: var(--text-3);
@@ -2101,7 +2476,6 @@
     font-size: var(--text-body);
     font-weight: var(--weight-semibold);
   }
-
 
   .agent-limits {
     display: flex;

@@ -11,6 +11,8 @@
   "scripts": {
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
+    "format": "prettier --write \"**/*.svelte\"",
+    "format:check": "prettier --check \"**/*.svelte\"",
     "frontend:dev": "npm --workspace @kurlo/desktop-frontend run dev",
     "frontend:build": "npm --workspace @kurlo/desktop-frontend run build",
     "frontend:check": "npm --workspace @kurlo/desktop-frontend run check",
@@ -41,6 +43,8 @@
     "eslint": "^10.17.0",
     "eslint-plugin-svelte": "^3.24.1",
     "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "prettier-plugin-svelte": "^4.2.0",
     "svelte-eslint-parser": "^1.13.0",
     "typescript-eslint": "^8.77.0"
   },

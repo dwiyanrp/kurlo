@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import { onMount, tick } from 'svelte';
   import { ASSERTION_OPERATORS } from '../assertions';
   import { handleMenuKeydown } from '../menuKeyboard';
@@ -6,15 +7,15 @@
   import { assertionCheck, assertionTarget, fieldText, responseExpression, suggestedVariableName, type ResponseField } from '../responseFields';
   import { writeClipboard } from '../textEditing';
 
-  let { field, x, y, editable, onextract, onassert, onclose }: {
-    field: ResponseField;
-    x: number;
-    y: number;
-    editable: boolean;
-    onextract?: (name: string, field: ResponseField) => void;
-    onassert?: (field: ResponseField) => void;
-    onclose: () => void;
-  } = $props();
+  let {
+    field,
+    x,
+    y,
+    editable,
+    onextract,
+    onassert,
+    onclose,
+  }: { field: ResponseField; x: number; y: number; editable: boolean; onextract?: (name: string, field: ResponseField) => void; onassert?: (field: ResponseField) => void; onclose: () => void } = $props();
 
   const VARIABLE_NAME = /^[^\s{}]+$/u;
 
@@ -85,24 +86,14 @@
   aria-label={naming ? 'Extract to variable' : 'Response field'}
   tabindex="-1"
   bind:this={node}
-  use:portal
+  {@attach fromAction(portal)}
   style:left={`${left}px`}
   style:top={`${top}px`}
   onkeydown={onKeydown}
 >
   {#if naming}
     <form class="response-field-form" onsubmit={submit}>
-      <input
-        bind:this={input}
-        bind:value={name}
-        class="field field-input field-mono"
-        aria-label="Variable name"
-        aria-invalid={!validName}
-        autocomplete="off"
-        autocorrect="off"
-        autocapitalize="none"
-        spellcheck="false"
-      />
+      <input bind:this={input} bind:value={name} class="field field-input field-mono" aria-label="Variable name" aria-invalid={!validName} autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" />
       <button class="btn btn-primary" type="submit" disabled={!validName}>Extract</button>
     </form>
     <p class="response-field-note">Set from <code>{expression}</code> after every response.</p>
@@ -111,12 +102,29 @@
       <button class="menu-item" role="menuitem" type="button" onclick={startNaming}>
         <span>Extract to variable…</span><code>{expression}</code>
       </button>
-      <button class="menu-item" role="menuitem" type="button" disabled={!target} onclick={() => { onassert?.(field); onclose(); }}>
+      <button
+        class="menu-item"
+        role="menuitem"
+        type="button"
+        disabled={!target}
+        onclick={() => {
+          onassert?.(field);
+          onclose();
+        }}
+      >
         <span>Add assertion</span><code>{checkLabel}</code>
       </button>
       <div class="menu-separator" role="separator"></div>
     {/if}
-    <button class="menu-item" role="menuitem" type="button" onclick={() => { void writeClipboard(fieldText(field.value)); onclose(); }}>
+    <button
+      class="menu-item"
+      role="menuitem"
+      type="button"
+      onclick={() => {
+        void writeClipboard(fieldText(field.value));
+        onclose();
+      }}
+    >
       <span>Copy value</span>
     </button>
   {/if}

@@ -5,23 +5,17 @@
   import VirtualList from './VirtualList.svelte';
   import { vm } from '../stores/app.svelte';
   import { agentActivityStore as activity } from '../stores/agentActivity.svelte';
-  import {
-    AGENT_ACTIVITY_SCOPES, agentActivityClients, agentActivityPlace, agentActivityFilesLabel, agentActivityGroups, agentActivityStatus,
-    agentActivityTime,
-  } from '../agentActivity';
+  import { AGENT_ACTIVITY_SCOPES, agentActivityClients, agentActivityPlace, agentActivityFilesLabel, agentActivityGroups, agentActivityStatus, agentActivityTime } from '../agentActivity';
   import type { AgentActivitySummary } from '../backend';
 
   const clients = $derived(agentActivityClients(activity.client ? [...activity.entries, { client: activity.client } as AgentActivitySummary] : activity.entries));
   const clientOptions = $derived([{ value: '', label: 'All clients' }, ...clients.map(client => ({ value: client, label: client }))]);
   const groups = $derived(agentActivityGroups(activity.entries));
   const filtered = $derived(Boolean(activity.text.trim() || activity.client));
-  type ActivityRow =
-    | { key: string; height: number; kind: 'group'; label: string }
-    | { key: string; height: number; kind: 'entry'; entry: AgentActivitySummary };
-  const rows = $derived(groups.flatMap(group => [
-    { key: `group:${group.label}`, height: 22, kind: 'group', label: group.label } as ActivityRow,
-    ...group.entries.map(entry => ({ key: `entry:${entry.id}`, height: 52.5, kind: 'entry', entry }) as ActivityRow),
-  ]));
+  type ActivityRow = { key: string; height: number; kind: 'group'; label: string } | { key: string; height: number; kind: 'entry'; entry: AgentActivitySummary };
+  const rows = $derived(
+    groups.flatMap(group => [{ key: `group:${group.label}`, height: 22, kind: 'group', label: group.label } as ActivityRow, ...group.entries.map(entry => ({ key: `entry:${entry.id}`, height: 52.5, kind: 'entry', entry }) as ActivityRow)]),
+  );
 
   function open(id: string) {
     vm.openAgentTab();
@@ -36,10 +30,10 @@
 <div class="agent-activity-filters">
   <div class="field field-md field-wrap sidebar-search">
     <svg width="0.75rem" height="0.75rem" viewBox="0 0 13 13" fill="none" aria-hidden="true">
-      <circle cx="5.8" cy="5.8" r="3.8" stroke="currentColor" stroke-width="1.3"/>
-      <path d="M8.7 8.7l2.7 2.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+      <circle cx="5.8" cy="5.8" r="3.8" stroke="currentColor" stroke-width="1.3" />
+      <path d="M8.7 8.7l2.7 2.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
     </svg>
-    <input value={activity.text} oninput={(event) => activity.setText(event.currentTarget.value)} placeholder="Filter tools and files…" aria-label="Filter activity" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="none" />
+    <input value={activity.text} oninput={event => activity.setText(event.currentTarget.value)} placeholder="Filter tools and files…" aria-label="Filter activity" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="none" />
   </div>
   <div class="agent-activity-selects">
     <Select value={activity.allWorkspaces ? 'all' : 'workspace'} options={AGENT_ACTIVITY_SCOPES} className="agent-activity-select" ariaLabel="Workspaces" onChange={value => activity.setAllWorkspaces(value === 'all')} />
@@ -50,28 +44,21 @@
 {#if activity.error}<Notice>{activity.error}</Notice>{/if}
 
 {#if rows.length}
-  <VirtualList
-    {rows}
-    rowHeight={52.5}
-    className="history-list agent-activity-list"
-    role="list"
-    ariaLabel="Agent activity"
-    hasMore={activity.hasMore}
-    loadingMore={activity.loadingMore}
-    onEndReached={() => void activity.loadMore()}
-  >
+  <VirtualList {rows} rowHeight={52.5} className="history-list agent-activity-list" role="list" ariaLabel="Agent activity" hasMore={activity.hasMore} loadingMore={activity.loadingMore} onEndReached={() => void activity.loadMore()}>
     {#snippet row(item)}
       {#if item.kind === 'group'}
         <div class="agent-activity-group" role="presentation">{item.label}</div>
       {:else}
-        {@const entry = item.entry}
-        {@const status = agentActivityStatus(entry)}
-        <div class="history-entry agent-activity-row" class:active={activity.selectedId === entry.id} role="listitem">
+        {const entry = $derived(item.entry)}
+        {const status = $derived(agentActivityStatus(entry))}
+        <div class={['history-entry agent-activity-row', { active: activity.selectedId === entry.id }]} role="listitem">
           <button class="history-entry-main agent-activity-main" type="button" onclick={() => open(entry.id)} aria-current={activity.selectedId === entry.id ? 'true' : undefined}>
             <span class="agent-activity-dot agent-activity-dot-{status.tone}" role="img" aria-label={status.label}></span>
             <span class="agent-activity-tool">{entry.tool}</span>
             <span class="agent-activity-time">{agentActivityTime(entry.time)}</span>
-            <span class="agent-activity-meta">{[activity.allWorkspaces ? agentActivityPlace(entry) : '', entry.client, agentActivityFilesLabel(entry), entry.reverted ? 'restored' : ''].filter(Boolean).join(' · ')}</span>
+            <span class="agent-activity-meta">
+              {[activity.allWorkspaces ? agentActivityPlace(entry) : '', entry.client, agentActivityFilesLabel(entry), entry.reverted ? 'restored' : ''].filter(Boolean).join(' · ')}
+            </span>
           </button>
         </div>
       {/if}
@@ -82,7 +69,13 @@
     <button class="btn btn-secondary" type="button" onclick={clearFilters}>Clear filters</button>
   </EmptyState>
 {:else if activity.loaded}
-  <EmptyState size="sidebar" icon="bird" title="No activity yet" text={activity.allWorkspaces ? 'Tool calls from the Kurlo agent, Codex, Claude Code and MCP clients show up here, with the files they changed.' : 'Nothing was recorded in this workspace yet. Choose All workspaces to see the rest.'} className="history-empty" />
+  <EmptyState
+    size="sidebar"
+    icon="bird"
+    title="No activity yet"
+    text={activity.allWorkspaces ? 'Tool calls from the Kurlo agent, Codex, Claude Code and MCP clients show up here, with the files they changed.' : 'Nothing was recorded in this workspace yet. Choose All workspaces to see the rest.'}
+    className="history-empty"
+  />
 {/if}
 
 <style>

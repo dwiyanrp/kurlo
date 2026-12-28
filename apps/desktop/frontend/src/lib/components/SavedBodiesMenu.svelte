@@ -6,16 +6,9 @@
 
   const vm = editorVm();
 
-  const formats: Record<BodyType, string> = {
-    none: 'No body', json: 'JSON', text: 'Text', xml: 'XML', html: 'HTML', form: 'Form data',
-    urlencoded: 'URL-encoded', binary: 'Binary', graphql: 'GraphQL',
-  };
+  const formats: Record<BodyType, string> = { none: 'No body', json: 'JSON', text: 'Text', xml: 'XML', html: 'HTML', form: 'Form data', urlencoded: 'URL-encoded', binary: 'Binary', graphql: 'GraphQL' };
 
-  const items = $derived(vm.activeBodyVariant
-    ? [{ name: vm.activeBodyVariant, bodyType: vm.bodyType }, ...vm.bodyVariants]
-      .map(({ name, bodyType }) => ({ id: name, name, bodyType }))
-      .sort((a, b) => a.name.localeCompare(b.name))
-    : []);
+  const items = $derived(vm.activeBodyVariant ? [{ name: vm.activeBodyVariant, bodyType: vm.bodyType }, ...vm.bodyVariants].map(({ name, bodyType }) => ({ id: name, name, bodyType })).sort((a, b) => a.name.localeCompare(b.name)) : []);
 
   function suggestName() {
     if (bodyVariantLimitReached(vm)) return '';
@@ -44,12 +37,12 @@
       return;
     }
     if (current === vm.activeBodyVariant) vm.activeBodyVariant = name;
-    else vm.bodyVariants = vm.bodyVariants.map(body => body.name === current ? { ...body, name } : body);
+    else vm.bodyVariants = vm.bodyVariants.map(body => (body.name === current ? { ...body, name } : body));
   }
 
   async function remove(name: string) {
     const id = vm.activeRequestId;
-    if (!await vm.openConfirmDialog('Delete body variant', `Delete “${name}” from the saved variants?`, 'Delete', true)) return;
+    if (!(await vm.openConfirmDialog('Delete body variant', `Delete “${name}” from the saved variants?`, 'Delete', true))) return;
     if (vm.activeRequestId !== id) return;
     if (vm.activeBodyVariant !== name) vm.bodyVariants = vm.bodyVariants.filter(body => body.name !== name);
     else if (vm.bodyVariants.length) selectBodyVariant(vm, vm.bodyVariants[0].name, true);
@@ -64,9 +57,20 @@
 </script>
 
 {#key vm.activeRequestId}
-  <SavedPayloadMenu noun="body variant" {items} selectedId={vm.activeBodyVariant}
-    summary={item => formats[item.bodyType]} {suggestName} {saveProblem}
-    onSave={save} onLoad={name => selectBodyVariant(vm, name)} onSend={send} onRename={rename} onRemove={remove}
-    disabled={vm.loading} canSend={!!vm.url.trim()} --saved-menu-width="17rem"
+  <SavedPayloadMenu
+    noun="body variant"
+    {items}
+    selectedId={vm.activeBodyVariant}
+    summary={item => formats[item.bodyType]}
+    {suggestName}
+    {saveProblem}
+    onSave={save}
+    onLoad={name => selectBodyVariant(vm, name)}
+    onSend={send}
+    onRename={rename}
+    onRemove={remove}
+    disabled={vm.loading}
+    canSend={!!vm.url.trim()}
+    --saved-menu-width="17rem"
   />
 {/key}

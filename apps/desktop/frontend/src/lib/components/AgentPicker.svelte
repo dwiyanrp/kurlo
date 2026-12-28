@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import Chevron from './Chevron.svelte';
   import BirdSpinner from './BirdSpinner.svelte';
   import AddCloseIcon from './AddCloseIcon.svelte';
@@ -72,16 +73,7 @@
   const claudeModel = $derived(claude.models.find(model => model.id === claudeModelId));
 
   type ModelChoice = { id: string; name: string; weakTools?: boolean };
-  type ModelSource = {
-    label: string;
-    models: ModelChoice[];
-    chosen: string;
-    defaultId: string;
-    pick: (id: string) => void;
-    loading?: boolean;
-    error?: string;
-    retry?: () => void;
-  };
+  type ModelSource = { label: string; models: ModelChoice[]; chosen: string; defaultId: string; pick: (id: string) => void; loading?: boolean; error?: string; retry?: () => void };
 
   const source = $derived.by((): ModelSource | null => {
     if (external) {
@@ -96,7 +88,11 @@
     const id = connection.id;
     const models = aiConnectionsStore.models[id] ?? [];
     return {
-      label: connection.label, models, chosen: kurloModel, defaultId: connection.model, pick: pickKurloModel,
+      label: connection.label,
+      models,
+      chosen: kurloModel,
+      defaultId: connection.model,
+      pick: pickKurloModel,
       loading: !models.length && aiConnectionsStore.modelsLoading[id],
       error: !models.length ? aiConnectionsStore.modelsError[id] : '',
       retry: () => void aiConnectionsStore.loadModels(id, true),
@@ -115,9 +111,7 @@
     return terms.length ? models.filter(model => terms.every(term => `${model.name} ${model.id}`.toLowerCase().includes(term))) : models;
   });
 
-  const summary = $derived(external
-    ? codexModel?.name || codexModelId || 'Codex'
-    : usingClaude ? claudeModel?.name || claudeModelId || 'Claude Code' : connection ? (kurloModel || connection.label) : 'No model');
+  const summary = $derived(external ? codexModel?.name || codexModelId || 'Codex' : usingClaude ? claudeModel?.name || claudeModelId || 'Claude Code' : connection ? kurloModel || connection.label : 'No model');
 
   function reveal(item: Element | null | undefined) {
     if (!item) return;
@@ -165,7 +159,10 @@
     modelQuery = '';
     if (!external && !usingClaude && connection) void aiConnectionsStore.loadModels(connection.id);
     await tick();
-    const current = panel?.querySelector<HTMLButtonElement>('.agent-model-option[aria-checked="true"]:not(:disabled)') ?? panel?.querySelector<HTMLButtonElement>('[data-pick][aria-checked="true"]:not(:disabled)') ?? panel?.querySelector<HTMLButtonElement>('[data-pick]:not(:disabled)');
+    const current =
+      panel?.querySelector<HTMLButtonElement>('.agent-model-option[aria-checked="true"]:not(:disabled)') ??
+      panel?.querySelector<HTMLButtonElement>('[data-pick][aria-checked="true"]:not(:disabled)') ??
+      panel?.querySelector<HTMLButtonElement>('[data-pick]:not(:disabled)');
     current?.focus({ preventScroll: true });
     reveal(current);
   }
@@ -233,7 +230,7 @@
     }
     if (event.key === 'Enter' && event.target instanceof HTMLInputElement && !event.isComposing) {
       event.preventDefault();
-      const choice = modelQuery.trim() ? filteredModels[0] : filteredModels.find(model => model.id === source?.chosen) ?? filteredModels[0];
+      const choice = modelQuery.trim() ? filteredModels[0] : (filteredModels.find(model => model.id === source?.chosen) ?? filteredModels[0]);
       if (choice && source && !source.loading && !source.error) source.pick(choice.id);
       return;
     }
@@ -269,13 +266,14 @@
 <svelte:window onpointerdown={onWindowPointerDown} />
 
 {#snippet check()}
-  <svg class="agent-pick-check" width="0.75rem" height="0.75rem" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 6.5 5 9l4.5-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <svg class="agent-pick-check" width="0.75rem" height="0.75rem" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+    <path d="M2.5 6.5 5 9l4.5-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+  </svg>
 {/snippet}
 
 <div class="agent-picker" onfocusout={onFocusOut}>
   <button
-    class="agent-picker-trigger"
-    class:open
+    class={['agent-picker-trigger', { open }]}
     type="button"
     bind:this={trigger}
     aria-haspopup="dialog"
@@ -285,7 +283,9 @@
     {disabled}
   >
     {#if external || usingClaude}
-      <span class="agent-glyph agent-glyph-codex" class:agent-glyph-claude={usingClaude} aria-hidden="true"><AgentGlyph driver={usingClaude ? 'claude-code' : 'codex'} /></span>
+      <span class={['agent-glyph agent-glyph-codex', { 'agent-glyph-claude': usingClaude }]} aria-hidden="true">
+        <AgentGlyph driver={usingClaude ? 'claude-code' : 'codex'} />
+      </span>
       <span class="agent-picker-name">{usingClaude ? 'Claude Code' : 'Codex'}</span>
     {:else}
       <span class="agent-glyph agent-glyph-kurlo" aria-hidden="true"><KurloGlyph size="0.8125rem" /></span>
@@ -296,38 +296,60 @@
 
   {#if open}
     <div class="agent-picker-panel" role="dialog" aria-label="Choose agent and model" tabindex="-1" bind:this={panel} onkeydown={onKeydown} style={panelStyle}>
-      <div class="agent-pick-sources" use:revealOnResize>
+      <div class="agent-pick-sources" {@attach fromAction(revealOnResize)}>
         <div class="agent-pick-section">
           <span class="agent-pick-label">On this computer</span>
           {#if codexReady}
             <div role="radiogroup" aria-label="Codex">
-              <button class="menu-item agent-pick-option agent-pick-connection" class:selected={external} type="button" role="radio" aria-checked={external} data-pick disabled={lockedMode !== null && lockedMode !== 'external'} onclick={pickCodex}>
-                <span class="agent-glyph agent-glyph-codex agent-glyph-lg" aria-hidden="true"><AgentGlyph driver="codex" size="1rem" /></span>
+              <button class={['menu-item agent-pick-option agent-pick-connection', { selected: external }]} type="button" role="radio" aria-checked={external} data-pick disabled={lockedMode !== null && lockedMode !== 'external'} onclick={pickCodex}>
+                <span class="agent-glyph agent-glyph-codex agent-glyph-lg" aria-hidden="true">
+                  <AgentGlyph driver="codex" size="1rem" />
+                </span>
                 <span class="agent-pick-text">
                   <span class="agent-pick-title">Codex</span>
-                  <span class="agent-pick-meta">{external ? (codexModel?.name || codexModelId || codex.account || 'Signed in') : (codex.account || 'Signed in')}</span>
+                  <span class="agent-pick-meta">
+                    {external ? codexModel?.name || codexModelId || codex.account || 'Signed in' : codex.account || 'Signed in'}
+                  </span>
                 </span>
-                <span class="agent-pick-state" class:agent-pick-state-error={Boolean(codex.error)}><span class="agent-dot" class:agent-dot-ok={!codex.error}></span>{codex.error ? 'Unavailable' : 'Ready'}</span>
+                <span class={['agent-pick-state', { 'agent-pick-state-error': Boolean(codex.error) }]}>
+                  <span class={['agent-dot', { 'agent-dot-ok': !codex.error }]}></span>{codex.error ? 'Unavailable' : 'Ready'}
+                </span>
                 {#if external}{@render check()}{/if}
               </button>
             </div>
           {:else}
             <div class="agent-pick-agent">
-              <span class="agent-glyph agent-glyph-codex agent-glyph-lg" aria-hidden="true"><AgentGlyph driver="codex" size="1rem" /></span>
+              <span class="agent-glyph agent-glyph-codex agent-glyph-lg" aria-hidden="true">
+                <AgentGlyph driver="codex" size="1rem" />
+              </span>
               <span class="agent-pick-text">
                 <span class="agent-pick-title">Codex</span>
-                <span class="agent-pick-meta">{#if codex.installed}Not connected{:else if codexConnectionStore.loaded}Not installed{:else}<BirdSpinner size="0.875rem" label="Checking Codex" />{/if}</span>
+                <span class="agent-pick-meta">
+                  {#if codex.installed}Not connected{:else if codexConnectionStore.loaded}Not installed{:else}<BirdSpinner size="0.875rem" label="Checking Codex" />{/if}
+                </span>
               </span>
               <button class="btn btn-secondary btn-xs" type="button" data-pick onclick={() => manage()}>Connect</button>
             </div>
           {/if}
           {#if claude.usable}
             <div role="radiogroup" aria-label="Claude Code">
-              <button class="menu-item agent-pick-option agent-pick-connection" class:selected={usingClaude} type="button" role="radio" aria-checked={usingClaude} data-pick disabled={lockedMode !== null && lockedMode !== 'claude'} onclick={pickClaude}>
-                <span class="agent-glyph agent-glyph-codex agent-glyph-claude agent-glyph-lg" aria-hidden="true"><AgentGlyph driver="claude-code" size="1rem" /></span>
+              <button
+                class={['menu-item agent-pick-option agent-pick-connection', { selected: usingClaude }]}
+                type="button"
+                role="radio"
+                aria-checked={usingClaude}
+                data-pick
+                disabled={lockedMode !== null && lockedMode !== 'claude'}
+                onclick={pickClaude}
+              >
+                <span class="agent-glyph agent-glyph-codex agent-glyph-claude agent-glyph-lg" aria-hidden="true">
+                  <AgentGlyph driver="claude-code" size="1rem" />
+                </span>
                 <span class="agent-pick-text">
                   <span class="agent-pick-title">Claude Code</span>
-                  <span class="agent-pick-meta">{usingClaude ? (claudeModel?.name || claudeModelId || claude.status.account) : (claude.status.account || 'Signed in')}</span>
+                  <span class="agent-pick-meta">
+                    {usingClaude ? claudeModel?.name || claudeModelId || claude.status.account : claude.status.account || 'Signed in'}
+                  </span>
                 </span>
                 <span class="agent-pick-state"><span class="agent-dot agent-dot-ok"></span>Ready</span>
                 {#if usingClaude}{@render check()}{/if}
@@ -335,21 +357,39 @@
             </div>
           {:else}
             <div class="agent-pick-agent">
-              <span class="agent-glyph agent-glyph-codex agent-glyph-claude agent-glyph-lg" aria-hidden="true"><AgentGlyph driver="claude-code" size="1rem" /></span>
-              <span class="agent-pick-text"><span class="agent-pick-title">Claude Code</span><span class="agent-pick-meta">{#if !claude.loaded}<BirdSpinner size="0.875rem" label="Checking Claude Code" />{:else}{claude.status.authenticated ? 'Not connected' : claude.status.installed ? 'Not signed in' : 'Not installed'}{/if}</span></span>
+              <span class="agent-glyph agent-glyph-codex agent-glyph-claude agent-glyph-lg" aria-hidden="true">
+                <AgentGlyph driver="claude-code" size="1rem" />
+              </span>
+              <span class="agent-pick-text">
+                <span class="agent-pick-title">Claude Code</span><span class="agent-pick-meta">
+                  {#if !claude.loaded}<BirdSpinner size="0.875rem" label="Checking Claude Code" />{:else}{claude.status.authenticated ? 'Not connected' : claude.status.installed ? 'Not signed in' : 'Not installed'}{/if}
+                </span>
+              </span>
               <button class="btn btn-secondary btn-xs" type="button" data-pick onclick={() => manage()}>Connect</button>
             </div>
           {/if}
         </div>
 
         <div class="agent-pick-section">
-          <span class="agent-pick-label agent-pick-label-kurlo"><KurloGlyph size="0.75rem" />Kurlo agent · any model</span>
+          <span class="agent-pick-label agent-pick-label-kurlo">
+            <KurloGlyph size="0.75rem" />Kurlo agent · any model
+          </span>
           {#if connections.length}
             <div role="radiogroup" aria-label="Kurlo agent model">
               {#each connections as item (item.id)}
-                {@const selected = !external && !usingClaude && item.id === connection?.id}
-                <button class="menu-item agent-pick-option agent-pick-connection" class:selected type="button" role="radio" aria-checked={selected} data-pick disabled={lockedMode !== null && lockedMode !== 'kurlo'} onclick={() => pickConnection(item.id)}>
-                  <span class="agent-glyph agent-glyph-lg agent-glyph-kind" aria-hidden="true"><AiProviderIcon kind={item.kind} /></span>
+                {const selected = $derived(!external && !usingClaude && item.id === connection?.id)}
+                <button
+                  class={['menu-item agent-pick-option agent-pick-connection', { selected }]}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  data-pick
+                  disabled={lockedMode !== null && lockedMode !== 'kurlo'}
+                  onclick={() => pickConnection(item.id)}
+                >
+                  <span class="agent-glyph agent-glyph-lg agent-glyph-kind" aria-hidden="true">
+                    <AiProviderIcon kind={item.kind} />
+                  </span>
                   <span class="agent-pick-text">
                     <span class="agent-pick-title">{item.label}</span>
                     <span class="agent-pick-meta">{(selected ? kurloModel : item.model) || 'Choose a model'}</span>
@@ -372,41 +412,31 @@
       </div>
 
       {#if source}
-        {@const current = source}
+        {const current = $derived(source)}
         <div class="agent-pick-models">
           <label class="agent-model-search">
-            <svg width="0.75rem" height="0.75rem" viewBox="0 0 13 13" fill="none" aria-hidden="true"><circle cx="5.8" cy="5.8" r="3.8" stroke="currentColor" stroke-width="1.3"/><path d="M8.7 8.7l2.7 2.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+            <svg width="0.75rem" height="0.75rem" viewBox="0 0 13 13" fill="none" aria-hidden="true">
+              <circle cx="5.8" cy="5.8" r="3.8" stroke="currentColor" stroke-width="1.3" /><path d="M8.7 8.7l2.7 2.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+            </svg>
             <input type="search" bind:value={modelQuery} placeholder={`Filter ${current.label} models…`} aria-label={`Filter ${current.label} models`} spellcheck="false" data-pick autocomplete="off" autocorrect="off" autocapitalize="none" />
             {#if models.length && !current.loading && !current.error}
-              <span class="agent-model-count" aria-hidden="true">{modelQuery ? `${filteredModels.length} / ${models.length}` : models.length}</span>
+              <span class="agent-model-count" aria-hidden="true">
+                {modelQuery ? `${filteredModels.length} / ${models.length}` : models.length}
+              </span>
             {/if}
           </label>
           {#if current.loading}
             <span class="agent-model-note"><BirdSpinner size="1.125rem" label="Loading models" /></span>
           {:else if current.error}
-            <span class="agent-model-note agent-model-error" role="alert">{current.error} <button class="btn-link" type="button" onclick={current.retry}>Retry</button></span>
+            <span class="agent-model-note agent-model-error" role="alert">
+              {current.error} <button class="btn-link" type="button" onclick={current.retry}>Retry</button>
+            </span>
           {:else}
-            {@const tabStop = filteredModels.find(model => model.id === current.chosen) ?? filteredModels[0]}
-            <div
-              class="agent-model-list"
-              role="radiogroup"
-              tabindex="-1"
-              aria-label={`${current.label} model`}
-              use:revealOnResize
-              style:--model-count={Math.max(1, Math.min(6, models.length))}
-            >
+            {const tabStop = $derived(filteredModels.find(model => model.id === current.chosen) ?? filteredModels[0])}
+            <div class="agent-model-list" role="radiogroup" tabindex="-1" aria-label={`${current.label} model`} {@attach fromAction(revealOnResize)} style:--model-count={Math.max(1, Math.min(6, models.length))}>
               {#each filteredModels as model (model.id)}
-                {@const chosen = model.id === current.chosen}
-                <button
-                  class="menu-item agent-pick-option agent-model-option"
-                  class:selected={chosen}
-                  type="button"
-                  role="radio"
-                  aria-checked={chosen}
-                  tabindex={model === tabStop ? 0 : -1}
-                  data-pick
-                  onclick={() => current.pick(model.id)}
-                >
+                {const chosen = $derived(model.id === current.chosen)}
+                <button class={['menu-item agent-pick-option agent-model-option', { selected: chosen }]} type="button" role="radio" aria-checked={chosen} tabindex={model === tabStop ? 0 : -1} data-pick onclick={() => current.pick(model.id)}>
                   <span class="agent-pick-title">{model.name || model.id}</span>
                   {#if model.name && model.name !== model.id}<span class="sr-only">{model.id}</span>{/if}
                   {#if model.weakTools}<span class="agent-pick-badge">No tools</span>{/if}
@@ -414,7 +444,9 @@
                   {#if chosen}{@render check()}{/if}
                 </button>
               {:else}
-                <span class="agent-model-note">{models.length ? 'No model matches.' : 'This connection listed no models.'}</span>
+                <span class="agent-model-note">
+                  {models.length ? 'No model matches.' : 'This connection listed no models.'}
+                </span>
               {/each}
             </div>
           {/if}
@@ -454,7 +486,10 @@
     font: inherit;
     font-size: var(--text-label);
     cursor: pointer;
-    transition: background var(--dur-fast), border-color var(--dur-fast), box-shadow var(--dur-fast);
+    transition:
+      background var(--dur-fast),
+      border-color var(--dur-fast),
+      box-shadow var(--dur-fast);
   }
   .agent-picker-trigger:hover:not(:disabled) {
     background: var(--hover);
@@ -624,10 +659,13 @@
   .agent-pick-option:focus-visible {
     box-shadow: inset 0 0 0 1px var(--accent-border-48);
   }
-  .agent-pick-state, .agent-pick-agent > .btn, .agent-model-option > .agent-pick-meta {
+  .agent-pick-state,
+  .agent-pick-agent > .btn,
+  .agent-model-option > .agent-pick-meta {
     flex: none;
   }
-  .agent-pick-connection, .agent-pick-agent {
+  .agent-pick-connection,
+  .agent-pick-agent {
     min-height: 2.5rem;
   }
   .agent-pick-option > .agent-pick-title {

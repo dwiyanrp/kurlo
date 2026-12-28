@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import { pinnedTabLayout } from '../pinnedTabs';
   import PinIcon from './PinIcon.svelte';
   import { floatingMenu } from '../floatingMenu';
@@ -26,7 +27,6 @@
     workspaceMenuOpen = $bindable(false),
     topView = $bindable<TopView>('request'),
     environmentMenuOpen = $bindable(false),
-    // eslint-disable-next-line no-useless-assignment
     sidebarView = $bindable<SidebarView>('collections'),
     switcherDocked = false,
     defaultWorkspace,
@@ -234,7 +234,11 @@
     mutations.observe(list, { childList: true });
     list.addEventListener('scroll', measure, { passive: true });
     measure();
-    return () => { observer.disconnect(); mutations.disconnect(); list.removeEventListener('scroll', measure); };
+    return () => {
+      observer.disconnect();
+      mutations.disconnect();
+      list.removeEventListener('scroll', measure);
+    };
   });
 
   $effect(() => {
@@ -278,8 +282,7 @@
       event.preventDefault();
       event.stopPropagation();
       const current = options.indexOf(document.activeElement as HTMLButtonElement);
-      const next = event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1
-        : event.key === 'ArrowDown' ? (current + 1) % options.length : (Math.max(0, current) + options.length - 1) % options.length;
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1 : event.key === 'ArrowDown' ? (current + 1) % options.length : (Math.max(0, current) + options.length - 1) % options.length;
       options[next].focus();
     }
   }
@@ -359,25 +362,12 @@
       node.classList.toggle('docked', dock && Boolean(shell));
     };
     place(docked);
-    return {
-      update: place,
-      destroy: () => place(false),
-    };
+    return { update: place, destroy: () => place(false) };
   }
 
   const TAB_DRAG_THRESHOLD = 4;
   const TAB_SETTLE_MS = 150;
-  type TabDrag = {
-    id: string;
-    pointerId: number;
-    startX: number;
-    node: HTMLElement;
-    ids: string[];
-    lefts: number[];
-    rights: number[];
-    from: number;
-    active: boolean;
-  };
+  type TabDrag = { id: string; pointerId: number; startX: number; node: HTMLElement; ids: string[]; lefts: number[]; rights: number[]; from: number; active: boolean };
   let tabDrag: TabDrag | null = null;
   let draggedTabId = $state('');
   let draggedTabOffset = $state(0);
@@ -411,17 +401,7 @@
     const from = ids.indexOf(id);
     if (from < 0 || ids.length < 2) return;
     const rects = nodes.map(node => node.getBoundingClientRect());
-    tabDrag = {
-      id,
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      node: nodes[from],
-      ids,
-      lefts: rects.map(rect => rect.left),
-      rights: rects.map(rect => rect.right),
-      from,
-      active: false,
-    };
+    tabDrag = { id, pointerId: event.pointerId, startX: event.clientX, node: nodes[from], ids, lefts: rects.map(rect => rect.left), rights: rects.map(rect => rect.right), from, active: false };
   }
 
   function onRequestTabPointerMove(event: PointerEvent) {
@@ -454,7 +434,9 @@
     tabDrag = drag.active ? drag : null;
     if (!drag.active) return;
     suppressTabClick = true;
-    setTimeout(() => { suppressTabClick = false; }, 0);
+    setTimeout(() => {
+      suppressTabClick = false;
+    }, 0);
     const { from, ids, lefts, rights } = drag;
     const to = tabDropIndex < 0 ? from : tabDropIndex;
     draggedTabOffset = to > from ? rights[to] - rights[from] : to < from ? lefts[to] - lefts[from] : 0;
@@ -467,7 +449,11 @@
       }
       tabsInstant = true;
       endRequestTabDrag();
-      requestAnimationFrame(() => requestAnimationFrame(() => { tabsInstant = false; }));
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          tabsInstant = false;
+        }),
+      );
     }, TAB_SETTLE_MS);
   }
 
@@ -498,9 +484,7 @@
     if (workspaceBlocked) return;
     const trigger = event.currentTarget as HTMLElement;
     const bounds = trigger.getBoundingClientRect();
-    requestTabMenu = trigger.classList.contains('saved-request-tab')
-      ? { id, x: bounds.left, y: bounds.bottom + 4 }
-      : { id, x: event.clientX, y: event.clientY };
+    requestTabMenu = trigger.classList.contains('saved-request-tab') ? { id, x: bounds.left, y: bounds.bottom + 4 } : { id, x: event.clientX, y: event.clientY };
   }
 
   function apiSpecTabTitle() {
@@ -514,7 +498,7 @@
 </script>
 
 {#snippet overviewTab()}
-  <div class="saved-request-tab overview-request-tab" class:active={topView === 'overview'}>
+  <div class={['saved-request-tab overview-request-tab', { active: topView === 'overview' }]}>
     <button class="saved-request-tab-btn" role="tab" type="button" aria-label={overviewLabel} aria-selected={topView === 'overview'} tabindex={topView === 'overview' ? 0 : -1} onclick={() => (topView = 'overview')}>
       {@render overviewIcon()}
       <span class="tab-title">{overviewLabel}</span>
@@ -523,30 +507,45 @@
 {/snippet}
 
 {#snippet requestTab(req: SavedRequest, pinned: boolean)}
-  {@const unsaved = req.isDraft ? (editedDraftIdSet.has(req.id) ? 'Unsaved draft' : '') : dirtyRequestIdSet.has(req.id) ? 'Unsaved changes' : ''}
+  {const unsaved = $derived(req.isDraft ? (editedDraftIdSet.has(req.id) ? 'Unsaved draft' : '') : dirtyRequestIdSet.has(req.id) ? 'Unsaved changes' : '')}
+  {const __cls0 = $derived(!req.isDraft && dirtyRequestIdSet.has(req.id))}
+  {const __cls1 = $derived(Boolean(unsaved))}
   <div
-    class="saved-request-tab"
-    class:pinned
-    class:active={req.id === activeRequestId && topView === 'request'}
-    class:preview={req.id === previewRequestId}
-    class:draft={req.isDraft}
-    class:dirty={!req.isDraft && dirtyRequestIdSet.has(req.id)}
-    class:unsaved={Boolean(unsaved)}
-    class:dragging={draggedTabId === req.id}
-    class:settling={draggedTabId === req.id && tabsSettling}
+    class={[
+      'saved-request-tab',
+      {
+        pinned,
+        active: req.id === activeRequestId && topView === 'request',
+        preview: req.id === previewRequestId,
+        draft: req.isDraft,
+        dirty: __cls0,
+        unsaved: __cls1,
+        dragging: draggedTabId === req.id,
+        settling: draggedTabId === req.id && tabsSettling,
+      },
+    ]}
     data-request-tab-id={req.id}
     style:transform={tabTransform(req.id)}
-    onpointerdown={(event) => onRequestTabPointerDown(event, req.id)}
+    onpointerdown={event => onRequestTabPointerDown(event, req.id)}
     onpointermove={onRequestTabPointerMove}
     onpointerup={onRequestTabPointerUp}
     onpointercancel={onRequestTabPointerCancel}
     onclickcapture={onRequestTabClickCapture}
-    ondragstart={(event) => event.preventDefault()}
-    use:middleClick={workspaceBlocked || pinned ? undefined : () => closeRequestTab(req.id)}
-    oncontextmenu={(event) => openRequestTabMenu(event, req.id)}
+    ondragstart={event => event.preventDefault()}
+    {@attach fromAction(middleClick, () => (workspaceBlocked || pinned ? undefined : () => closeRequestTab(req.id)))}
+    oncontextmenu={event => openRequestTabMenu(event, req.id)}
     role="presentation"
   >
-    <button class="saved-request-tab-btn" role="tab" type="button" aria-selected={req.id === activeRequestId && topView === 'request'} tabindex={req.id === activeRequestId && topView === 'request' ? 0 : -1} onclick={() => switchRequest(req.id)} ondblclick={() => keepRequestTab(req.id)} disabled={workspaceBlocked}>
+    <button
+      class="saved-request-tab-btn"
+      role="tab"
+      type="button"
+      aria-selected={req.id === activeRequestId && topView === 'request'}
+      tabindex={req.id === activeRequestId && topView === 'request' ? 0 : -1}
+      onclick={() => switchRequest(req.id)}
+      ondblclick={() => keepRequestTab(req.id)}
+      disabled={workspaceBlocked}
+    >
       <RequestTypeBadge request={req} variant="tab" />
       <span class="tab-title">{requestTabLabel(req)}</span>
       {#if pinned && unsaved}<span class="pinned-dirty" aria-hidden="true"></span>{/if}
@@ -554,16 +553,31 @@
       {#if req.id === previewRequestId}<span class="sr-only">(Preview)</span>{/if}
     </button>
     {#if pinned}
-      <button class="btn btn-ghost btn-icon btn-xs tab-unpin" type="button" aria-label="Unpin tab" onclick={() => toggleTabPin(req.id)} disabled={workspaceBlocked}><PinIcon /></button>
+      <button class="btn btn-ghost btn-icon btn-xs tab-unpin" type="button" aria-label="Unpin tab" onclick={() => toggleTabPin(req.id)} disabled={workspaceBlocked}>
+        <PinIcon />
+      </button>
     {:else}
-      <button class="tab-close" type="button" onclick={() => closeRequestTab(req.id)} aria-label="Close tab" disabled={workspaceBlocked}><AddCloseIcon /></button>
+      <button class="tab-close" type="button" onclick={() => closeRequestTab(req.id)} aria-label="Close tab" disabled={workspaceBlocked}>
+        <AddCloseIcon />
+      </button>
     {/if}
   </div>
 {/snippet}
 
 {#snippet requestOptions(requests: SavedRequest[])}
   {#each requests as req (req.id)}
-    <button class="menu-item" role="option" class:active={req.id === activeRequestId && topView === 'request'} aria-selected={req.id === activeRequestId && topView === 'request'} type="button" onclick={() => pickTab(() => switchRequest(req.id))} oncontextmenu={(event) => { tabMenuOpen = ''; openRequestTabMenu(event, req.id); }} disabled={workspaceBlocked}>
+    <button
+      class={['menu-item', { active: req.id === activeRequestId && topView === 'request' }]}
+      role="option"
+      aria-selected={req.id === activeRequestId && topView === 'request'}
+      type="button"
+      onclick={() => pickTab(() => switchRequest(req.id))}
+      oncontextmenu={event => {
+        tabMenuOpen = '';
+        openRequestTabMenu(event, req.id);
+      }}
+      disabled={workspaceBlocked}
+    >
       <RequestTypeBadge request={req} variant="tab" />
       <span class="tab-overflow-name">{requestTabLabel(req)}</span>
       {#if dirtyRequestIdSet.has(req.id) || editedDraftIdSet.has(req.id)}<span class="pinned-dirty" aria-label="Unsaved changes"></span>{/if}
@@ -572,81 +586,86 @@
 {/snippet}
 
 {#snippet overviewIcon()}
-  <svg width="0.9375rem" height="0.9375rem" viewBox="0 0 15 15" fill="none" aria-hidden="true"><path d="M2 8.2h4.5M2 4.2h11M2 12.2h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+  <svg width="0.9375rem" height="0.9375rem" viewBox="0 0 15 15" fill="none" aria-hidden="true">
+    <path d="M2 8.2h4.5M2 4.2h11M2 12.2h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+  </svg>
 {/snippet}
 
 {#snippet runnerIcon()}
   <svg width="0.875rem" height="0.875rem" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <circle cx="14.5" cy="4.5" r="2" stroke="currentColor" stroke-width="1.8"/>
-    <path d="M9.5 9.5l3.4-1.8 2.4 3.1 3.2.6M12.2 10.6l-2 4.2-4 1.4M14.7 13.2l-1 3.7 2.5 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="14.5" cy="4.5" r="2" stroke="currentColor" stroke-width="1.8" />
+    <path d="M9.5 9.5l3.4-1.8 2.4 3.1 3.2.6M12.2 10.6l-2 4.2-4 1.4M14.7 13.2l-1 3.7 2.5 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
   </svg>
 {/snippet}
 
 {#snippet gitIcon()}
   <svg width="0.875rem" height="0.875rem" viewBox="0 0 15 15" fill="none" aria-hidden="true">
-    <path d="M4 12.2V4.8a2 2 0 114 0v5.4a2 2 0 104 0V3" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+    <path d="M4 12.2V4.8a2 2 0 114 0v5.4a2 2 0 104 0V3" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" />
   </svg>
 {/snippet}
 
 {#snippet mockIcon()}
   <svg width="0.875rem" height="0.875rem" viewBox="0 0 15 15" fill="none" aria-hidden="true">
-    <rect x="2" y="3" width="11" height="9" rx="1.6" stroke="currentColor" stroke-width="1.35"/>
-    <path d="M2 6.2h11" stroke="currentColor" stroke-width="1.35"/>
+    <rect x="2" y="3" width="11" height="9" rx="1.6" stroke="currentColor" stroke-width="1.35" />
+    <path d="M2 6.2h11" stroke="currentColor" stroke-width="1.35" />
   </svg>
 {/snippet}
 
 {#snippet cookiesIcon()}
   <svg width="0.875rem" height="0.875rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M20.6 13.1A8.5 8.5 0 1 1 10.9 3.4a3 3 0 0 0 3.9 3.9 3 3 0 0 0 3.9 3.9 3 3 0 0 0 1.9 1.9z"/><path d="M8.2 9h.01M11.5 14.2h.01M7.4 16.2h.01M14.8 11.7h.01" stroke-width="2.8"/>
+    <path d="M20.6 13.1A8.5 8.5 0 1 1 10.9 3.4a3 3 0 0 0 3.9 3.9 3 3 0 0 0 3.9 3.9 3 3 0 0 0 1.9 1.9z" /><path d="M8.2 9h.01M11.5 14.2h.01M7.4 16.2h.01M14.8 11.7h.01" stroke-width="2.8" />
   </svg>
 {/snippet}
 
 {#snippet loadtestIcon()}
-  <svg width="0.875rem" height="0.875rem" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 17l5-6 4 3 4-7 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <svg width="0.875rem" height="0.875rem" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path d="M3 17l5-6 4 3 4-7 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+  </svg>
 {/snippet}
 
 {#snippet collectionIcon(collection: Collection)}
-  {@const target = { id: collection.id, workspaceId: collection.workspaceId, folderPath: activeFolderSettingsPath }}
+  {const target = $derived({ id: collection.id, workspaceId: collection.workspaceId, folderPath: activeFolderSettingsPath })}
   {#if collectionIcons.has(target)}
     <CollectionIcon collection={target} size="0.875rem" />
   {:else}
     <svg width="0.875rem" height="0.875rem" viewBox="0 0 15 15" fill="none" aria-hidden="true">
-      <path d="M2.2 4h3.3l1.2 1.2h6.1v6.1a1.2 1.2 0 01-1.2 1.2H3.4a1.2 1.2 0 01-1.2-1.2V4z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
-      <path d="M5 8.2h5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+      <path d="M2.2 4h3.3l1.2 1.2h6.1v6.1a1.2 1.2 0 01-1.2 1.2H3.4a1.2 1.2 0 01-1.2-1.2V4z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" />
+      <path d="M5 8.2h5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
     </svg>
   {/if}
 {/snippet}
 
 {#snippet agentIcon()}
   <svg width="0.875rem" height="0.875rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M12 3.5 13.6 8a2 2 0 0 0 1.4 1.4l4.5 1.6-4.5 1.6a2 2 0 0 0-1.4 1.4L12 18.5 10.4 14A2 2 0 0 0 9 12.6L4.5 11 9 9.4A2 2 0 0 0 10.4 8z"/><path d="M18.5 3v3M17 4.5h3"/>
+    <path d="M12 3.5 13.6 8a2 2 0 0 0 1.4 1.4l4.5 1.6-4.5 1.6a2 2 0 0 0-1.4 1.4L12 18.5 10.4 14A2 2 0 0 0 9 12.6L4.5 11 9 9.4A2 2 0 0 0 10.4 8z" /><path d="M18.5 3v3M17 4.5h3" />
   </svg>
 {/snippet}
 
 {#snippet historyIcon()}
   <svg width="0.875rem" height="0.875rem" viewBox="0 0 15 15" fill="none" aria-hidden="true">
-    <circle cx="7.5" cy="7.5" r="5.5" stroke="currentColor" stroke-width="1.35"/>
-    <path d="M7.5 4.6v3.1l2 1.3" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="7.5" cy="7.5" r="5.5" stroke="currentColor" stroke-width="1.35" />
+    <path d="M7.5 4.6v3.1l2 1.3" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
   </svg>
 {/snippet}
 
 {#snippet environmentItem(environment: Environment, isDefault: boolean)}
-  <button class="menu-item" class:active={environment.id === activeEnvironmentId} type="button" onclick={() => useEnvironment(environment.id)} disabled={workspaceBlocked}>
-    <span class="environment-menu-dot" class:in-use={environment.id === activeEnvironmentId} class:env-colored={Boolean(environment.color)} style:--env-color={environmentColorVar(environment)} aria-hidden="true"></span>
+  <button class={['menu-item', { active: environment.id === activeEnvironmentId }]} type="button" onclick={() => useEnvironment(environment.id)} disabled={workspaceBlocked}>
+    {const __cls2 = $derived(Boolean(environment.color))}
+    <span class={['environment-menu-dot', { 'in-use': environment.id === activeEnvironmentId, 'env-colored': __cls2 }]} style:--env-color={environmentColorVar(environment)} aria-hidden="true"></span>
     <span class="environment-menu-name">{environment.name}</span>
-    {#if isDefault}<small class="environment-menu-default">default</small>{:else if environmentHasValues(environment)}<small>{environmentValueCount(environment)}</small>{/if}
+    {#if isDefault}<small class="environment-menu-default"> default </small>{:else if environmentHasValues(environment)}<small>{environmentValueCount(environment)}</small>{/if}
   </button>
 {/snippet}
 
 <div class="workspace-searchbar titlebar-drag-region">
   <div class="workspace-searchbar-left">
-    <div class="workspace-switcher" use:dockToShell={switcherDocked}>
+    <div class="workspace-switcher" {@attach fromAction(dockToShell, () => switcherDocked)}>
       {#if switcherDocked}
         <div class="workspace-mark"><KurloBird mode="still" branch size="2.75rem" /></div>
       {/if}
       <button class="btn btn-ghost workspace-switcher-trigger" type="button" onclick={toggleWorkspaceMenu} aria-label="Workspace switcher" aria-expanded={workspaceMenuOpen}>
         <svg width="0.9375rem" height="0.9375rem" viewBox="0 0 15 15" fill="none" aria-hidden="true">
-          <path d="M4.5 6V4.2a3 3 0 016 0V6M3.2 6h8.6v6.2H3.2V6z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+          <path d="M4.5 6V4.2a3 3 0 016 0V6M3.2 6h8.6v6.2H3.2V6z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
         </svg>
         <span>{activeWorkspace?.name ?? defaultWorkspace}</span>
         <Chevron />
@@ -655,44 +674,60 @@
         <div class="workspace-menu">
           <div class="workspace-menu-top">
             <input class="field field-md" bind:value={workspaceSearch} placeholder="Filter workspaces…" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="none" />
-            <button class="btn btn-secondary"
-              type="button"
-              onclick={createWorkspace}
-              disabled={workspaceLimitReached}
-            >Create</button>
+            <button class="btn btn-secondary" type="button" onclick={createWorkspace} disabled={workspaceLimitReached}> Create </button>
           </div>
-          <div class="workspace-menu-limit" class:limit-reached={workspaceLimitReached}>
+          <div class={['workspace-menu-limit', { 'limit-reached': workspaceLimitReached }]}>
             {workspaces.length}/{MAX_WORKSPACES} workspaces
           </div>
           <div class="workspace-menu-list">
             {#each filteredWorkspaces as workspace, eachIndex (eachIndex)}
-              <div class="workspace-menu-item" class:active={workspace.id === activeWorkspaceId} class:invalid={workspace.isInvalid}>
+              <div class={['workspace-menu-item', { active: workspace.id === activeWorkspaceId, invalid: workspace.isInvalid }]}>
                 <button class="workspace-menu-select" type="button" onclick={() => switchWorkspace(workspace.id)}>
                   <span class="workspace-lock">
                     {#if workspace.isInvalid}
                       <span class="workspace-menu-badge" aria-hidden="true">!</span>
                     {:else}
                       <svg width="0.875rem" height="0.875rem" viewBox="0 0 15 15" fill="none" aria-hidden="true">
-                        <path d="M4.5 6V4.3a3 3 0 016 0V6M3.2 6h8.6v6.2H3.2V6z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+                        <path d="M4.5 6V4.3a3 3 0 016 0V6M3.2 6h8.6v6.2H3.2V6z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
                       </svg>
                     {/if}
                   </span>
                   <span>{workspace.name}</span>
-                  <small>{workspace.isInvalid ? 'Fix workspace.yml first' : `${workspaceCollectionCountFor(workspace.id)} collections · ${workspaceRequestCountFor(workspace.id)} requests${workspace.apiSpecs?.specs.length ? ` · ${workspace.apiSpecs.specs.length} spec${workspace.apiSpecs.specs.length === 1 ? '' : 's'}` : ''}`}</small>
+                  <small>
+                    {workspace.isInvalid
+                      ? 'Fix workspace.yml first'
+                      : `${workspaceCollectionCountFor(workspace.id)} collections · ${workspaceRequestCountFor(workspace.id)} requests${workspace.apiSpecs?.specs.length ? ` · ${workspace.apiSpecs.specs.length} spec${workspace.apiSpecs.specs.length === 1 ? '' : 's'}` : ''}`}
+                  </small>
                 </button>
                 {#if workspaces.length >= 2}
-                  <button class="btn btn-ghost btn-danger btn-icon workspace-delete-btn" type="button" onclick={(event) => { event.stopPropagation(); deleteWorkspace(workspace.id); }} aria-label="Delete workspace" disabled={workspaceBlocked || workspace.isInvalid}>
+                  <button
+                    class="btn btn-ghost btn-danger btn-icon workspace-delete-btn"
+                    type="button"
+                    onclick={event => {
+                      event.stopPropagation();
+                      deleteWorkspace(workspace.id);
+                    }}
+                    aria-label="Delete workspace"
+                    disabled={workspaceBlocked || workspace.isInvalid}
+                  >
                     <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none" aria-hidden="true">
-                      <path d="M2 3.5h9M5 3.5V2.5h3v1M3.5 3.5l.5 7h5l.5-7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+                      <path d="M2 3.5h9M5 3.5V2.5h3v1M3.5 3.5l.5 7h5l.5-7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
                     </svg>
                   </button>
                 {/if}
               </div>
             {/each}
           </div>
-          <button class="workspace-menu-footer" type="button" onclick={() => { workspaceMenuOpen = false; topView = 'overview'; }}>
+          <button
+            class="workspace-menu-footer"
+            type="button"
+            onclick={() => {
+              workspaceMenuOpen = false;
+              topView = 'overview';
+            }}
+          >
             <svg width="0.875rem" height="0.875rem" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-              <path d="M2 2h4v4H2V2zM8 2h4v4H8V2zM2 8h4v4H2V8zM8 8h4v4H8V8z" stroke="currentColor" stroke-width="1.2"/>
+              <path d="M2 2h4v4H2V2zM8 2h4v4H8V2zM2 8h4v4H2V8zM8 8h4v4H8V8z" stroke="currentColor" stroke-width="1.2" />
             </svg>
             Workspace overview
           </button>
@@ -700,10 +735,11 @@
       {/if}
     </div>
   </div>
-  <div class="request-tab-strip" class:compact-pins={compactPins} role="tablist" use:tabListKeyboard>
+  <div class={['request-tab-strip', { 'compact-pins': compactPins }]} role="tablist" {@attach fromAction(tabListKeyboard)}>
     {#if pinnedRequests.length && !compactPins}
       {#if stripWidth >= 13}{@render overviewTab()}{/if}
-      <div class="pinned-tabs" style:--pin-width={`${pinLayout.width}rem`} class:reordering={Boolean(draggedTabId)} class:instant={tabsInstant}>
+      {const __cls3 = $derived(Boolean(draggedTabId))}
+      <div class={['pinned-tabs', { reordering: __cls3, instant: tabsInstant }]} style:--pin-width={`${pinLayout.width}rem`}>
         {#each visiblePins as req (req.id)}
           {@render requestTab(req, true)}
         {/each}
@@ -713,7 +749,7 @@
               {#if !visiblePins.length}<PinIcon />{/if}+{hiddenPinCount}
             </button>
             {#if tabMenuOpen === 'pins'}
-              <div class="menu tab-overflow-menu" role="listbox" aria-label="Pinned tabs" use:floatingMenu={'end'}>
+              <div class="menu tab-overflow-menu" role="listbox" aria-label="Pinned tabs" {@attach fromAction(floatingMenu, () => 'end' as const)}>
                 <div class="menu-label">Pinned</div>
                 {@render requestOptions(pinnedRequests)}
               </div>
@@ -723,21 +759,26 @@
       </div>
     {/if}
     {#if tabsOverflowing && tabArrowsFit}
-      <button class="btn btn-ghost btn-icon tabbar-icon tab-scroll-btn tab-scroll-prev" type="button" onclick={() => scrollTabs(-1)} aria-label="Scroll tabs left" aria-disabled={!tabsHiddenBefore}><Chevron direction="left" /></button>
+      <button class="btn btn-ghost btn-icon tabbar-icon tab-scroll-btn tab-scroll-prev" type="button" onclick={() => scrollTabs(-1)} aria-label="Scroll tabs left" aria-disabled={!tabsHiddenBefore}>
+        <Chevron direction="left" />
+      </button>
     {/if}
-    <div class="saved-request-tabs" class:reordering={Boolean(draggedTabId)} class:instant={tabsInstant} class:fade-start={tabsHiddenBefore} class:fade-end={tabsHiddenAfter} bind:this={tabListEl}>
+    {const __cls4 = $derived(Boolean(draggedTabId))}
+    <div class={['saved-request-tabs', { reordering: __cls4, instant: tabsInstant, 'fade-start': tabsHiddenBefore, 'fade-end': tabsHiddenAfter }]} bind:this={tabListEl}>
       {#if !pinnedRequests.length}{@render overviewTab()}{/if}
       {#if collectionRunnerOpen}
-        <div class="saved-request-tab runner-tab" class:active={topView === 'runner'} class:dirty={collectionRunnerRunning} use:middleClick={workspaceBlocked ? undefined : closeCollectionRunner}>
+        <div class={['saved-request-tab runner-tab', { active: topView === 'runner', dirty: collectionRunnerRunning }]} {@attach fromAction(middleClick, () => (workspaceBlocked ? undefined : closeCollectionRunner))}>
           <button class="saved-request-tab-btn" role="tab" type="button" aria-selected={topView === 'runner'} tabindex={topView === 'runner' ? 0 : -1} onclick={() => (topView = 'runner')} disabled={workspaceBlocked}>
             {@render runnerIcon()}
             <span class="tab-title">Runner</span>
           </button>
-          <button class="tab-close" type="button" onclick={closeCollectionRunner} aria-label="Close runner tab" disabled={workspaceBlocked}><AddCloseIcon /></button>
+          <button class="tab-close" type="button" onclick={closeCollectionRunner} aria-label="Close runner tab" disabled={workspaceBlocked}>
+            <AddCloseIcon />
+          </button>
         </div>
       {/if}
       {#if gitTabOpen}
-        <div class="saved-request-tab runner-tab git-workspace-tab" class:active={topView === 'git'} class:dirty={gitChangeCount > 0} use:middleClick={closeGitTab}>
+        <div class={['saved-request-tab runner-tab git-workspace-tab', { active: topView === 'git', dirty: gitChangeCount > 0 }]} {@attach fromAction(middleClick, () => closeGitTab)}>
           <button class="saved-request-tab-btn" role="tab" type="button" aria-selected={topView === 'git'} tabindex={topView === 'git' ? 0 : -1} onclick={openGitTab}>
             {@render gitIcon()}
             <span class="tab-title">Git</span>
@@ -745,11 +786,13 @@
               <span class="git-tab-count">{gitChangeCount > 99 ? '99+' : gitChangeCount}</span>
             {/if}
           </button>
-          <button class="tab-close" type="button" onclick={closeGitTab} aria-label="Close Git tab"><AddCloseIcon /></button>
+          <button class="tab-close" type="button" onclick={closeGitTab} aria-label="Close Git tab">
+            <AddCloseIcon />
+          </button>
         </div>
       {/if}
       {#if mockTabOpen}
-        <div class="saved-request-tab runner-tab" class:active={topView === 'mock'} use:middleClick={closeMockTab}>
+        <div class={['saved-request-tab runner-tab', { active: topView === 'mock' }]} {@attach fromAction(middleClick, () => closeMockTab)}>
           <button class="saved-request-tab-btn" role="tab" type="button" aria-selected={topView === 'mock'} tabindex={topView === 'mock' ? 0 : -1} onclick={openMockTab}>
             {@render mockIcon()}
             <span class="tab-title">Mock</span>
@@ -757,67 +800,86 @@
               <span class="mock-tab-dot" aria-label="Mock server is running"></span>
             {/if}
           </button>
-          <button class="tab-close" type="button" onclick={closeMockTab} aria-label="Close Mock tab"><AddCloseIcon /></button>
+          <button class="tab-close" type="button" onclick={closeMockTab} aria-label="Close Mock tab">
+            <AddCloseIcon />
+          </button>
         </div>
       {/if}
       {#if proxyTabOpen}
-        <div class="saved-request-tab runner-tab" class:active={topView === 'proxy'} use:middleClick={closeProxyTab}>
-          <button class="saved-request-tab-btn" role="tab" type="button" aria-selected={topView === 'proxy'} tabindex={topView === 'proxy' ? 0 : -1} onclick={openProxyTab}><ProxyIcon size="0.875rem" strokeWidth={2} /><span class="tab-title">Capture</span>{#if proxyRecording}<span class="mock-tab-dot" aria-label="Capture proxy is recording"></span>{/if}</button>
-          <button class="tab-close" type="button" onclick={closeProxyTab} aria-label="Close Capture tab"><AddCloseIcon /></button>
+        <div class={['saved-request-tab runner-tab', { active: topView === 'proxy' }]} {@attach fromAction(middleClick, () => closeProxyTab)}>
+          <button class="saved-request-tab-btn" role="tab" type="button" aria-selected={topView === 'proxy'} tabindex={topView === 'proxy' ? 0 : -1} onclick={openProxyTab}>
+            <ProxyIcon size="0.875rem" strokeWidth={2} /><span class="tab-title">Capture</span>{#if proxyRecording}<span class="mock-tab-dot" aria-label="Capture proxy is recording"></span>{/if}
+          </button>
+          <button class="tab-close" type="button" onclick={closeProxyTab} aria-label="Close Capture tab">
+            <AddCloseIcon />
+          </button>
         </div>
       {/if}
       {#if cookiesTabOpen}
-        <div class="saved-request-tab runner-tab cookies-tab" class:active={topView === 'cookies'} use:middleClick={workspaceBlocked ? undefined : closeCookiesTab}>
+        <div class={['saved-request-tab runner-tab cookies-tab', { active: topView === 'cookies' }]} {@attach fromAction(middleClick, () => (workspaceBlocked ? undefined : closeCookiesTab))}>
           <button class="saved-request-tab-btn" role="tab" type="button" aria-selected={topView === 'cookies'} tabindex={topView === 'cookies' ? 0 : -1} onclick={openCookiesTab} disabled={workspaceBlocked}>
             {@render cookiesIcon()}
             <span class="tab-title">Cookies</span>
           </button>
-          <button class="tab-close" type="button" onclick={closeCookiesTab} aria-label="Close Cookies tab" disabled={workspaceBlocked}><AddCloseIcon /></button>
+          <button class="tab-close" type="button" onclick={closeCookiesTab} aria-label="Close Cookies tab" disabled={workspaceBlocked}>
+            <AddCloseIcon />
+          </button>
         </div>
       {/if}
       {#if loadTestTabTitle}
-        <div class="saved-request-tab runner-tab loadtest-tab" class:active={topView === 'loadtest'} class:unsaved={Boolean(loadTestTabUnsaved)} use:middleClick={workspaceBlocked ? undefined : closeLoadTestTab}>
+        {const __cls5 = $derived(Boolean(loadTestTabUnsaved))}
+        <div class={['saved-request-tab runner-tab loadtest-tab', { active: topView === 'loadtest', unsaved: __cls5 }]} {@attach fromAction(middleClick, () => (workspaceBlocked ? undefined : closeLoadTestTab))}>
           <button class="saved-request-tab-btn" role="tab" type="button" aria-selected={topView === 'loadtest'} tabindex={topView === 'loadtest' ? 0 : -1} onclick={openLoadTestTab}>
             {@render loadtestIcon()}
             <span class="tab-title">{loadTestTabTitle}</span>
           </button>
-          <button class="tab-close" type="button" onclick={closeLoadTestTab} aria-label="Close load test tab" disabled={workspaceBlocked}><AddCloseIcon /></button>
+          <button class="tab-close" type="button" onclick={closeLoadTestTab} aria-label="Close load test tab" disabled={workspaceBlocked}>
+            <AddCloseIcon />
+          </button>
         </div>
       {/if}
       {#if activeCollectionSettings}
-        <div class="saved-request-tab runner-tab collection-settings-tab" bind:this={collectionTabEl} class:active={topView === 'collection'} use:middleClick={workspaceBlocked ? undefined : closeCollectionSettings}>
+        <div class={['saved-request-tab runner-tab collection-settings-tab', { active: topView === 'collection' }]} bind:this={collectionTabEl} {@attach fromAction(middleClick, () => (workspaceBlocked ? undefined : closeCollectionSettings))}>
           <button class="saved-request-tab-btn" role="tab" type="button" aria-selected={topView === 'collection'} tabindex={topView === 'collection' ? 0 : -1} onclick={() => (topView = 'collection')} disabled={workspaceBlocked}>
             {@render collectionIcon(activeCollectionSettings)}
             <span class="tab-title">{activeFolderSettingsPath.at(-1) ?? activeCollectionSettings.name}</span>
           </button>
-          <button class="tab-close" type="button" onclick={closeCollectionSettings} aria-label="Close collection settings" disabled={workspaceBlocked}><AddCloseIcon /></button>
+          <button class="tab-close" type="button" onclick={closeCollectionSettings} aria-label="Close collection settings" disabled={workspaceBlocked}>
+            <AddCloseIcon />
+          </button>
         </div>
       {/if}
       {#if apiSpecVm.apiSpecView}
-        <div class="saved-request-tab runner-tab apispec-tab" class:active={topView === 'apispec'} use:middleClick={() => apiSpecVm.closeApiSpecView()}>
+        <div class={['saved-request-tab runner-tab apispec-tab', { active: topView === 'apispec' }]} {@attach fromAction(middleClick, () => () => apiSpecVm.closeApiSpecView())}>
           <button class="saved-request-tab-btn" role="tab" type="button" aria-selected={topView === 'apispec'} tabindex={topView === 'apispec' ? 0 : -1} onclick={() => (topView = 'apispec')}>
             <MenuIcon name="docs" />
             <span class="tab-title">{apiSpecTabTitle()}</span>
           </button>
-          <button class="tab-close" type="button" onclick={() => apiSpecVm.closeApiSpecView()} aria-label="Close spec tab"><AddCloseIcon /></button>
+          <button class="tab-close" type="button" onclick={() => apiSpecVm.closeApiSpecView()} aria-label="Close spec tab">
+            <AddCloseIcon />
+          </button>
         </div>
       {/if}
       {#if agentTabOpen}
-        <div class="saved-request-tab runner-tab" class:active={topView === 'agent'} use:middleClick={closeAgentTab}>
+        <div class={['saved-request-tab runner-tab', { active: topView === 'agent' }]} {@attach fromAction(middleClick, () => closeAgentTab)}>
           <button class="saved-request-tab-btn" role="tab" type="button" aria-selected={topView === 'agent'} tabindex={topView === 'agent' ? 0 : -1} onclick={openAgentTab}>
             {@render agentIcon()}
             <span class="tab-title">Agent</span>
           </button>
-          <button class="tab-close" type="button" onclick={closeAgentTab} aria-label="Close agent"><AddCloseIcon /></button>
+          <button class="tab-close" type="button" onclick={closeAgentTab} aria-label="Close agent">
+            <AddCloseIcon />
+          </button>
         </div>
       {/if}
       {#if historyDetailOpen}
-        <div class="saved-request-tab runner-tab" class:active={topView === 'history'} use:middleClick={closeHistoryDetail}>
+        <div class={['saved-request-tab runner-tab', { active: topView === 'history' }]} {@attach fromAction(middleClick, () => closeHistoryDetail)}>
           <button class="saved-request-tab-btn" role="tab" type="button" aria-selected={topView === 'history'} tabindex={topView === 'history' ? 0 : -1} onclick={() => (topView = 'history')}>
             {@render historyIcon()}
             <span class="tab-title">History</span>
           </button>
-          <button class="tab-close" type="button" onclick={closeHistoryDetail} aria-label="Close history entry"><AddCloseIcon /></button>
+          <button class="tab-close" type="button" onclick={closeHistoryDetail} aria-label="Close history entry">
+            <AddCloseIcon />
+          </button>
         </div>
       {/if}
       {#each regularRequests as req (req.id)}
@@ -825,34 +887,45 @@
       {/each}
     </div>
     {#if tabsOverflowing && tabArrowsFit}
-      <button class="btn btn-ghost btn-icon tabbar-icon tab-scroll-btn tab-scroll-next" type="button" onclick={() => scrollTabs(1)} aria-label="Scroll tabs right" aria-disabled={!tabsHiddenAfter}><Chevron direction="right" /></button>
+      <button class="btn btn-ghost btn-icon tabbar-icon tab-scroll-btn tab-scroll-next" type="button" onclick={() => scrollTabs(1)} aria-label="Scroll tabs right" aria-disabled={!tabsHiddenAfter}>
+        <Chevron direction="right" />
+      </button>
     {/if}
-    <button class="btn btn-ghost btn-icon tabbar-icon new-request-tab-btn" type="button" onclick={() => createDraftRequest()} aria-label="New unsaved request" disabled={workspaceBlocked}><AddCloseIcon add /></button>
+    <button class="btn btn-ghost btn-icon tabbar-icon new-request-tab-btn" type="button" onclick={() => createDraftRequest()} aria-label="New unsaved request" disabled={workspaceBlocked}>
+      <AddCloseIcon add />
+    </button>
     {#if showTabMenu}
       <div class="tab-overflow" onfocusout={closeTabMenuOnFocusOut} onkeydowncapture={onTabMenuKeydown} role="presentation">
-        <button class="btn btn-ghost btn-icon tabbar-icon tab-overflow-btn" class:active={tabMenuOpen === 'all'} type="button" onclick={event => toggleTabMenu(event.currentTarget, 'all')} aria-label="All open tabs" aria-haspopup="listbox" aria-expanded={tabMenuOpen === 'all'}>
+        <button
+          class={['btn btn-ghost btn-icon tabbar-icon tab-overflow-btn', { active: tabMenuOpen === 'all' }]}
+          type="button"
+          onclick={event => toggleTabMenu(event.currentTarget, 'all')}
+          aria-label="All open tabs"
+          aria-haspopup="listbox"
+          aria-expanded={tabMenuOpen === 'all'}
+        >
           {#if compactPins}<PinIcon />{:else}<Chevron />{/if}
         </button>
         {#if tabMenuOpen === 'all'}
-          <div class="menu tab-overflow-menu" role="listbox" aria-label="Open tabs" use:floatingMenu={'end'}>
+          <div class="menu tab-overflow-menu" role="listbox" aria-label="Open tabs" {@attach fromAction(floatingMenu, () => 'end' as const)}>
             {#if pinnedRequests.length}
               <div class="menu-label">Pinned</div>
               {@render requestOptions(pinnedRequests)}
               <div class="menu-separator" role="separator"></div>
               <div class="menu-label">Open tabs</div>
             {/if}
-            <button class="menu-item" role="option" class:active={topView === 'overview'} aria-selected={topView === 'overview'} type="button" onclick={() => pickTab(() => (topView = 'overview'))}>
+            <button class={['menu-item', { active: topView === 'overview' }]} role="option" aria-selected={topView === 'overview'} type="button" onclick={() => pickTab(() => (topView = 'overview'))}>
               {@render overviewIcon()}
               <span class="tab-overflow-name">Overview</span>
             </button>
             {#if collectionRunnerOpen}
-              <button class="menu-item" role="option" class:active={topView === 'runner'} aria-selected={topView === 'runner'} type="button" onclick={() => pickTab(() => (topView = 'runner'))} disabled={workspaceBlocked}>
+              <button class={['menu-item', { active: topView === 'runner' }]} role="option" aria-selected={topView === 'runner'} type="button" onclick={() => pickTab(() => (topView = 'runner'))} disabled={workspaceBlocked}>
                 {@render runnerIcon()}
                 <span class="tab-overflow-name">Runner</span>
               </button>
             {/if}
             {#if gitTabOpen}
-              <button class="menu-item" role="option" class:active={topView === 'git'} aria-selected={topView === 'git'} type="button" onclick={() => pickTab(openGitTab)}>
+              <button class={['menu-item', { active: topView === 'git' }]} role="option" aria-selected={topView === 'git'} type="button" onclick={() => pickTab(openGitTab)}>
                 {@render gitIcon()}
                 <span class="tab-overflow-name">Git</span>
               </button>
@@ -864,27 +937,29 @@
               </button>
             {/if}
             {#if mockTabOpen}
-              <button class="menu-item" role="option" class:active={topView === 'mock'} aria-selected={topView === 'mock'} type="button" onclick={() => pickTab(openMockTab)}>
+              <button class={['menu-item', { active: topView === 'mock' }]} role="option" aria-selected={topView === 'mock'} type="button" onclick={() => pickTab(openMockTab)}>
                 {@render mockIcon()}
                 <span class="tab-overflow-name">Mock</span>
               </button>
             {/if}
             {#if cookiesTabOpen}
-              <button class="menu-item" role="option" class:active={topView === 'cookies'} aria-selected={topView === 'cookies'} type="button" onclick={() => pickTab(openCookiesTab)} disabled={workspaceBlocked}>
+              <button class={['menu-item', { active: topView === 'cookies' }]} role="option" aria-selected={topView === 'cookies'} type="button" onclick={() => pickTab(openCookiesTab)} disabled={workspaceBlocked}>
                 {@render cookiesIcon()}
                 <span class="tab-overflow-name">Cookies</span>
               </button>
             {/if}
             {#if loadTestTabTitle}
-              <button class="menu-item" role="option" class:active={topView === 'loadtest'} aria-selected={topView === 'loadtest'} type="button" onclick={() => pickTab(openLoadTestTab)}>
+              <button class={['menu-item', { active: topView === 'loadtest' }]} role="option" aria-selected={topView === 'loadtest'} type="button" onclick={() => pickTab(openLoadTestTab)}>
                 {@render loadtestIcon()}
                 <span class="tab-overflow-name">{loadTestTabTitle}</span>
               </button>
             {/if}
             {#if activeCollectionSettings}
-              <button class="menu-item" role="option" class:active={topView === 'collection'} aria-selected={topView === 'collection'} type="button" onclick={() => pickTab(() => (topView = 'collection'))} disabled={workspaceBlocked}>
+              <button class={['menu-item', { active: topView === 'collection' }]} role="option" aria-selected={topView === 'collection'} type="button" onclick={() => pickTab(() => (topView = 'collection'))} disabled={workspaceBlocked}>
                 {@render collectionIcon(activeCollectionSettings)}
-                <span class="tab-overflow-name">{activeFolderSettingsPath.at(-1) ?? activeCollectionSettings.name}</span>
+                <span class="tab-overflow-name">
+                  {activeFolderSettingsPath.at(-1) ?? activeCollectionSettings.name}
+                </span>
               </button>
             {/if}
             {#if apiSpecVm.apiSpecView}
@@ -894,13 +969,13 @@
               </button>
             {/if}
             {#if agentTabOpen}
-              <button class="menu-item" role="option" class:active={topView === 'agent'} aria-selected={topView === 'agent'} type="button" onclick={() => pickTab(openAgentTab)}>
+              <button class={['menu-item', { active: topView === 'agent' }]} role="option" aria-selected={topView === 'agent'} type="button" onclick={() => pickTab(openAgentTab)}>
                 {@render agentIcon()}
                 <span class="tab-overflow-name">Agent</span>
               </button>
             {/if}
             {#if historyDetailOpen}
-              <button class="menu-item" role="option" class:active={topView === 'history'} aria-selected={topView === 'history'} type="button" onclick={() => pickTab(() => (topView = 'history'))}>
+              <button class={['menu-item', { active: topView === 'history' }]} role="option" aria-selected={topView === 'history'} type="button" onclick={() => pickTab(() => (topView = 'history'))}>
                 {@render historyIcon()}
                 <span class="tab-overflow-name">History</span>
               </button>
@@ -914,9 +989,18 @@
   <div class="titlebar-grab" aria-hidden="true"></div>
   <div class="searchbar-right">
     <div class="environment-switcher">
-      <button class="btn btn-ghost select-trigger environment-select" class:env-none={!activeEnvironmentId} class:env-colored={Boolean(activeEnvironmentColor)} style:--env-color={activeEnvironmentColor} type="button" onclick={toggleEnvironmentMenu} aria-label={activeEnvironmentId ? environmentLabel() : 'Select environment'} aria-expanded={environmentMenuOpen} disabled={workspaceBlocked}>
+      {const __cls6 = $derived(Boolean(activeEnvironmentColor))}
+      <button
+        class={['btn btn-ghost select-trigger environment-select', { 'env-none': !activeEnvironmentId, 'env-colored': __cls6 }]}
+        style:--env-color={activeEnvironmentColor}
+        type="button"
+        onclick={toggleEnvironmentMenu}
+        aria-label={activeEnvironmentId ? environmentLabel() : 'Select environment'}
+        aria-expanded={environmentMenuOpen}
+        disabled={workspaceBlocked}
+      >
         <svg class="environment-select-icon" width="0.875rem" height="0.875rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-          <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>
+          <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" /><circle cx="15" cy="6" r="2" /><circle cx="9" cy="12" r="2" /><circle cx="17" cy="18" r="2" />
         </svg>
         <span>{environmentLabel()}</span>
         <Chevron />
@@ -924,9 +1008,20 @@
       {#if environmentMenuOpen}
         <div class="menu environment-menu">
           {#if environmentSearchVisible}
-            <input class="field field-sm environment-menu-search" type="search" bind:value={environmentQuery} onkeydown={onEnvironmentSearchKeydown} placeholder="Filter environments…" aria-label="Filter environments" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" />
+            <input
+              class="field field-sm environment-menu-search"
+              type="search"
+              bind:value={environmentQuery}
+              onkeydown={onEnvironmentSearchKeydown}
+              placeholder="Filter environments…"
+              aria-label="Filter environments"
+              autocomplete="off"
+              spellcheck="false"
+              autocorrect="off"
+              autocapitalize="none"
+            />
           {/if}
-          <div class="environment-menu-list" use:revealActiveEnvironment>
+          <div class="environment-menu-list" {@attach fromAction(revealActiveEnvironment)}>
             {#if environmentMatches}
               {#each environmentMatches as environment (environment.id)}
                 {@render environmentItem(environment, environmentMenu?.scoped === true && environment.id === environmentMenu.defaultId)}
@@ -934,7 +1029,7 @@
                 <div class="environment-menu-empty">No environment matches</div>
               {/each}
             {:else}
-              <button class="menu-item" class:active={!activeEnvironmentId} type="button" onclick={() => useEnvironment('')} disabled={workspaceBlocked}>
+              <button class={['menu-item', { active: !activeEnvironmentId }]} type="button" onclick={() => useEnvironment('')} disabled={workspaceBlocked}>
                 <span class="environment-menu-dot none" aria-hidden="true"></span>
                 <span class="environment-menu-name">No environment</span>
               </button>
@@ -963,7 +1058,16 @@
             {/if}
           </div>
           <div class="menu-separator" role="separator"></div>
-          <button class="menu-item" type="button" onclick={() => { environmentMenuOpen = false; sidebarView = 'environments'; topView = 'environment'; }} disabled={workspaceBlocked}>
+          <button
+            class="menu-item"
+            type="button"
+            onclick={() => {
+              environmentMenuOpen = false;
+              sidebarView = 'environments';
+              topView = 'environment';
+            }}
+            disabled={workspaceBlocked}
+          >
             <MenuIcon name="settings" />
             <span class="environment-menu-name">Manage environments</span>
           </button>

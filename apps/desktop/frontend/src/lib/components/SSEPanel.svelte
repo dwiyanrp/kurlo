@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import { droppedSummary } from '../streamRetention';
   import { chainWheel } from '../chainWheel';
   import ShowMore from './ShowMore.svelte';
@@ -132,7 +133,7 @@
   let filteredEvents = $derived.by(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q && eventFilter === 'all') return events;
-    return events.filter((e) => {
+    return events.filter(e => {
       if (!matchesStreamFilter(eventFilter, e.isSystem || e.isError ? 'system' : 'incoming')) return false;
       if (!q) return true;
       return e.event.toLowerCase().includes(q) || e.data.toLowerCase().includes(q) || (e.message ?? '').toLowerCase().includes(q);
@@ -146,9 +147,11 @@
     return ev?.entryId ?? events.length;
   });
 
-  let streamSize = $derived.by(() => events.reduce((total, ev) => {
-    return total + byteLength(ev.data || ev.message || '');
-  }, 0));
+  let streamSize = $derived.by(() =>
+    events.reduce((total, ev) => {
+      return total + byteLength(ev.data || ev.message || '');
+    }, 0),
+  );
 
   $effect(() => {
     const latest = latestEntryId;
@@ -214,50 +217,48 @@
   }
 
   function toggleExpand(key: number) {
-    expandedIds = expandedIds.has(key)
-      ? new Set([...expandedIds].filter(item => item !== key))
-      : new Set([...expandedIds, key]);
+    expandedIds = expandedIds.has(key) ? new Set([...expandedIds].filter(item => item !== key)) : new Set([...expandedIds, key]);
   }
 
   function formatTime(ts: number): string {
-    return new Date(ts).toLocaleTimeString('en-GB', {
-      hour: '2-digit', minute: '2-digit', second: '2-digit',
-    });
+    return new Date(ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   }
 
   function badgeClass(event: string, isError?: boolean, isSystem?: boolean): string {
-    if (isError)  return 'sse-badge-error';
+    if (isError) return 'sse-badge-error';
     const lower = event.toLowerCase();
     if (isSystem) {
       if (['connected', 'connect', 'open'].includes(lower)) return 'sse-badge-connected';
       if (['disconnected', 'disconnect', 'close', 'closed'].includes(lower)) return 'sse-badge-disconnected';
       return 'sse-badge-system';
     }
-    const map: Record<string, string> = {
-      error:        'sse-badge-error',
-      notification: 'sse-badge-notification',
-      info:         'sse-badge-info',
-      ping:         'sse-badge-ping',
-      heartbeat:    'sse-badge-ping',
-      message:      'sse-badge-message',
-    };
+    const map: Record<string, string> = { error: 'sse-badge-error', notification: 'sse-badge-notification', info: 'sse-badge-info', ping: 'sse-badge-ping', heartbeat: 'sse-badge-ping', message: 'sse-badge-message' };
     return map[lower] ?? 'sse-badge-default';
   }
 
   function tryFormatJson(data: string): string {
-    try { return JSON.stringify(JSON.parse(data), null, 2); } catch { return data; }
+    try {
+      return JSON.stringify(JSON.parse(data), null, 2);
+    } catch {
+      return data;
+    }
   }
 
   function isJson(data: string): boolean {
     const trimmed = data.trim();
     if (!trimmed || (trimmed[0] !== '{' && trimmed[0] !== '[')) return false;
-    try { JSON.parse(trimmed); return true; } catch { return false; }
+    try {
+      JSON.parse(trimmed);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   function renderEventDataHtml(data: string): string {
     const json = isJson(data);
     return renderResponseBodyLines(json ? tryFormatJson(data) : data, json, searchQuery, 0)
-      .map((line) => line.html)
+      .map(line => line.html)
       .join('\n');
   }
 
@@ -341,7 +342,7 @@
     const h = Math.floor(secs / 3600);
     const m = Math.floor((secs % 3600) / 60);
     const s = secs % 60;
-    if (h > 0) return [h, m, s].map((v) => String(v).padStart(2, '0')).join(':');
+    if (h > 0) return [h, m, s].map(v => String(v).padStart(2, '0')).join(':');
     return `${m}:${String(s).padStart(2, '0')}`;
   }
 
@@ -349,7 +350,10 @@
 
   let elapsed = $state('00:00:00');
   $effect(() => {
-    if (status !== 'connected') { elapsed = '0 ms'; return; }
+    if (status !== 'connected') {
+      elapsed = '0 ms';
+      return;
+    }
     elapsed = formatElapsed(elapsedMs(connectedAt));
     const id = setInterval(() => {
       elapsed = formatElapsed(elapsedMs(connectedAt));
@@ -365,141 +369,150 @@
 
 {#snippet streamMeta()}
   {#if hasRequestTiming}
-    <span class="stream-meta-item"><span class="sse-summary-dot"></span><ResponseTimeTooltip timings={timings} total={requestDuration} streaming /></span>
+    <span class="stream-meta-item">
+      <span class="sse-summary-dot"></span><ResponseTimeTooltip {timings} total={requestDuration} streaming />
+    </span>
   {/if}
   {#if status === 'error'}
-    <span class="stream-meta-item"><span class="sse-summary-dot"></span><span class="sse-status-error">{friendlySSEError(error)}</span></span>
+    <span class="stream-meta-item">
+      <span class="sse-summary-dot"></span><span class="sse-status-error">{friendlySSEError(error)}</span>
+    </span>
   {/if}
   {#if status === 'connected'}
-    <span class="stream-meta-item"><span class="sse-summary-dot"></span><span class="sse-stream-elapsed">{elapsed}</span></span>
+    <span class="stream-meta-item">
+      <span class="sse-summary-dot"></span><span class="sse-stream-elapsed">{elapsed}</span>
+    </span>
     <span class="sse-summary-url">{connectedUrl}</span>
   {/if}
 {/snippet}
 
 {#if pristine}
-<div class="sse-panel">
-  <ResponseIdleState kind="sse" />
-</div>
+  <div class="sse-panel">
+    <ResponseIdleState kind="sse" />
+  </div>
 {:else}
-<div class="sse-panel">
-  <StreamHeader
-    count={events.length}
-    total={received}
-    noun="event"
-    size={streamSize}
-    tabs={[{ id: 'messages', label: 'Messages', badge: Math.max(events.length, received) }, { id: 'headers', label: 'Headers', badge: headers.length || undefined }]}
-    bind:tab={sseTab}
-    bind:filter={eventFilter}
-    filterOptions={eventFilterOptions}
-    filterLabel="Event filter"
-    bind:query={searchQuery}
-    bind:searchOpen
-    matched={filteredEvents.length}
-    {canRestore}
-    {onRestore}
-    {onClear}
-    status={showStatusBadge() ? statusSummary : undefined}
-    meta={streamMeta}
-  />
-  {#if status === 'connecting'}
-    <div class="realtime-progress" aria-hidden="true"><span></span></div>
-  {/if}
+  <div class="sse-panel">
+    <StreamHeader
+      count={events.length}
+      total={received}
+      noun="event"
+      size={streamSize}
+      tabs={[
+        { id: 'messages', label: 'Messages', badge: Math.max(events.length, received) },
+        { id: 'headers', label: 'Headers', badge: headers.length || undefined },
+      ]}
+      bind:tab={sseTab}
+      bind:filter={eventFilter}
+      filterOptions={eventFilterOptions}
+      filterLabel="Event filter"
+      bind:query={searchQuery}
+      bind:searchOpen
+      matched={filteredEvents.length}
+      {canRestore}
+      {onRestore}
+      {onClear}
+      status={showStatusBadge() ? statusSummary : undefined}
+      meta={streamMeta}
+    />
+    {#if status === 'connecting'}
+      <div class="realtime-progress" aria-hidden="true"><span></span></div>
+    {/if}
 
-  {#if sseTab === 'messages'}
-    <div class="sse-event-list" bind:this={listEl} onscroll={onScroll} role="log" aria-live="polite">
-      {#if !atTop && newMessagesBadge > 0}
-        <div class="sio-new-top-wrap">
-          <button class="btn btn-primary btn-sm sse-new-messages-btn" type="button" onclick={jumpToTop}>
-            <svg width="0.75rem" height="0.75rem" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-              <path d="M6 10V2M3 5l3-3 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            {newMessagesBadge > 999 ? '999+' : newMessagesBadge} new message{newMessagesBadge !== 1 ? 's' : ''}
-          </button>
-        </div>
-      {/if}
-      {#if events.length === 0}
-        <EmptyState title={status === 'connected' ? 'No events yet' : 'No events'} className="sse-empty-state" />
-      {:else if filteredEvents.length === 0}
-        <EmptyState title={streamEmptyLabel('event', eventFilter, searchQuery)} className="sse-empty-state">
-          <button class="btn btn-ghost btn-sm" type="button" onclick={clearFilters}>Clear filter</button>
-        </EmptyState>
-      {:else}
-        {#each visibleReversedEvents as ev, idx (entryKey(ev, idx))}
-          {@const key = entryKey(ev, idx)}
-          {@const expanded = expandedIds.has(key)}
-          {@const hasExpandable = !ev.isSystem && !ev.isError && !!ev.data}
-
-          <div
-            class="sse-event-row"
-            class:sse-event-system={ev.isSystem}
-            class:sse-event-connected={ev.isSystem && badgeClass(ev.event, ev.isError, ev.isSystem) === 'sse-badge-connected'}
-            class:sse-event-disconnected={ev.isSystem && badgeClass(ev.event, ev.isError, ev.isSystem) === 'sse-badge-disconnected'}
-            class:sse-event-error={ev.isError}
-          >
-            <button
-              class="sse-event-main"
-              type="button"
-              disabled={!hasExpandable}
-              onclick={() => hasExpandable && toggleExpand(key)}
-            >
-              <span class="sse-event-arrow" aria-hidden="true">
-                {#if ev.isSystem || ev.isError}
-                  <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none">
-                    <circle cx="6.5" cy="6.5" r="5.5" stroke="currentColor" stroke-width="1.2"/>
-                    <path d="M6.5 4v3.5M6.5 9.5v.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
-                  </svg>
-                {:else}
-                  <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none">
-                    <path d="M6.5 2v9M3 8l3.5 3L10 8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                {/if}
-              </span>
-
-              <span class="sse-badge {badgeClass(ev.event, ev.isError, ev.isSystem)}">
-                {ev.isError ? 'error' : ev.event || 'system'}
-              </span>
-
-              <span class="sse-event-preview">
-                {eventPreview(ev)}
-              </span>
-
-              <span class="sse-event-time">{formatTime(ev.timestamp)}</span>
-
-              {#if hasExpandable}
-                <span class="sse-expand-chevron" style="transform: rotate({expanded ? 180 : 0}deg)" aria-hidden="true">
-                  <Chevron />
-                </span>
-              {/if}
+    {#if sseTab === 'messages'}
+      <div class="sse-event-list" bind:this={listEl} onscroll={onScroll} role="log" aria-live="polite">
+        {#if !atTop && newMessagesBadge > 0}
+          <div class="sio-new-top-wrap">
+            <button class="btn btn-primary btn-sm sse-new-messages-btn" type="button" onclick={jumpToTop}>
+              <svg width="0.75rem" height="0.75rem" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                <path d="M6 10V2M3 5l3-3 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              {newMessagesBadge > 999 ? '999+' : newMessagesBadge} new message{newMessagesBadge !== 1 ? 's' : ''}
             </button>
-
-            {#if expanded && hasExpandable}
-              <div class="sse-event-body">
-                <!-- eslint-disable-next-line svelte/no-at-html-tags -->
-                <pre use:chainWheel class="sse-event-data-viewer sse-event-pre" class:sse-event-data-json={isJson(ev.data)}><code>{@html renderEventDataHtml(ev.data)}</code></pre>
-              </div>
-            {/if}
           </div>
-        {/each}
-        <ShowMore older className="sse-pagination-row" shown={visibleReversedEvents.length} total={filteredEvents.length} step={REALTIME_PAGE_SIZE} onmore={() => (visibleEventCount = Math.min(filteredEvents.length, visibleEventCount + REALTIME_PAGE_SIZE))} />
-        {#if received > events.length}
-          <div class="show-more sse-pagination-row stream-dropped-note">{droppedSummary(events.length, received, 'event')}</div>
         {/if}
-      {/if}
-    </div>
+        {#if events.length === 0}
+          <EmptyState title={status === 'connected' ? 'No events yet' : 'No events'} className="sse-empty-state" />
+        {:else if filteredEvents.length === 0}
+          <EmptyState title={streamEmptyLabel('event', eventFilter, searchQuery)} className="sse-empty-state">
+            <button class="btn btn-ghost btn-sm" type="button" onclick={clearFilters}>Clear filter</button>
+          </EmptyState>
+        {:else}
+          {#each visibleReversedEvents as ev, idx (entryKey(ev, idx))}
+            {const key = $derived(entryKey(ev, idx))}
+            {const expanded = $derived(expandedIds.has(key))}
+            {const hasExpandable = $derived(!ev.isSystem && !ev.isError && !!ev.data)}
 
-  {:else}
-    <div class="response-headers-table sse-headers-table">
-      {#if headers.length}
-        {#each headers as h, eachIndex (eachIndex)}
-          <div class="resp-header-row">
-            <span class="resp-header-key">{h.key}</span>
-            <span class="resp-header-val">{h.value}</span>
-          </div>
-        {/each}
-      {:else}
-        <EmptyState title="No response headers yet" className="sse-empty-state" />
-      {/if}
-    </div>
-  {/if}
-</div>
+            {const __cls0 = $derived(ev.isSystem && badgeClass(ev.event, ev.isError, ev.isSystem) === 'sse-badge-connected')}
+            {const __cls1 = $derived(ev.isSystem && badgeClass(ev.event, ev.isError, ev.isSystem) === 'sse-badge-disconnected')}
+            <div class={['sse-event-row', { 'sse-event-system': ev.isSystem, 'sse-event-connected': __cls0, 'sse-event-disconnected': __cls1, 'sse-event-error': ev.isError }]}>
+              <button class="sse-event-main" type="button" disabled={!hasExpandable} onclick={() => hasExpandable && toggleExpand(key)}>
+                <span class="sse-event-arrow" aria-hidden="true">
+                  {#if ev.isSystem || ev.isError}
+                    <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none">
+                      <circle cx="6.5" cy="6.5" r="5.5" stroke="currentColor" stroke-width="1.2" />
+                      <path d="M6.5 4v3.5M6.5 9.5v.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+                    </svg>
+                  {:else}
+                    <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none">
+                      <path d="M6.5 2v9M3 8l3.5 3L10 8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  {/if}
+                </span>
+
+                <span class="sse-badge {badgeClass(ev.event, ev.isError, ev.isSystem)}">
+                  {ev.isError ? 'error' : ev.event || 'system'}
+                </span>
+
+                <span class="sse-event-preview">
+                  {eventPreview(ev)}
+                </span>
+
+                <span class="sse-event-time">{formatTime(ev.timestamp)}</span>
+
+                {#if hasExpandable}
+                  <span class="sse-expand-chevron" style="transform: rotate({expanded ? 180 : 0}deg)" aria-hidden="true">
+                    <Chevron />
+                  </span>
+                {/if}
+              </button>
+
+              {#if expanded && hasExpandable}
+                <div class="sse-event-body">
+                  <!-- eslint-disable svelte/no-at-html-tags -->
+                  <pre {@attach fromAction(chainWheel)} class={['sse-event-data-viewer sse-event-pre', { 'sse-event-data-json': isJson(ev.data) }]}><code>{@html renderEventDataHtml(ev.data)}</code></pre>
+                  <!-- eslint-enable svelte/no-at-html-tags -->
+                </div>
+              {/if}
+            </div>
+          {/each}
+          <ShowMore
+            older
+            className="sse-pagination-row"
+            shown={visibleReversedEvents.length}
+            total={filteredEvents.length}
+            step={REALTIME_PAGE_SIZE}
+            onmore={() => (visibleEventCount = Math.min(filteredEvents.length, visibleEventCount + REALTIME_PAGE_SIZE))}
+          />
+          {#if received > events.length}
+            <div class="show-more sse-pagination-row stream-dropped-note">
+              {droppedSummary(events.length, received, 'event')}
+            </div>
+          {/if}
+        {/if}
+      </div>
+    {:else}
+      <div class="response-headers-table sse-headers-table">
+        {#if headers.length}
+          {#each headers as h, eachIndex (eachIndex)}
+            <div class="resp-header-row">
+              <span class="resp-header-key">{h.key}</span>
+              <span class="resp-header-val">{h.value}</span>
+            </div>
+          {/each}
+        {:else}
+          <EmptyState title="No response headers yet" className="sse-empty-state" />
+        {/if}
+      </div>
+    {/if}
+  </div>
 {/if}

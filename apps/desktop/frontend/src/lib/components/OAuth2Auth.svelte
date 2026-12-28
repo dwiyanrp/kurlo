@@ -38,9 +38,7 @@
     onRefresh: () => unknown;
   } = $props();
 
-  const GRANT_LABELS: Record<string, string> = {
-    client_credentials: 'Client credentials', authorization_code: 'Authorization code', device_code: 'Device code', password: 'Password',
-  };
+  const GRANT_LABELS: Record<string, string> = { client_credentials: 'Client credentials', authorization_code: 'Authorization code', device_code: 'Device code', password: 'Password' };
 
   let draft = $state<AuthState | null>(null);
   let saving = $state(false);
@@ -48,24 +46,24 @@
   const profiles = $derived(vm.oauth2Profiles());
   const profileId = $derived(auth.oauth2ProfileId);
   const profile = $derived(profiles.find(candidate => candidate.id === profileId));
-  const options = $derived([
-    { value: '', label: 'Custom settings' },
-    ...profiles.map(item => ({ value: item.id, label: item.name })),
-    ...(profileId && !profile ? [{ value: profileId, label: 'Deleted profile' }] : []),
-  ]);
+  const options = $derived([{ value: '', label: 'Custom settings' }, ...profiles.map(item => ({ value: item.id, label: item.name })), ...(profileId && !profile ? [{ value: profileId, label: 'Deleted profile' }] : [])]);
   const environmentName = $derived(vm.environments.find(environment => environment.id === vm.activeEnvironmentId)?.name ?? '');
   const tokenLabel = $derived(environmentName ? `Token for ${environmentName}` : 'Token without an environment');
   const tokenAuth = $derived(profile ? authFromProfile(profile, vm.oauth2ProfileTokens[profile.id]?.[vm.activeEnvironmentId]) : null);
   const tokenOwner = $derived(profileTokenOwner(profileId, vm.activeEnvironmentId));
   const profileBusy = $derived(vm.oauth2Loading && vm.oauth2RequestId === tokenOwner);
   const uses = $derived(profile ? vm.oauth2ProfileUses(profile.id) : 0);
-  const summary = $derived(profile ? [
-    ['Grant type', GRANT_LABELS[profile.auth.oauth2GrantType ?? ''] ?? GRANT_LABELS.client_credentials],
-    ['Token URL', profile.auth.oauth2TokenURL],
-    ['Username', profile.auth.oauth2GrantType === 'password' ? profile.auth.oauth2Username ?? '' : ''],
-    ['Client ID', profile.auth.oauth2ClientID],
-    ['Scope', profile.auth.oauth2Scope],
-  ].filter(([, value]) => value) : []);
+  const summary = $derived(
+    profile
+      ? [
+          ['Grant type', GRANT_LABELS[profile.auth.oauth2GrantType ?? ''] ?? GRANT_LABELS.client_credentials],
+          ['Token URL', profile.auth.oauth2TokenURL],
+          ['Username', profile.auth.oauth2GrantType === 'password' ? (profile.auth.oauth2Username ?? '') : ''],
+          ['Client ID', profile.auth.oauth2ClientID],
+          ['Scope', profile.auth.oauth2Scope],
+        ].filter(([, value]) => value)
+      : [],
+  );
 
   $effect(() => {
     void ownerKey;
@@ -109,11 +107,46 @@
   <Select value={profileId} {options} {disabled} className="auth-field-select" ariaLabel="OAuth 2.0 profile" onChange={select} />
   {#if profile}
     <OverflowMenu label="Profile actions" resetKey={profileId}>
-      {#snippet trigger()}<svg width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.25"/><circle cx="8" cy="8" r="1.25"/><circle cx="13" cy="8" r="1.25"/></svg>{/snippet}
+      {#snippet trigger()}<svg width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <circle cx="3" cy="8" r="1.25" /><circle cx="8" cy="8" r="1.25" /><circle cx="13" cy="8" r="1.25" />
+        </svg>{/snippet}
       {#snippet children(close)}
-        <button class="menu-item" type="button" role="menuitem" {disabled} onclick={() => { close(); draft = { ...profile.auth }; }}><MenuIcon name="settings" />Edit settings</button>
-        <button class="menu-item" type="button" role="menuitem" {disabled} onclick={() => { close(); void vm.renameOAuth2Profile(profile.id); }}><MenuIcon name="rename" />Rename</button>
-        <button class="menu-item danger" type="button" role="menuitem" {disabled} onclick={() => { close(); void vm.deleteOAuth2Profile(profile.id); }}><MenuIcon name="trash" />Delete</button>
+        <button
+          class="menu-item"
+          type="button"
+          role="menuitem"
+          {disabled}
+          onclick={() => {
+            close();
+            draft = { ...profile.auth };
+          }}
+        >
+          <MenuIcon name="settings" />Edit settings
+        </button>
+        <button
+          class="menu-item"
+          type="button"
+          role="menuitem"
+          {disabled}
+          onclick={() => {
+            close();
+            void vm.renameOAuth2Profile(profile.id);
+          }}
+        >
+          <MenuIcon name="rename" />Rename
+        </button>
+        <button
+          class="menu-item danger"
+          type="button"
+          role="menuitem"
+          {disabled}
+          onclick={() => {
+            close();
+            void vm.deleteOAuth2Profile(profile.id);
+          }}
+        >
+          <MenuIcon name="trash" />Delete
+        </button>
       {/snippet}
     </OverflowMenu>
   {:else if !profileId}
@@ -122,19 +155,33 @@
 </div>
 
 {#if profile && draft}
-  <p class="field-label-hint">Changes apply everywhere this profile is selected ({uses}). Its tokens are removed when you save.</p>
+  <p class="field-label-hint">
+    Changes apply everywhere this profile is selected ({uses}). Its tokens are removed when you save.
+  </p>
   <OAuth2Fields bind:auth={() => draft as OAuth2FormFields, value => (draft = { ...(draft ?? emptyAuthState()), ...value })} idPrefix={`${idPrefix}-profile`} {suggestions} />
   <div class="oauth2-token-row">
-    <button class="btn btn-primary" type="button" disabled={disabled || saving} onclick={saveDraft}>Save profile</button>
+    <button class="btn btn-primary" type="button" disabled={disabled || saving} onclick={saveDraft}> Save profile </button>
     <button class="btn btn-secondary" type="button" onclick={() => (draft = null)}>Cancel</button>
   </div>
 {:else if profile && tokenAuth}
   <dl class="oauth2-profile-summary">
-    {#each summary as [name, value] (name)}<dt>{name}</dt><dd>{value}</dd>{/each}
+    {#each summary as [name, value] (name)}<dt>{name}</dt>
+      <dd>{value}</dd>{/each}
   </dl>
-  <OAuth2TokenStatus auth={tokenAuth} busy={profileBusy} prompt={vm.oauth2RequestId === tokenOwner ? vm.oauth2DevicePrompt : null} {disabled} renews={profileCanSignInAlone(profile.auth)} label={tokenLabel} onFetch={() => signIn(false)} onRefresh={() => signIn(true)} />
+  <OAuth2TokenStatus
+    auth={tokenAuth}
+    busy={profileBusy}
+    prompt={vm.oauth2RequestId === tokenOwner ? vm.oauth2DevicePrompt : null}
+    {disabled}
+    renews={profileCanSignInAlone(profile.auth)}
+    label={tokenLabel}
+    onFetch={() => signIn(false)}
+    onRefresh={() => signIn(true)}
+  />
   {#if !tokenAuth.oauth2Token}
-    <span class="field-label-hint">{profileCanSignInAlone(profile.auth) ? `${tokenLabel}: Kurlo gets it on the next send.` : `${tokenLabel}: not signed in yet.`}</span>
+    <span class="field-label-hint">
+      {profileCanSignInAlone(profile.auth) ? `${tokenLabel}: Kurlo gets it on the next send.` : `${tokenLabel}: not signed in yet.`}
+    </span>
   {/if}
 {:else if profileId}
   <p class="oauth2-profile-missing" role="alert">This profile was deleted, so requests that use it fail. Choose another profile or custom settings.</p>

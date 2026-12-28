@@ -48,24 +48,42 @@
   <div class="activity-rail-titlebar titlebar-drag-region"></div>
 
   <div class="activity-rail-group">
-    <button class="activity-rail-btn" class:active={sidebarActive('collections') && !railViewOpen} class:panel-open={sidebarActive('collections') && railViewOpen} type="button" aria-label="Collections" aria-pressed={sidebarActive('collections')} onclick={() => showSidebarView('collections')} disabled={workspaceBlocked}>
+    {const __cls0 = $derived(sidebarActive('collections') && !railViewOpen)}
+    {const __cls1 = $derived(sidebarActive('collections') && railViewOpen)}
+    <button class={['activity-rail-btn', { active: __cls0, 'panel-open': __cls1 }]} type="button" aria-label="Collections" aria-pressed={sidebarActive('collections')} onclick={() => showSidebarView('collections')} disabled={workspaceBlocked}>
       <svg width="1.125rem" height="1.125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M12 3 3 8l9 5 9-5-9-5z"/><path d="m3 13 9 5 9-5"/>
+        <path d="M12 3 3 8l9 5 9-5-9-5z" /><path d="m3 13 9 5 9-5" />
       </svg>
     </button>
-    <button class="activity-rail-btn" class:active={sidebarActive('environments') && !railViewOpen} class:panel-open={sidebarActive('environments') && railViewOpen} type="button" aria-label="Environments" aria-pressed={sidebarActive('environments')} onclick={() => showSidebarView('environments')} disabled={workspaceBlocked}>
+    {const __cls2 = $derived(sidebarActive('environments') && !railViewOpen)}
+    {const __cls3 = $derived(sidebarActive('environments') && railViewOpen)}
+    <button class={['activity-rail-btn', { active: __cls2, 'panel-open': __cls3 }]} type="button" aria-label="Environments" aria-pressed={sidebarActive('environments')} onclick={() => showSidebarView('environments')} disabled={workspaceBlocked}>
       <svg width="1.125rem" height="1.125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>
+        <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" /><circle cx="15" cy="6" r="2" /><circle cx="9" cy="12" r="2" /><circle cx="17" cy="18" r="2" />
       </svg>
     </button>
-    <button class="activity-rail-btn" class:active={sidebarActive('history') && !railViewOpen} class:panel-open={sidebarActive('history') && railViewOpen} type="button" aria-label="History" aria-pressed={sidebarActive('history')} onclick={() => showSidebarView('history')} disabled={workspaceBlocked}>
+    {const __cls4 = $derived(sidebarActive('history') && !railViewOpen)}
+    {const __cls5 = $derived(sidebarActive('history') && railViewOpen)}
+    <button class={['activity-rail-btn', { active: __cls4, 'panel-open': __cls5 }]} type="button" aria-label="History" aria-pressed={sidebarActive('history')} onclick={() => showSidebarView('history')} disabled={workspaceBlocked}>
       <svg width="1.125rem" height="1.125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+        <circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />
       </svg>
     </button>
-    <button class="activity-rail-btn" class:active={sidebarActive('agent') && !railViewOpen} class:panel-open={sidebarActive('agent') && railViewOpen} type="button" aria-label="Agent" aria-pressed={sidebarActive('agent')} onclick={() => { showSidebarView('agent'); openAgent(); }} disabled={workspaceBlocked}>
+    {const __cls6 = $derived(sidebarActive('agent') && !railViewOpen)}
+    {const __cls7 = $derived(sidebarActive('agent') && railViewOpen)}
+    <button
+      class={['activity-rail-btn', { active: __cls6, 'panel-open': __cls7 }]}
+      type="button"
+      aria-label="Agent"
+      aria-pressed={sidebarActive('agent')}
+      onclick={() => {
+        showSidebarView('agent');
+        openAgent();
+      }}
+      disabled={workspaceBlocked}
+    >
       <svg width="1.125rem" height="1.125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M12 3.5 13.6 8a2 2 0 0 0 1.4 1.4l4.5 1.6-4.5 1.6a2 2 0 0 0-1.4 1.4L12 18.5 10.4 14A2 2 0 0 0 9 12.6L4.5 11 9 9.4A2 2 0 0 0 10.4 8z"/><path d="M18.5 3v3M17 4.5h3"/>
+        <path d="M12 3.5 13.6 8a2 2 0 0 0 1.4 1.4l4.5 1.6-4.5 1.6a2 2 0 0 0-1.4 1.4L12 18.5 10.4 14A2 2 0 0 0 9 12.6L4.5 11 9 9.4A2 2 0 0 0 10.4 8z" /><path d="M18.5 3v3M17 4.5h3" />
       </svg>
       {#if agentNew}<span class="activity-rail-dot activity-rail-dot-new" aria-hidden="true"></span>{/if}
     </button>
@@ -74,18 +92,18 @@
   <div class="activity-rail-separator" aria-hidden="true"></div>
 
   <div class="activity-rail-group">
-    <button class="activity-rail-btn" class:active={topView === 'runner'} type="button" aria-label="Collection runner" onclick={() => openCollectionRunner()} disabled={workspaceBlocked}>
+    <button class={['activity-rail-btn', { active: topView === 'runner' }]} type="button" aria-label="Collection runner" onclick={() => openCollectionRunner()} disabled={workspaceBlocked}>
       <svg width="1.125rem" height="1.125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M7 5v14l11-7z"/>
+        <path d="M7 5v14l11-7z" />
       </svg>
     </button>
-    <button class="activity-rail-btn" class:active={topView === 'mock'} type="button" aria-label="Mock server" onclick={openMockTab} disabled={workspaceBlocked}>
+    <button class={['activity-rail-btn', { active: topView === 'mock' }]} type="button" aria-label="Mock server" onclick={openMockTab} disabled={workspaceBlocked}>
       <svg width="1.125rem" height="1.125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>
+        <rect x="3" y="4" width="18" height="7" rx="2" /><rect x="3" y="13" width="18" height="7" rx="2" /><path d="M7 7.5h.01M7 16.5h.01" />
       </svg>
       {#if mockRunning}<span class="activity-rail-dot" aria-hidden="true"></span>{/if}
     </button>
-    <button class="activity-rail-btn" class:active={topView === 'proxy'} type="button" aria-label="Capture proxy" onclick={openProxyTab} disabled={workspaceBlocked}>
+    <button class={['activity-rail-btn', { active: topView === 'proxy' }]} type="button" aria-label="Capture proxy" onclick={openProxyTab} disabled={workspaceBlocked}>
       <ProxyIcon />
       {#if proxyRecording}<span class="activity-rail-dot" aria-hidden="true"></span>{/if}
     </button>
@@ -94,16 +112,20 @@
   <div class="activity-rail-spacer"></div>
 
   <div class="activity-rail-group">
-    <button class="activity-rail-btn" class:active={topView === 'cookies'} type="button" aria-label="Cookies" onclick={() => openCookieJar()} disabled={workspaceBlocked}>
+    <button class={['activity-rail-btn', { active: topView === 'cookies' }]} type="button" aria-label="Cookies" onclick={() => openCookieJar()} disabled={workspaceBlocked}>
       <svg width="1.125rem" height="1.125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M20.6 13.1A8.5 8.5 0 1 1 10.9 3.4a3 3 0 0 0 3.9 3.9 3 3 0 0 0 3.9 3.9 3 3 0 0 0 1.9 1.9z"/><path d="M8.2 9h.01M11.5 14.2h.01M7.4 16.2h.01M14.8 11.7h.01" stroke-width="2.6"/>
+        <path d="M20.6 13.1A8.5 8.5 0 1 1 10.9 3.4a3 3 0 0 0 3.9 3.9 3 3 0 0 0 3.9 3.9 3 3 0 0 0 1.9 1.9z" /><path d="M8.2 9h.01M11.5 14.2h.01M7.4 16.2h.01M14.8 11.7h.01" stroke-width="2.6" />
       </svg>
-      {#if cookieCount > 0}<span class="activity-rail-count" aria-hidden="true">{cookieCount > 99 ? '99+' : cookieCount}</span>{/if}
+      {#if cookieCount > 0}<span class="activity-rail-count" aria-hidden="true">
+          {cookieCount > 99 ? '99+' : cookieCount}
+        </span>{/if}
     </button>
     <button class="activity-rail-btn" type="button" aria-label="Settings" onclick={() => openSettings('general')}>
       <svg width="1.125rem" height="1.125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z"/>
-        <path d="M19.6 13.5a7.8 7.8 0 0 0 0-3l2-1.45-2-3.46-2.42 1a8 8 0 0 0-2.6-1.5L14.25 2h-4.5l-.33 3.08a8 8 0 0 0-2.6 1.5l-2.42-1-2 3.46 2 1.45a7.8 7.8 0 0 0 0 3l-2 1.45 2 3.46 2.42-1a8 8 0 0 0 2.6 1.5l.33 3.08h4.5l.33-3.08a8 8 0 0 0 2.6-1.5l2.42 1 2-3.46-2-1.45z"/>
+        <path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z" />
+        <path
+          d="M19.6 13.5a7.8 7.8 0 0 0 0-3l2-1.45-2-3.46-2.42 1a8 8 0 0 0-2.6-1.5L14.25 2h-4.5l-.33 3.08a8 8 0 0 0-2.6 1.5l-2.42-1-2 3.46 2 1.45a7.8 7.8 0 0 0 0 3l-2 1.45 2 3.46 2.42-1a8 8 0 0 0 2.6 1.5l.33 3.08h4.5l.33-3.08a8 8 0 0 0 2.6-1.5l2.42 1 2-3.46-2-1.45z"
+        />
       </svg>
     </button>
   </div>
@@ -135,13 +157,13 @@
     background: var(--border-subtle);
     pointer-events: none;
   }
-  :global(:root[data-platform="darwin"]) .activity-rail {
+  :global(:root[data-platform='darwin']) .activity-rail {
     --rail-divider-top: 2.8125rem;
   }
-  :global(:root[data-platform="darwin"] .shell:not(.sidebar-hidden)) .activity-rail::after {
+  :global(:root[data-platform='darwin'] .shell:not(.sidebar-hidden)) .activity-rail::after {
     display: none;
   }
-  :global(:root[data-platform="darwin"]) .activity-rail::before {
+  :global(:root[data-platform='darwin']) .activity-rail::before {
     content: '';
     position: absolute;
     top: calc(var(--rail-divider-top) - 1px);
@@ -157,7 +179,7 @@
     align-self: stretch;
     height: var(--titlebar-h, 0px);
   }
-  :global(:root[data-platform="darwin"]) .activity-rail-titlebar {
+  :global(:root[data-platform='darwin']) .activity-rail-titlebar {
     height: calc(var(--rail-divider-top) - var(--space-1));
   }
 

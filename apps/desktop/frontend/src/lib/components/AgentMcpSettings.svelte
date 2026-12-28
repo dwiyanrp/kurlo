@@ -82,7 +82,10 @@
       kind,
       url: url.trim(),
       command: command.trim(),
-      args: args.split('\n').map(arg => arg.trim()).filter(Boolean),
+      args: args
+        .split('\n')
+        .map(arg => arg.trim())
+        .filter(Boolean),
       headers: kind === 'http' ? parsed : [],
       env: kind === 'stdio' ? parsed : [],
       enabled: base.enabled,
@@ -174,18 +177,39 @@
 <section class="settings-block" aria-label="MCP servers for the agent">
   <div class="agent-mcp-head">
     <h4 class="settings-group-label">MCP servers <span class="agent-mcp-sub">extra tools for the agent</span></h4>
-    {#if !editing && servers.length}<button class="btn btn-secondary btn-sm agent-mcp-add" type="button" aria-label="Add MCP server" onclick={() => open(null)}><svg width="0.75rem" height="0.75rem" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Add</button>{/if}
+    {#if !editing && servers.length}<button class="btn btn-secondary btn-sm agent-mcp-add" type="button" aria-label="Add MCP server" onclick={() => open(null)}>
+        <svg width="0.75rem" height="0.75rem" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+          <path d="M8 3v10M3 8h10" />
+        </svg>Add
+      </button>{/if}
   </div>
   {#if listError}<p class="settings-group-note error" role="alert">{listError}</p>{/if}
   {#if editing}
-    <form class="settings-group agent-mcp-form" aria-label={editing.id ? `Edit ${editing.name}` : 'Add an MCP server'} onsubmit={event => { event.preventDefault(); void save(); }}>
+    <form
+      class="settings-group agent-mcp-form"
+      aria-label={editing.id ? `Edit ${editing.name}` : 'Add an MCP server'}
+      onsubmit={event => {
+        event.preventDefault();
+        void save();
+      }}
+    >
       <div class="agent-mcp-row">
         <label class="agent-mcp-label" for="agent-mcp-name">Name</label>
         <input id="agent-mcp-name" class="field agent-mcp-input" type="text" maxlength={NAME_MAX_LENGTH} spellcheck="false" autocomplete="off" placeholder="GitHub" bind:value={name} autocorrect="off" autocapitalize="none" />
       </div>
       <div class="agent-mcp-row">
         <span class="agent-mcp-label">Type</span>
-        <Select value={kind} options={KIND_OPTIONS} className="agent-mcp-select" ariaLabel="Server type" onChange={value => { kind = value; pairs = ''; tested = ''; }} />
+        <Select
+          value={kind}
+          options={KIND_OPTIONS}
+          className="agent-mcp-select"
+          ariaLabel="Server type"
+          onChange={value => {
+            kind = value;
+            pairs = '';
+            tested = '';
+          }}
+        />
       </div>
       {#if kind === 'http'}
         <div class="agent-mcp-row">
@@ -194,7 +218,16 @@
         </div>
         <div class="agent-mcp-row">
           <span class="agent-mcp-label">Sign-in</span>
-          <Select value={authMode} options={AUTH_OPTIONS} className="agent-mcp-select" ariaLabel="Sign-in" onChange={value => { authMode = value; tested = ''; }} />
+          <Select
+            value={authMode}
+            options={AUTH_OPTIONS}
+            className="agent-mcp-select"
+            ariaLabel="Sign-in"
+            onChange={value => {
+              authMode = value;
+              tested = '';
+            }}
+          />
         </div>
         {#if authMode === 'oauth'}
           <div class="agent-mcp-row">
@@ -226,7 +259,9 @@
       {#if formError}<p class="agent-mcp-error" role="alert">{formError}</p>{/if}
       <div class="agent-mcp-actions">
         <button class="btn btn-ghost btn-sm" type="button" onclick={() => (editing = null)}>Cancel</button>
-        <button class="btn btn-secondary btn-sm" type="button" disabled={busy} onclick={() => void test()}>{#if busy}<BirdSpinner />{/if}Test</button>
+        <button class="btn btn-secondary btn-sm" type="button" disabled={busy} onclick={() => void test()}>
+          {#if busy}<BirdSpinner />{/if}Test
+        </button>
         <button class="btn btn-primary btn-sm" type="submit" disabled={busy}>Save</button>
       </div>
     </form>
@@ -235,19 +270,25 @@
       {#each servers as server (server.id)}
         <li class="settings-row">
           <div class="settings-row-text">
-            <span class="settings-row-title agent-mcp-name">{server.name}{#if server.auth === 'oauth'}<span class="settings-pill" class:warn={!server.signedIn}>{server.signedIn ? 'Signed in' : 'Not signed in'}</span>{/if}</span>
-            <span class="settings-row-desc agent-mcp-detail">{server.kind === 'http' ? server.url : [server.command, ...server.args].join(' ')}</span>
+            <span class="settings-row-title agent-mcp-name">
+              {server.name}{#if server.auth === 'oauth'}<span class={['settings-pill', { warn: !server.signedIn }]}>
+                  {server.signedIn ? 'Signed in' : 'Not signed in'}
+                </span>{/if}
+            </span>
+            <span class="settings-row-desc agent-mcp-detail">
+              {server.kind === 'http' ? server.url : [server.command, ...server.args].join(' ')}
+            </span>
           </div>
           {#if pendingRemove === server.id}
             <div class="settings-row-control" role="group" aria-label={`Remove ${server.name}`}>
               <span class="agent-mcp-confirm">Remove this server?</span>
               <button class="btn btn-ghost btn-sm" type="button" onclick={() => (pendingRemove = '')}>Cancel</button>
-              <button class="btn btn-secondary btn-danger btn-sm" type="button" onclick={() => void remove(server)}>Remove</button>
+              <button class="btn btn-secondary btn-danger btn-sm" type="button" onclick={() => void remove(server)}> Remove </button>
             </div>
           {:else}
             <div class="settings-row-control agent-mcp-controls">
               {#if server.auth === 'oauth' && !server.signedIn && signingIn !== server.id}
-                <button class="btn btn-secondary btn-sm" type="button" disabled={Boolean(signingIn)} onclick={() => void signIn(server)}>Sign in</button>
+                <button class="btn btn-secondary btn-sm" type="button" disabled={Boolean(signingIn)} onclick={() => void signIn(server)}> Sign in </button>
               {:else if signingIn === server.id}
                 <span class="agent-mcp-confirm" role="status"><BirdSpinner size="0.75rem" /> Signing in…</span>
               {/if}
@@ -260,7 +301,7 @@
         <li class="settings-row">
           <div class="settings-row-text">
             <span class="settings-row-title">Give the agent more tools</span>
-            <span class="settings-row-desc">GitHub, Jira, a database or your own service, over HTTP or as a local command.</span>
+            <span class="settings-row-desc"> GitHub, Jira, a database or your own service, over HTTP or as a local command. </span>
           </div>
           <div class="settings-row-control">
             <button class="btn btn-secondary btn-sm" type="button" onclick={() => open(null)}>Add MCP server</button>
@@ -273,12 +314,37 @@
 </section>
 
 <style>
-  .agent-mcp-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: var(--control-md); }
-  .agent-mcp-sub { margin-left: var(--space-1); color: var(--text-3); font-weight: var(--weight-regular); }
-  .agent-mcp-add { gap: var(--space-1-5); }
-  .agent-mcp-name { display: inline-flex; align-items: center; gap: var(--space-1-5); }
-  .agent-mcp-controls { flex-wrap: nowrap; gap: var(--space-2); }
-  .agent-mcp-confirm { display: inline-flex; align-items: center; gap: var(--space-1-5); color: var(--text-2); font-size: var(--text-label); }
+  .agent-mcp-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-height: var(--control-md);
+  }
+  .agent-mcp-sub {
+    margin-left: var(--space-1);
+    color: var(--text-3);
+    font-weight: var(--weight-regular);
+  }
+  .agent-mcp-add {
+    gap: var(--space-1-5);
+  }
+  .agent-mcp-name {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+  }
+  .agent-mcp-controls {
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+  }
+  .agent-mcp-confirm {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    color: var(--text-2);
+    font-size: var(--text-label);
+  }
   .agent-mcp-detail {
     overflow: hidden;
     font-family: var(--font-mono);

@@ -11,7 +11,9 @@
 
 {#snippet counter(length: number, max: number)}
   {#if length >= max * COUNTER_FROM}
-    <span class="ai-counter" class:ai-counter-full={length >= max} aria-live="polite">{length.toLocaleString('en-US')} / {max.toLocaleString('en-US')}</span>
+    <span class={['ai-counter', { 'ai-counter-full': length >= max }]} aria-live="polite">
+      {length.toLocaleString('en-US')} / {max.toLocaleString('en-US')}
+    </span>
   {/if}
 {/snippet}
 
@@ -39,7 +41,11 @@
 
   <div class="ai-section ai-section-grow">
     <span class="ai-label-row">
-      <span class="ai-label">Prompt <span class="ai-optional">{hasChat ? 'Send starts a new chat with it. To continue the chat, write below the answer.' : 'the first message. Replies go in the chat.'}</span></span>
+      <span class="ai-label">
+        Prompt <span class="ai-optional">
+          {hasChat ? 'Send starts a new chat with it. To continue the chat, write below the answer.' : 'the first message. Replies go in the chat.'}
+        </span>
+      </span>
       {@render counter(vm.aiPrompt.length, AI_PROMPT_MAX_CHARS)}
     </span>
     <div class="ai-editor ai-editor-prompt">

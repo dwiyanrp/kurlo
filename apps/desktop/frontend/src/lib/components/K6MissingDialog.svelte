@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import Notice from './Notice.svelte';
   import AddCloseIcon from './AddCloseIcon.svelte';
   import { trapFocus } from '../a11y';
@@ -12,15 +13,7 @@
     onOpenGuide,
     onCopy,
     onClose,
-  }: {
-    info: K6Info | null;
-    onChoose: () => void;
-    onCheckAgain: () => void;
-    onExportOnly: () => void;
-    onOpenGuide: () => void;
-    onCopy: (text: string) => void;
-    onClose: () => void;
-  } = $props();
+  }: { info: K6Info | null; onChoose: () => void; onCheckAgain: () => void; onExportOnly: () => void; onOpenGuide: () => void; onCopy: (text: string) => void; onClose: () => void } = $props();
 
   const INSTALLS = [
     { os: 'macOS', command: 'brew install k6' },
@@ -46,11 +39,13 @@
   }
 </script>
 
-<div class="dialog-backdrop" role="presentation" onmousedown={(event) => event.target === event.currentTarget && onClose()}>
-  <div class="modal k6-missing" role="dialog" aria-modal="true" aria-labelledby="k6-missing-title" tabindex="-1" use:trapFocus onkeydown={onKeydown}>
+<div class="dialog-backdrop" role="presentation" onmousedown={event => event.target === event.currentTarget && onClose()}>
+  <div class="modal k6-missing" role="dialog" aria-modal="true" aria-labelledby="k6-missing-title" tabindex="-1" {@attach fromAction(trapFocus)} onkeydown={onKeydown}>
     <div class="modal-head">
       <h2 class="modal-title" id="k6-missing-title">k6 is not installed</h2>
-      <button type="button" class="btn btn-ghost btn-icon" onclick={onClose} aria-label="Close dialog"><AddCloseIcon /></button>
+      <button type="button" class="btn btn-ghost btn-icon" onclick={onClose} aria-label="Close dialog">
+        <AddCloseIcon />
+      </button>
     </div>
     <div class="k6-missing-body">
       <p class="loadtest-hint">Kurlo builds the load test and Grafana k6 runs it. k6 is free and open source; install it once, then run the test again.</p>
@@ -62,7 +57,9 @@
           <li>
             <span class="loadtest-label">{install.os}</span>
             <code>{install.command}</code>
-            <button class="btn btn-ghost btn-sm" type="button" onclick={() => copy(install.command)}>{copied === install.command ? 'Copied' : 'Copy'}</button>
+            <button class="btn btn-ghost btn-sm" type="button" onclick={() => copy(install.command)}>
+              {copied === install.command ? 'Copied' : 'Copy'}
+            </button>
           </li>
         {/each}
       </ul>

@@ -1,31 +1,13 @@
 <script lang="ts">
   import { BIRD_BODY, BIRD_EYE, BIRD_LEGS, BIRD_STRIPE, BIRD_WING } from '../bird';
 
-  let {
-    mode = 'perched',
-    envelope = false,
-    branch = false,
-    size = '3rem',
-    tone = 'brand',
-  }: {
-    mode?: 'perched' | 'flying' | 'still';
-    envelope?: boolean;
-    branch?: boolean;
-    size?: string;
-    tone?: 'brand' | 'current';
-  } = $props();
+  let { mode = 'perched', envelope = false, branch = false, size = '3rem', tone = 'brand' }: { mode?: 'perched' | 'flying' | 'still'; envelope?: boolean; branch?: boolean; size?: string; tone?: 'brand' | 'current' } = $props();
 
   const width = $derived(branch ? 860 : 580);
   const height = $derived(envelope ? 560 : branch ? 500 : 460);
 </script>
 
-<svg
-  class="kurlo-bird kurlo-bird-bob kurlo-bird-{mode} kurlo-bird-tone-{tone}"
-  viewBox="{branch ? 80 : 220} 290 {width} {height}"
-  style={`width: ${size}; aspect-ratio: ${width} / ${height}`}
-  aria-hidden="true"
-  focusable="false"
->
+<svg class="kurlo-bird kurlo-bird-bob kurlo-bird-{mode} kurlo-bird-tone-{tone}" viewBox="{branch ? 80 : 220} 290 {width} {height}" style={`width: ${size}; aspect-ratio: ${width} / ${height}`} aria-hidden="true" focusable="false">
   <g>
     {#if envelope}
       <g transform="translate(495 752) rotate(-5)">
@@ -119,15 +101,27 @@
   }
 
   @keyframes kurlo-bird-bob {
-    50% { transform: translateY(-3%); }
+    50% {
+      transform: translateY(-3%);
+    }
   }
   @keyframes kurlo-bird-flap {
-    from { transform: rotate(-10deg); }
-    to { transform: rotate(42deg) scaleY(0.75); }
+    from {
+      transform: rotate(-10deg);
+    }
+    to {
+      transform: rotate(42deg) scaleY(0.75);
+    }
   }
   @keyframes kurlo-bird-blink {
-    0%, 93%, 100% { transform: scaleY(1); }
-    96% { transform: scaleY(0.1); }
+    0%,
+    93%,
+    100% {
+      transform: scaleY(1);
+    }
+    96% {
+      transform: scaleY(0.1);
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

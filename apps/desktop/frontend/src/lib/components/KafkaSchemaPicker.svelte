@@ -12,7 +12,6 @@
 
   let { forKey = false }: { forKey?: boolean } = $props();
 
-
   const vm = editorVm();
   const FORMATS: Record<string, string> = { AVRO: 'avro', PROTOBUF: 'protobuf', JSON: 'jsonschema' };
 
@@ -31,7 +30,7 @@
   let path = $derived(forKey ? vm.kafka.keySchemaPath : vm.kafka.schemaPath);
   let fromFile = $derived((forKey ? vm.kafka.keySchemaSource : vm.kafka.schemaSource) === 'file' && format !== 'jsonschema');
   let part = $derived(forKey ? 'Key' : 'Message');
-  let registryUrl = $derived(vm.schemaRegistryUrl.trim() || (vm.collectionSettingIsInherited('schemaRegistryUrl') ? vm.activeRequestCollection()?.defaults.settings.schemaRegistryUrl ?? '' : ''));
+  let registryUrl = $derived(vm.schemaRegistryUrl.trim() || (vm.collectionSettingIsInherited('schemaRegistryUrl') ? (vm.activeRequestCollection()?.defaults.settings.schemaRegistryUrl ?? '') : ''));
   let ready = $derived(fromFile ? Boolean(path.trim()) : Boolean(registryUrl && (subject || vm.kafka.topic.trim())));
   let registry = $derived([vm.activeRequestId, vm.activeEnvironmentId, registryUrl, vm.schemaRegistryAuth, vm.schemaRegistryUser, vm.schemaRegistryPassword, vm.enableSSLVerification].join('\n'));
   let versionOptions = $derived([
@@ -76,7 +75,9 @@
     details = undefined;
     error = '';
     busy = false;
-    return () => { generation++; };
+    return () => {
+      generation++;
+    };
   });
 
   $effect(() => {
@@ -105,7 +106,9 @@
     try {
       const found = await bridge().subjects(wire());
       if (token === registry) subjects = found ?? [];
-    } catch { subjects = []; }
+    } catch {
+      subjects = [];
+    }
   }
 
   async function load() {
@@ -152,7 +155,7 @@
     }
     const example = exampleOf(found);
     const current = forKey ? vm.kafka.key : vm.bodyContent;
-    if (current.trim() && !await vm.openConfirmDialog(`Replace the ${forKey ? 'key' : 'message'}?`, `The example takes the place of the current ${forKey ? 'key' : 'message'}.`, 'Replace')) return;
+    if (current.trim() && !(await vm.openConfirmDialog(`Replace the ${forKey ? 'key' : 'message'}?`, `The example takes the place of the current ${forKey ? 'key' : 'message'}.`, 'Replace'))) return;
     if (vm.activeRequestId !== requestId) return;
     if (forKey) vm.kafka.key = example;
     else vm.bodyContent = prettyJson(example);
@@ -162,33 +165,62 @@
 <div class="schema-picker" role="group" aria-label={`${part} schema`} onfocusin={activate} onpointerdown={activate}>
   <span class="picker-label">{forKey ? 'Key schema' : 'Schema'}</span>
   {#if format !== 'jsonschema'}
-    <Select size="md" floating ariaLabel={`${part} schema source`} value={fromFile ? 'file' : ''} options={[{ value: '', label: 'Registry' }, { value: 'file', label: 'File' }]} onChange={setSource} />
+    <Select
+      size="md"
+      floating
+      ariaLabel={`${part} schema source`}
+      value={fromFile ? 'file' : ''}
+      options={[
+        { value: '', label: 'Registry' },
+        { value: 'file', label: 'File' },
+      ]}
+      onChange={setSource}
+    />
   {/if}
   {#if fromFile}
     <div class="picker-subject">
-      <SchemaPathField kinds={format === 'avro' ? ['asyncapi'] : forKey ? ['proto'] : ['proto', 'asyncapi']} value={path} onchange={setPath} ariaLabel={`${part} schema file`} dialogTitle={format === 'avro' ? 'Choose an .avsc file' : 'Choose a .proto file'} placeholder={format === 'avro' ? 'Link .avsc file' : 'Link .proto file'} suggestions={vm.variableSuggestions} />
+      <SchemaPathField
+        kinds={format === 'avro' ? ['asyncapi'] : forKey ? ['proto'] : ['proto', 'asyncapi']}
+        value={path}
+        onchange={setPath}
+        ariaLabel={`${part} schema file`}
+        dialogTitle={format === 'avro' ? 'Choose an .avsc file' : 'Choose a .proto file'}
+        placeholder={format === 'avro' ? 'Link .avsc file' : 'Link .proto file'}
+        suggestions={vm.variableSuggestions}
+      />
     </div>
   {:else if registryUrl}
     <div class="picker-subject">
-      <VariableInput ariaLabel={`${part} schema subject`} className="field field-md" placeholder={`${vm.kafka.topic.trim() || 'topic'}-${forKey ? 'key' : 'value'}`}
-        pickerOptions={subjects} pickerLabel="Registry subjects" suggestions={vm.variableSuggestions} bind:value={() => subject, next => update('Subject', next)} />
+      <VariableInput
+        ariaLabel={`${part} schema subject`}
+        className="field field-md"
+        placeholder={`${vm.kafka.topic.trim() || 'topic'}-${forKey ? 'key' : 'value'}`}
+        pickerOptions={subjects}
+        pickerLabel="Registry subjects"
+        suggestions={vm.variableSuggestions}
+        bind:value={() => subject, next => update('Subject', next)}
+      />
     </div>
     <Select size="md" floating ariaLabel={`${part} schema version`} value={version} options={versionOptions} onChange={next => update('Version', next)} />
   {:else}
-    <span class="picker-hint">Add a Schema Registry to send this format{format === 'jsonschema' ? '' : ', or choose a file'}.</span>
-    <button type="button" class="btn btn-secondary btn-sm" onclick={() => (vm.requestTab = 'settings')}>Open Settings</button>
+    <span class="picker-hint">
+      Add a Schema Registry to send this format{format === 'jsonschema' ? '' : ', or choose a file'}.
+    </span>
+    <button type="button" class="btn btn-secondary btn-sm" onclick={() => (vm.requestTab = 'settings')}> Open Settings </button>
   {/if}
   {#if fromFile || registryUrl}
     {#if (format === 'protobuf' || (fromFile && specReferenceId(path))) && (!fromFile || (details?.messages?.length ?? 0) > 1 || message)}
       <Select size="md" floating ariaLabel={`${part} type`} value={message} options={messageOptions} onChange={next => update('Message', next)} />
     {/if}
-    <button type="button" class="btn btn-ghost btn-sm" disabled={busy || !ready} onclick={insertExample}>Insert example</button>
+    <button type="button" class="btn btn-ghost btn-sm" disabled={busy || !ready} onclick={insertExample}> Insert example </button>
     {#if fromFile && path && !path.includes('{{') && !specReferenceId(path) && !isSchemaFile(path)}
       <p class="picker-problem" role="status">Choose {format === 'avro' ? 'an .avsc' : 'a .proto'} file.</p>
     {:else if error}
       <p class="picker-problem" role="status">{error}</p>
     {:else if mismatch}
-      <p class="picker-problem" role="status">This {fromFile ? 'file' : 'subject'} holds a different schema type. Choose {mismatch === 'jsonschema' ? 'JSON Schema' : mismatch === 'avro' ? 'Avro' : 'Protobuf'} as the format.</p>
+      <p class="picker-problem" role="status">
+        This {fromFile ? 'file' : 'subject'} holds a different schema type. Choose {mismatch === 'jsonschema' ? 'JSON Schema' : mismatch === 'avro' ? 'Avro' : 'Protobuf'} as the format.
+      </p>
     {/if}
   {/if}
 </div>

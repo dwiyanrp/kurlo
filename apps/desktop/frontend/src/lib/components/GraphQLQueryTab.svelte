@@ -25,7 +25,6 @@
   let explorerOpen = $state(false);
   const schema = $derived(graphQLBuilderSchema(vm.graphqlSchema));
 
-
   type ActivePanel = 'query' | 'variables';
   let activePanel = $state<ActivePanel>('query');
   let bottomTab = $state<'variables' | 'connection'>('variables');
@@ -43,11 +42,7 @@
   const MIN_EDITOR_WIDTH = 320;
   const MAX_EXPLORER_WIDTH = 560;
 
-  let editorStackStyle = $derived(
-    activePanel === 'query'
-      ? `grid-template-rows: minmax(0, 1fr) ${rem(TOOLBAR_H)}`
-      : `grid-template-rows: ${rem(TOOLBAR_H)} minmax(0, 1fr)`
-  );
+  let editorStackStyle = $derived(activePanel === 'query' ? `grid-template-rows: minmax(0, 1fr) ${rem(TOOLBAR_H)}` : `grid-template-rows: ${rem(TOOLBAR_H)} minmax(0, 1fr)`);
 
   onMount(() => {
     if (!queryGridRef) return;
@@ -114,23 +109,25 @@
   }
 </script>
 
-<div
-  class="graphql-query-grid"
-  bind:this={queryGridRef}
-  bind:clientWidth={gridWidth}
-  bind:clientHeight={gridHeight}
-  class:compact
-  class:exploring={compact && explorerOpen}
-  style={`--graphql-explorer-width: ${rem(explorerWidth)};`}
->
+<div class={['graphql-query-grid', { compact, exploring: compact && explorerOpen }]} bind:this={queryGridRef} bind:clientWidth={gridWidth} bind:clientHeight={gridHeight} style={`--graphql-explorer-width: ${rem(explorerWidth)};`}>
   {#if compact}
-    <div class="graphql-panel-toolbar graphql-compact-toolbar" class:has-connection={showConnection} role="group" aria-label="GraphQL panels">
-      <button class="graphql-panel-tab-btn" type="button" aria-pressed={!explorerOpen && activePanel === 'query'} onclick={() => { explorerOpen = false; activePanel = 'query'; }}>Query editor</button>
-      <button class="graphql-panel-tab-btn" type="button" aria-pressed={!explorerOpen && activePanel === 'variables' && shownBottomTab === 'variables'} onclick={() => openBottom('variables')}>Variables</button>
+    <div class={['graphql-panel-toolbar graphql-compact-toolbar', { 'has-connection': showConnection }]} role="group" aria-label="GraphQL panels">
+      <button
+        class="graphql-panel-tab-btn"
+        type="button"
+        aria-pressed={!explorerOpen && activePanel === 'query'}
+        onclick={() => {
+          explorerOpen = false;
+          activePanel = 'query';
+        }}
+      >
+        Query editor
+      </button>
+      <button class="graphql-panel-tab-btn" type="button" aria-pressed={!explorerOpen && activePanel === 'variables' && shownBottomTab === 'variables'} onclick={() => openBottom('variables')}> Variables </button>
       {#if showConnection}
-        <button class="graphql-panel-tab-btn" type="button" aria-pressed={!explorerOpen && activePanel === 'variables' && shownBottomTab === 'connection'} onclick={() => openBottom('connection')}>Connection payload</button>
+        <button class="graphql-panel-tab-btn" type="button" aria-pressed={!explorerOpen && activePanel === 'variables' && shownBottomTab === 'connection'} onclick={() => openBottom('connection')}> Connection payload </button>
       {/if}
-      <button class="graphql-panel-tab-btn" type="button" aria-pressed={explorerOpen} onclick={() => (explorerOpen = true)}>Explorer</button>
+      <button class="graphql-panel-tab-btn" type="button" aria-pressed={explorerOpen} onclick={() => (explorerOpen = true)}> Explorer </button>
       {#if !explorerOpen && activePanel === 'query'}
         <BeautifyButton onbeautify={beautifyQuery} beautified={formatFlash.active} />
       {/if}
@@ -145,32 +142,22 @@
       <div class="graphql-explorer-empty">
         {#if vm.graphqlSchemaError}
           <Notice title="Could not load the GraphQL schema" className="graphql-schema-error">
-          {vm.graphqlSchemaError}
-          {#snippet actions()}<button
-              class="btn btn-secondary btn-sm"
-              type="button"
-              onclick={useGraphQLIntrospection}
-              disabled={vm.graphqlSchemaLoading}
-            >
-              {#if vm.graphqlSchemaLoading}<BirdSpinner />{/if}
-              Try again
-            </button>{/snippet}
-        </Notice>
+            {vm.graphqlSchemaError}
+            {#snippet actions()}<button class="btn btn-secondary btn-sm" type="button" onclick={useGraphQLIntrospection} disabled={vm.graphqlSchemaLoading}>
+                {#if vm.graphqlSchemaLoading}<BirdSpinner />{/if}
+                Try again
+              </button>{/snippet}
+          </Notice>
         {/if}
         <div class="graphql-explorer-empty-main">
           <strong>Explore what the server offers</strong>
-          <button
-            class="graphql-explorer-introspection-link"
-            type="button"
-            onclick={useGraphQLIntrospection}
-            disabled={vm.graphqlSchemaLoading}
-          >
+          <button class="graphql-explorer-introspection-link" type="button" onclick={useGraphQLIntrospection} disabled={vm.graphqlSchemaLoading}>
             {#if vm.graphqlSchemaLoading}
               <BirdSpinner />
             {:else}
               <svg width="1.25rem" height="1.25rem" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <path d="M10 3v3M10 14v3M3 10h3M14 10h3M5.8 5.8l2.1 2.1M12.1 12.1l2.1 2.1M14.2 5.8l-2.1 2.1M7.9 12.1l-2.1 2.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-                <circle cx="10" cy="10" r="2.6" stroke="currentColor" stroke-width="1.7"/>
+                <path d="M10 3v3M10 14v3M3 10h3M14 10h3M5.8 5.8l2.1 2.1M12.1 12.1l2.1 2.1M14.2 5.8l-2.1 2.1M7.9 12.1l-2.1 2.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+                <circle cx="10" cy="10" r="2.6" stroke="currentColor" stroke-width="1.7" />
               </svg>
             {/if}
             Use GraphQL introspection
@@ -182,51 +169,38 @@
         <div class="graphql-explorer-empty-footer">
           <button class="graphql-explorer-footer-action" type="button" onclick={() => (vm.requestTab = 'schema')}>
             <svg width="1.125rem" height="1.125rem" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-              <path d="M5 2.5h5l3 3v10H5v-13Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-              <path d="M10 2.5v3h3M7 9h4M7 12h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M5 2.5h5l3 3v10H5v-13Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+              <path d="M10 2.5v3h3M7 9h4M7 12h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
             Use a GraphQL spec
           </button>
           <button class="graphql-explorer-footer-action" type="button" onclick={importGraphQLSchemaFile} disabled={vm.graphqlSchemaLoading}>
             <svg width="1.125rem" height="1.125rem" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-              <path d="M6.5 3h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2V7" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-              <path d="M3 3h3v3M3 3l5 5M11.5 6.5v4h-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M6.5 3h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2V7" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+              <path d="M3 3h3v3M3 3l5 5M11.5 6.5v4h-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
             Import a GraphQL schema
           </button>
         </div>
       </div>
     {/if}
-    <input
-      bind:this={fileInput}
-      class="visually-hidden-file"
-      type="file"
-      accept=".graphql,.gql,.json,.txt,application/json,text/plain"
-      onchange={onBrowserFileChange}
-    />
+    <input bind:this={fileInput} class="visually-hidden-file" type="file" accept=".graphql,.gql,.json,.txt,application/json,text/plain" onchange={onBrowserFileChange} />
   </aside>
 
-  <button
-    class="panel-divider panel-divider-vertical graphql-column-resizer"
-    type="button"
-    aria-label="Resize GraphQL explorer"
-    onpointerdown={startExplorerResize}
-    onkeydown={onExplorerKeydown}
-  ></button>
+  <button class="panel-divider panel-divider-vertical graphql-column-resizer" type="button" aria-label="Resize GraphQL explorer" onpointerdown={startExplorerResize} onkeydown={onExplorerKeydown}></button>
 
   <section class="graphql-editor-stack" style={editorStackStyle}>
-
-    <section
-      class="graphql-editor-panel graphql-editor-panel--query"
-      class:collapsed={activePanel !== 'query'}
-    >
+    <section class={['graphql-editor-panel graphql-editor-panel--query', { collapsed: activePanel !== 'query' }]}>
       <div class="graphql-panel-toolbar">
         <button
-          class="graphql-panel-tab-btn"
-          class:active={activePanel === 'query'}
+          class={['graphql-panel-tab-btn', { active: activePanel === 'query' }]}
           type="button"
-          onclick={() => { activePanel = 'query'; }}
-        >Query editor</button>
+          onclick={() => {
+            activePanel = 'query';
+          }}
+        >
+          Query editor
+        </button>
         {#if activePanel === 'query'}
           <BeautifyButton onbeautify={beautifyQuery} beautified={formatFlash.active} />
         {/if}
@@ -234,14 +208,12 @@
           class="btn btn-ghost btn-icon btn-sm graphql-panel-toggle"
           type="button"
           aria-label={activePanel === 'query' ? 'Collapse query editor' : 'Expand query editor'}
-          onclick={() => { activePanel = activePanel === 'query' ? 'variables' : 'query'; }}
+          onclick={() => {
+            activePanel = activePanel === 'query' ? 'variables' : 'query';
+          }}
         >
-          <svg
-            class="graphql-chevron"
-            class:open={activePanel === 'query'}
-            width="0.875rem" height="0.875rem" viewBox="0 0 14 14" fill="none" aria-hidden="true"
-          >
-            <path d="M3 5l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <svg class={['graphql-chevron', { open: activePanel === 'query' }]} width="0.875rem" height="0.875rem" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+            <path d="M3 5l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </button>
       </div>
@@ -262,38 +234,22 @@
       </div>
     </section>
 
-
-    <section
-      class="graphql-editor-panel graphql-editor-panel--variables"
-      class:collapsed={activePanel !== 'variables'}
-    >
+    <section class={['graphql-editor-panel graphql-editor-panel--variables', { collapsed: activePanel !== 'variables' }]}>
       <div class="graphql-panel-toolbar">
-        <button
-          class="graphql-panel-tab-btn"
-          class:active={activePanel === 'variables' && shownBottomTab === 'variables'}
-          type="button"
-          onclick={() => openBottom('variables')}
-        >Variables</button>
+        <button class={['graphql-panel-tab-btn', { active: activePanel === 'variables' && shownBottomTab === 'variables' }]} type="button" onclick={() => openBottom('variables')}> Variables </button>
         {#if showConnection}
-          <button
-            class="graphql-panel-tab-btn"
-            class:active={activePanel === 'variables' && shownBottomTab === 'connection'}
-            type="button"
-            onclick={() => openBottom('connection')}
-          >Connection payload</button>
+          <button class={['graphql-panel-tab-btn', { active: activePanel === 'variables' && shownBottomTab === 'connection' }]} type="button" onclick={() => openBottom('connection')}> Connection payload </button>
         {/if}
         <button
           class="btn btn-ghost btn-icon btn-sm graphql-panel-toggle"
           type="button"
-          aria-label={activePanel === 'variables' ? (shownBottomTab === 'connection' ? 'Collapse connection payload' : 'Collapse variables') : (shownBottomTab === 'connection' ? 'Expand connection payload' : 'Expand variables')}
-          onclick={() => { activePanel = activePanel === 'variables' ? 'query' : 'variables'; }}
+          aria-label={activePanel === 'variables' ? (shownBottomTab === 'connection' ? 'Collapse connection payload' : 'Collapse variables') : shownBottomTab === 'connection' ? 'Expand connection payload' : 'Expand variables'}
+          onclick={() => {
+            activePanel = activePanel === 'variables' ? 'query' : 'variables';
+          }}
         >
-          <svg
-            class="graphql-chevron"
-            class:open={activePanel === 'variables'}
-            width="0.875rem" height="0.875rem" viewBox="0 0 14 14" fill="none" aria-hidden="true"
-          >
-            <path d="M3 5l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <svg class={['graphql-chevron', { open: activePanel === 'variables' }]} width="0.875rem" height="0.875rem" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+            <path d="M3 5l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </button>
       </div>
@@ -311,17 +267,17 @@
             variableSuggestions={vm.variableSuggestions}
           />
         {:else}
-        <CodeEditor
-          bind:value={vm.graphqlVariables}
-          viewStateKey={vm.activeRequestId ? `gql-vars:${vm.activeRequestId}` : ''}
-          language="json"
-          placeholder={bodyPlaceholder('json', 'variables')}
-          fillHeight={true}
-          compact={true}
-          testId="graphql-variables-editor"
-          ariaLabel="GraphQL variables editor"
-          variableSuggestions={vm.variableSuggestions}
-        />
+          <CodeEditor
+            bind:value={vm.graphqlVariables}
+            viewStateKey={vm.activeRequestId ? `gql-vars:${vm.activeRequestId}` : ''}
+            language="json"
+            placeholder={bodyPlaceholder('json', 'variables')}
+            fillHeight={true}
+            compact={true}
+            testId="graphql-variables-editor"
+            ariaLabel="GraphQL variables editor"
+            variableSuggestions={vm.variableSuggestions}
+          />
         {/if}
       </div>
     </section>

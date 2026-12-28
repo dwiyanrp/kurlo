@@ -5,17 +5,7 @@
 
   const vm = editorVm();
 
-  let {
-    sentRequests = [],
-    connection,
-    timeline = [],
-    stateKey = '',
-  }: {
-    sentRequests?: SentRequest[];
-    connection?: ConnectionInfo;
-    timeline?: TimelineEvent[];
-    stateKey?: string;
-  } = $props();
+  let { sentRequests = [], connection, timeline = [], stateKey = '' }: { sentRequests?: SentRequest[]; connection?: ConnectionInfo; timeline?: TimelineEvent[]; stateKey?: string } = $props();
 
   let panelEl = $state<HTMLDivElement | null>(null);
 
@@ -103,7 +93,7 @@
         <h4>{hopLabel(index, sentRequests.length)}</h4>
         <pre class="timeline-raw">{sent.method} {sent.url} {sent.proto}
 {#each sent.headers as header, eachIndex (eachIndex)}{header.key}: {header.value}
-{/each}</pre>
+          {/each}</pre>
       </section>
     {/each}
   {/if}

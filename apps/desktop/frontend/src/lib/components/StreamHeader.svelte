@@ -1,16 +1,9 @@
 <script lang="ts" module>
-  export type StreamHeaderTab<T extends string = string> = {
-    id: T;
-    label: string;
-    badge?: number | string;
-    badgeClass?: string;
-    badgeLabel?: string;
-    className?: string;
-    controls?: string;
-  };
+  export type StreamHeaderTab<T extends string = string> = { id: T; label: string; badge?: number | string; badgeClass?: string; badgeLabel?: string; className?: string; controls?: string };
 </script>
 
 <script lang="ts" generics="T extends string, F extends string">
+  import { fromAction } from 'svelte/attachments';
   import type { Snippet } from 'svelte';
   import Select from './Select.svelte';
   import { tabListKeyboard } from '../a11y';
@@ -102,8 +95,10 @@
   <div class="sse-summary">
     {#if status}{@render status()}<span class="sse-summary-dot"></span>{/if}
     {#if shownTotal > count}
-      <span class="resp-info" use:fixedPopover>
-        <span class="status-meta stream-count stream-count-dropped" tabindex="0" role="button" aria-describedby="stream-count-info">{streamCountLabel(shownTotal, noun)}</span>
+      <span class="resp-info" {@attach fromAction(fixedPopover)}>
+        <span class="status-meta stream-count stream-count-dropped" tabindex="0" role="button" aria-describedby="stream-count-info">
+          {streamCountLabel(shownTotal, noun)}
+        </span>
         <span class="resp-info-popover" id="stream-count-info" role="tooltip">
           <span class="resp-info-text">{droppedSummary(count, shownTotal, noun)}</span>
         </span>
@@ -115,19 +110,12 @@
     <span class="stream-size">{formatSize(size)}</span>
     {#if meta}{@render meta()}{/if}
   </div>
-  <div class="tab-bar response-tabs sse-tabs" role="tablist" use:tabListKeyboard>
+  <div class="tab-bar response-tabs sse-tabs" role="tablist" {@attach fromAction(tabListKeyboard)}>
     {#each tabs as item (item.id)}
-      <button
-        class={['tab', item.className]}
-        role="tab"
-        class:active={tab === item.id}
-        aria-selected={tab === item.id}
-        aria-controls={item.controls}
-        tabindex={tab === item.id ? 0 : -1}
-        onclick={() => select(item.id)}
-        type="button"
-      >
-        {item.label}{#if item.badge !== undefined && item.badge !== ''}<span class={['badge', item.badgeClass]} aria-label={item.badgeLabel}>{typeof item.badge === 'number' ? item.badge.toLocaleString('en-US') : item.badge}</span>{/if}
+      <button class={[['tab', item.className], { active: tab === item.id }]} role="tab" aria-selected={tab === item.id} aria-controls={item.controls} tabindex={tab === item.id ? 0 : -1} onclick={() => select(item.id)} type="button">
+        {item.label}{#if item.badge !== undefined && item.badge !== ''}<span class={['badge', item.badgeClass]} aria-label={item.badgeLabel}>
+            {typeof item.badge === 'number' ? item.badge.toLocaleString('en-US') : item.badge}
+          </span>{/if}
       </button>
     {/each}
   </div>
@@ -135,21 +123,10 @@
   {#if onMessages && searchOpen}
     <div class="field field-md field-wrap response-search-box">
       <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none" aria-hidden="true">
-        <circle cx="5.8" cy="5.8" r="3.8" stroke="currentColor" stroke-width="1.3"/>
-        <path d="M8.7 8.7l2.7 2.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+        <circle cx="5.8" cy="5.8" r="3.8" stroke="currentColor" stroke-width="1.3" />
+        <path d="M8.7 8.7l2.7 2.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
       </svg>
-      <input
-        bind:this={searchInput}
-        bind:value={query}
-        onkeydown={searchKeydown}
-        placeholder="Search…"
-        aria-label={searchLabel ?? `Search ${noun}s`}
-        type="search"
-        autocomplete="off"
-        autocorrect="off"
-        autocapitalize="none"
-        spellcheck={false}
-      />
+      <input bind:this={searchInput} bind:value={query} onkeydown={searchKeydown} placeholder="Search…" aria-label={searchLabel ?? `Search ${noun}s`} type="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck={false} />
       <span class="response-search-count">{matched}/{count}</span>
     </div>
   {/if}
@@ -164,8 +141,8 @@
     {#if onMessages}
       <button class="btn btn-icon" aria-label="Search response" aria-pressed={searchOpen} onclick={toggleSearch} type="button">
         <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none" aria-hidden="true">
-          <circle cx="5.8" cy="5.8" r="3.8" stroke="currentColor" stroke-width="1.3"/>
-          <path d="M8.7 8.7l2.7 2.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+          <circle cx="5.8" cy="5.8" r="3.8" stroke="currentColor" stroke-width="1.3" />
+          <path d="M8.7 8.7l2.7 2.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
         </svg>
       </button>
     {/if}
@@ -173,7 +150,7 @@
     {#if canRestore && onRestore}
       <button class="btn btn-secondary btn-sm sse-clear-btn sse-restore-btn" type="button" onclick={onRestore}>
         <svg width="0.75rem" height="0.75rem" viewBox="0 0 13 13" fill="none" aria-hidden="true">
-          <path d="M3 6a3.5 3.5 0 116.1 2.3M3 6H1.5M3 6V4.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M3 6a3.5 3.5 0 116.1 2.3M3 6H1.5M3 6V4.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
         Restore
       </button>
@@ -181,7 +158,7 @@
     {#if onMessages && onClear}
       <button class="btn btn-icon" type="button" onclick={onClear} disabled={clearDisabled || count === 0} aria-label={`Clear ${noun}s`}>
         <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none" aria-hidden="true">
-          <path d="M2 3h9M5 3V2h3v1M4 3v7a1 1 0 001 1h3a1 1 0 001-1V3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M2 3h9M5 3V2h3v1M4 3v7a1 1 0 001 1h3a1 1 0 001-1V3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
       </button>
     {/if}

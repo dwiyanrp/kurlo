@@ -25,13 +25,14 @@
     }
   }
 
-  function argLabel(index: number) { return `Arg ${index + 1}`; }
+  function argLabel(index: number) {
+    return `Arg ${index + 1}`;
+  }
 
   function bodyTypeLabel(type: RawBodyType | 'binary') {
     const map: Record<string, string> = { text: 'Text', json: 'JSON', html: 'HTML', xml: 'XML', binary: 'Binary' };
     return map[type] ?? type;
   }
-
 
   const currentArg = $derived(vm.sioCurrentArg());
   const currentArgIdx = $derived.by(() => {
@@ -41,20 +42,21 @@
   });
 </script>
 
-<div class="sio-message-root" class:connected-message-editor={vm.socketIOConnected} role="presentation" onkeydowncapture={onKeydown}>
-
+<div class={['sio-message-root', { 'connected-message-editor': vm.socketIOConnected }]} role="presentation" onkeydowncapture={onKeydown}>
   <div class="sio-body">
-
     {#if vm.sioArgs.length > 1}
       <div class="sio-arg-sidebar">
         {#each vm.sioArgs as arg, i (arg.id)}
           <div
-            class="sio-arg-item"
-            class:active={vm.sioSelectedArgId === arg.id}
+            class={['sio-arg-item', { active: vm.sioSelectedArgId === arg.id }]}
             role="button"
             tabindex="0"
-            onclick={() => { vm.sioSelectedArgId = arg.id; }}
-            onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') vm.sioSelectedArgId = arg.id; }}
+            onclick={() => {
+              vm.sioSelectedArgId = arg.id;
+            }}
+            onkeydown={e => {
+              if (e.key === 'Enter' || e.key === ' ') vm.sioSelectedArgId = arg.id;
+            }}
           >
             <span class="sio-arg-label">{argLabel(i)}</span>
             <span class="sio-arg-type">{bodyTypeLabel(arg.bodyType)}</span>
@@ -62,8 +64,13 @@
               class="btn btn-ghost btn-icon btn-xs sio-arg-del"
               type="button"
               aria-label="Remove argument"
-              onclick={(e) => { e.stopPropagation(); vm.sioRemoveArg(arg.id); }}
-            ><AddCloseIcon /></button>
+              onclick={e => {
+                e.stopPropagation();
+                vm.sioRemoveArg(arg.id);
+              }}
+            >
+              <AddCloseIcon />
+            </button>
           </div>
         {/each}
         <button class="btn btn-dashed btn-sm sio-add-arg-btn" type="button" onclick={vm.sioAddArg}>
@@ -72,12 +79,9 @@
       </div>
     {/if}
 
-
     {#if currentArg}
       <div class="sio-editor-area">
-
         <div class="sio-editor-toolbar">
-
           <Select
             className="raw-type-menu sio-type-menu"
             size="sm"
@@ -86,7 +90,6 @@
             options={RAW_BODY_TYPES.map(type => ({ value: type, label: bodyTypeLabel(type) }))}
             onChange={type => vm.sioUpdateCurrentArg({ bodyType: type as RawBodyType })}
           />
-
 
           {#if currentArg.bodyType === 'binary'}
             <Select
@@ -99,9 +102,7 @@
             />
           {/if}
 
-
           <BeautifyButton onbeautify={() => editorRef?.format()} beautified={vm.beautifiedBody} disabled={currentArg.bodyType !== 'json'} />
-
 
           {#if vm.sioArgs.length === 1}
             <button class="btn btn-dashed btn-sm sio-add-arg-inline" type="button" onclick={vm.sioAddArg}>
@@ -109,32 +110,16 @@
             </button>
           {/if}
 
-
           <div class="sio-toolbar-spacer"></div>
           <SavedMessagesMenu canSend={vm.socketIOConnected} />
 
-
           <div class="sio-event-controls">
-            <input
-              class="field field-sm sio-event-name-input"
-              type="text"
-              bind:value={vm.sioEventName}
-              placeholder='Event name'
-              spellcheck="false"
-              autocomplete="off"
-              autocorrect="off"
-              autocapitalize="none"
-            />
+            <input class="field field-sm sio-event-name-input" type="text" bind:value={vm.sioEventName} placeholder="Event name" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="none" />
             <label class="check-label sio-ack-label">
               <input type="checkbox" bind:checked={vm.sioAck} class="check" />
               Ack
             </label>
-            <button
-              class="btn btn-primary btn-sm ws-message-send"
-              type="button"
-              disabled={!vm.socketIOConnected}
-              onclick={vm.socketIOEmitCurrentMessage}
-            >
+            <button class="btn btn-primary btn-sm ws-message-send" type="button" disabled={!vm.socketIOConnected} onclick={vm.socketIOEmitCurrentMessage}>
               Send
               {#if vm.socketIOConnected}<RequestShortcutHint />{/if}
             </button>
@@ -197,17 +182,30 @@
     color: var(--text-2);
     transition: background var(--dur-fast);
   }
-  .sio-arg-item:hover { background: var(--elevated); }
-  .sio-arg-item.active { background: var(--accent-tint-surface-12); color: var(--text); }
+  .sio-arg-item:hover {
+    background: var(--elevated);
+  }
+  .sio-arg-item.active {
+    background: var(--accent-tint-surface-12);
+    color: var(--text);
+  }
 
-  .sio-arg-label { font-weight: var(--weight-medium); flex: 1; }
-  .sio-arg-type { font-size: var(--text-micro); color: var(--text-3); }
+  .sio-arg-label {
+    font-weight: var(--weight-medium);
+    flex: 1;
+  }
+  .sio-arg-type {
+    font-size: var(--text-micro);
+    color: var(--text-3);
+  }
 
   .sio-arg-del {
     display: none;
   }
   .sio-arg-item:hover .sio-arg-del,
-  .sio-arg-item.active .sio-arg-del { display: inline; }
+  .sio-arg-item.active .sio-arg-del {
+    display: inline;
+  }
 
   .sio-add-arg-btn {
     margin: var(--space-1-5) var(--space-2);
@@ -238,8 +236,9 @@
     background: var(--surface);
   }
 
-  .sio-toolbar-spacer { flex: 1; }
-
+  .sio-toolbar-spacer {
+    flex: 1;
+  }
 
   .sio-event-controls {
     display: flex;
@@ -254,5 +253,4 @@
     width: 12.5rem;
     min-width: 0;
   }
-
 </style>

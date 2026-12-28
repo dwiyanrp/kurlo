@@ -20,7 +20,7 @@
         placeholder="/path/to/client.pem"
         dialogTitle="Select client certificate"
         suggestions={vm.variableSuggestions}
-        onchange={(path) => vm.setClientCertField('clientCertPath', path)}
+        onchange={path => vm.setClientCertField('clientCertPath', path)}
       />
     </div>
     <div class="client-cert-row">
@@ -33,7 +33,7 @@
         placeholder="/path/to/client.key"
         dialogTitle="Select client key"
         suggestions={vm.variableSuggestions}
-        onchange={(path) => vm.setClientCertField('clientKeyPath', path)}
+        onchange={path => vm.setClientCertField('clientKeyPath', path)}
       />
     </div>
     <div class="client-cert-row">
@@ -47,6 +47,8 @@
         disabled={!vm.clientCertPath}
       />
     </div>
-    <p class="client-cert-hint">PFX/P12 includes the private key; leave the key file blank. For PEM, the key defaults to the certificate file. Use <code>&#123;&#123;variable&#125;&#125;</code> in any field to keep the passphrase in workspace secrets.</p>
+    <p class="client-cert-hint">
+      PFX/P12 includes the private key; leave the key file blank. For PEM, the key defaults to the certificate file. Use <code> &#123;&#123;variable&#125;&#125; </code> in any field to keep the passphrase in workspace secrets.
+    </p>
   </div>
 </SettingRow>

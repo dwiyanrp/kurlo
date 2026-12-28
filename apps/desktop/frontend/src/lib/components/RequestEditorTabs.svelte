@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import { amqpPropertyCount } from '../amqp';
   import { editorVm } from '../stores/editorVm';
   import Chevron from './Chevron.svelte';
@@ -46,56 +47,70 @@
 
   function payloadFormat(): string {
     switch (requestType) {
-      case 'ws': return payloadFormatLabel(vm.bodyType === 'binary' ? 'binary' : vm.rawBodyType);
-      case 'grpc': return 'JSON';
-      case 'mqtt': return payloadFormatLabel(vm.mqtt.format);
-      case 'kafka': return payloadFormatLabel(vm.kafka.format);
-      case 'nats': return payloadFormatLabel(vm.nats.format);
-      case 'amqp': return payloadFormatLabel(vm.amqp.format);
+      case 'ws':
+        return payloadFormatLabel(vm.bodyType === 'binary' ? 'binary' : vm.rawBodyType);
+      case 'grpc':
+        return 'JSON';
+      case 'mqtt':
+        return payloadFormatLabel(vm.mqtt.format);
+      case 'kafka':
+        return payloadFormatLabel(vm.kafka.format);
+      case 'nats':
+        return payloadFormatLabel(vm.nats.format);
+      case 'amqp':
+        return payloadFormatLabel(vm.amqp.format);
       case 'http': {
         const mode = vm.bodyMode();
         return payloadFormatLabel(mode === 'raw' ? vm.rawBodyType : mode);
       }
-      default: return '';
+      default:
+        return '';
     }
   }
 
   function payloadHasContent(): boolean {
     switch (requestType) {
-      case 'mcp': return Boolean(vm.mcpArguments.trim());
-      case 'ai': return Boolean(vm.aiPrompt.trim());
-      case 'kafka': return vm.kafka.format === 'tombstone' || Boolean(vm.bodyContent.trim());
+      case 'mcp':
+        return Boolean(vm.mcpArguments.trim());
+      case 'ai':
+        return Boolean(vm.aiPrompt.trim());
+      case 'kafka':
+        return vm.kafka.format === 'tombstone' || Boolean(vm.bodyContent.trim());
       case 'mqtt':
       case 'nats':
-      case 'amqp': return Boolean(vm.bodyContent.trim());
-      default: return vm.bodyHasContent();
+      case 'amqp':
+        return Boolean(vm.bodyContent.trim());
+      default:
+        return vm.bodyHasContent();
     }
   }
 
-  let tabItems: TabItem[] = $derived(buildRequestTabs({
-    requestType,
-    method,
-    payloadHasContent: payloadHasContent(),
-    payloadFormat: payloadFormat(),
-    paramsCount,
-    authConfigured: requestType === 'mqtt' ? vm.authType === 'basic' : authConfigured,
-    headerCount: requestType === 'kafka' || requestType === 'nats' || requestType === 'amqp' ? activeCount(vm.reqHeaders) : headerCount,
-    metadataCount: activeCount(vm.grpcMetadata),
-    varCount,
-    scriptLineCount,
-    assertionCount,
-    exampleCount,
-    eventCount: activeCount(vm.sioEvents),
-    topicCount: vm.mqtt.topics.filter(topic => topic.enabled && topic.name.trim()).length,
-    toolCount: vm.aiToolRequestIds.length + (vm.aiKurloTools ? 1 : 0),
-    grpcMethodSelected: Boolean(vm.grpcMethod),
-    willEnabled: vm.mqtt.will.enabled,
-    propertyCount: amqpPropertyCount(vm.amqp),
-    consuming: requestConsumes(vm),
-    mcpStdio: requestType === 'mcp' && vm.mcpTransport === 'stdio',
-    environmentCount: activeCount(vm.mcpEnv),
-  }));
-  let activeTabItem = $derived(tabItems.find((item) => item.id === requestTab) ?? tabItems[0]);
+  let tabItems: TabItem[] = $derived(
+    buildRequestTabs({
+      requestType,
+      method,
+      payloadHasContent: payloadHasContent(),
+      payloadFormat: payloadFormat(),
+      paramsCount,
+      authConfigured: requestType === 'mqtt' ? vm.authType === 'basic' : authConfigured,
+      headerCount: requestType === 'kafka' || requestType === 'nats' || requestType === 'amqp' ? activeCount(vm.reqHeaders) : headerCount,
+      metadataCount: activeCount(vm.grpcMetadata),
+      varCount,
+      scriptLineCount,
+      assertionCount,
+      exampleCount,
+      eventCount: activeCount(vm.sioEvents),
+      topicCount: vm.mqtt.topics.filter(topic => topic.enabled && topic.name.trim()).length,
+      toolCount: vm.aiToolRequestIds.length + (vm.aiKurloTools ? 1 : 0),
+      grpcMethodSelected: Boolean(vm.grpcMethod),
+      willEnabled: vm.mqtt.will.enabled,
+      propertyCount: amqpPropertyCount(vm.amqp),
+      consuming: requestConsumes(vm),
+      mcpStdio: requestType === 'mcp' && vm.mcpTransport === 'stdio',
+      environmentCount: activeCount(vm.mcpEnv),
+    }),
+  );
+  let activeTabItem = $derived(tabItems.find(item => item.id === requestTab) ?? tabItems[0]);
 
   function updateCompactMode() {
     if (!tabsShellEl || !tabsEl) return;
@@ -124,7 +139,7 @@
   }
 
   $effect(() => {
-    const tabSignature = tabItems.map((item) => `${item.id}:${item.label}:${item.badge ?? ''}`).join('|');
+    const tabSignature = tabItems.map(item => `${item.id}:${item.label}:${item.badge ?? ''}`).join('|');
     void tabSignature;
     void tick().then(updateCompactMode);
   });
@@ -143,17 +158,12 @@
   }
 </script>
 
-<div
-  class="request-editor-tabs-shell"
-  class:compact
-  bind:this={tabsShellEl}
-  use:observeTabsWidth
->
-  <div class="tab-bar tabs" role="tablist" use:tabListKeyboard bind:this={tabsEl}>
+<div class={['request-editor-tabs-shell', { compact }]} bind:this={tabsShellEl} {@attach fromAction(observeTabsWidth)}>
+  <div class="tab-bar tabs" role="tablist" {@attach fromAction(tabListKeyboard)} bind:this={tabsEl}>
     {#each tabItems as item (item.id)}
-      <button class="tab"
+      <button
+        class={['tab', { active: requestTab === item.id }]}
         role="tab"
-        class:active={requestTab === item.id}
         aria-selected={requestTab === item.id}
         tabindex={requestTab === item.id ? 0 : -1}
         onclick={() => selectTab(item.id)}
@@ -164,7 +174,7 @@
       >
         {item.short ?? item.label}
         {#if item.badge}
-          <span class="badge" class:badge-on={item.badgeKind === 'on'}>{item.badge}</span>
+          <span class={['badge', { 'badge-on': item.badgeKind === 'on' }]}>{item.badge}</span>
         {/if}
       </button>
     {/each}
@@ -172,8 +182,7 @@
 
   <div class="request-tab-compact-menu" onfocusout={closeCompactMenuOnFocusOut}>
     <button
-      class="field select-trigger request-tab-compact-trigger"
-      class:open={compactMenuOpen}
+      class={['field select-trigger request-tab-compact-trigger', { open: compactMenuOpen }]}
       type="button"
       aria-label="Request section"
       aria-haspopup="listbox"
@@ -182,7 +191,7 @@
     >
       <span class="request-tab-compact-label">{activeTabItem.label}</span>
       {#if activeTabItem.badge}
-        <span class="badge" class:badge-on={activeTabItem.badgeKind === 'on'}>{activeTabItem.badge}</span>
+        <span class={['badge', { 'badge-on': activeTabItem.badgeKind === 'on' }]}>{activeTabItem.badge}</span>
       {/if}
       <Chevron />
     </button>
@@ -190,17 +199,13 @@
     {#if compactMenuOpen}
       <div class="menu request-tab-compact-list" role="listbox" aria-label="Request sections">
         {#each tabItems as item (item.id)}
-          <button class="menu-item"
-            class:active={requestTab === item.id}
-            role="option"
-            aria-selected={requestTab === item.id}
-            type="button"
-            onclick={() => selectTab(item.id)}
-          >
-            <span class="request-tab-compact-check">{#if requestTab === item.id}<CheckIcon />{/if}</span>
+          <button class={['menu-item', { active: requestTab === item.id }]} role="option" aria-selected={requestTab === item.id} type="button" onclick={() => selectTab(item.id)}>
+            <span class="request-tab-compact-check">
+              {#if requestTab === item.id}<CheckIcon />{/if}
+            </span>
             <span>{item.label}</span>
             {#if item.badge}
-              <span class="badge" class:badge-on={item.badgeKind === 'on'}>{item.badge}</span>
+              <span class={['badge', { 'badge-on': item.badgeKind === 'on' }]}>{item.badge}</span>
             {/if}
           </button>
         {/each}

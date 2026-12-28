@@ -27,9 +27,12 @@
 
   let actionLabel = $derived.by(() => {
     switch (auth.oauth2GrantType) {
-      case 'authorization_code': return 'Authorize in browser';
-      case 'device_code': return busy ? 'Waiting for approval…' : 'Start device sign-in';
-      default: return 'Get access token';
+      case 'authorization_code':
+        return 'Authorize in browser';
+      case 'device_code':
+        return busy ? 'Waiting for approval…' : 'Start device sign-in';
+      default:
+        return 'Get access token';
     }
   });
 
@@ -62,9 +65,11 @@
     {actionLabel}
   </button>
   {#if auth.oauth2RefreshToken && !isWorkspaceSecretReference(auth.oauth2RefreshToken)}
-    <button class="btn btn-secondary" type="button" disabled={busy || disabled} onclick={() => onRefresh()}>Refresh token</button>
+    <button class="btn btn-secondary" type="button" disabled={busy || disabled} onclick={() => onRefresh()}> Refresh token </button>
   {/if}
-  {#if auth.oauth2Token && !isWorkspaceSecretReference(auth.oauth2Token)}<span class="oauth2-token-badge">Token acquired <CheckIcon /></span>{/if}
+  {#if auth.oauth2Token && !isWorkspaceSecretReference(auth.oauth2Token)}<span class="oauth2-token-badge">
+      Token acquired <CheckIcon />
+    </span>{/if}
 </div>
 {#if isWorkspaceSecretReference(auth.oauth2Token)}
   <span class="field-label-hint">The access token is unavailable on this device.</span>

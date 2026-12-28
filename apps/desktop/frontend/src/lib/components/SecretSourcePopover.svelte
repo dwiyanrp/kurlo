@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import BirdSpinner from './BirdSpinner.svelte';
   import AddCloseIcon from './AddCloseIcon.svelte';
   import MenuIcon from './MenuIcon.svelte';
@@ -14,18 +15,7 @@
   import type { SecretSource } from '../types/models';
   import type { SecretBrowseEntry, SecretImportKeysResult } from '../wire';
 
-  let {
-    workspaceId,
-    existing = [],
-    onImport,
-    onClose,
-  }: {
-    workspaceId: string;
-    anchor?: DOMRect;
-    existing?: SecretSource[];
-    onImport: (source: SecretSource) => void;
-    onClose: () => void;
-  } = $props();
+  let { workspaceId, existing = [], onImport, onClose }: { workspaceId: string; anchor?: DOMRect; existing?: SecretSource[]; onImport: (source: SecretSource) => void; onClose: () => void } = $props();
 
   const validProviders = $derived(secretProviders.providers.filter(provider => provider.valid && supportsSecretSources(provider)));
   let providerId = $state('');
@@ -79,10 +69,14 @@
 
   $effect(() => {
     workspaceId;
-    source.provider; source.path; source.version;
+    source.provider;
+    source.path;
+    source.version;
     result = null;
     loading = false;
-    return () => { loadSequence++; };
+    return () => {
+      loadSequence++;
+    };
   });
 
   async function loadKeys() {
@@ -103,13 +97,15 @@
 
   let height = $state(0);
 
-  const yaml = $derived([
-    'secretSources:',
-    `  - provider: ${secretYamlScalar(source.provider || '…')}`,
-    `    path: ${secretYamlScalar(source.path || '…')}`,
-    ...(source.version ? [`    version: ${secretYamlScalar(source.version)}`] : []),
-    ...(source.prefix ? [`    prefix: ${secretYamlScalar(source.prefix)}`] : []),
-  ].join('\n'));
+  const yaml = $derived(
+    [
+      'secretSources:',
+      `  - provider: ${secretYamlScalar(source.provider || '…')}`,
+      `    path: ${secretYamlScalar(source.path || '…')}`,
+      ...(source.version ? [`    version: ${secretYamlScalar(source.version)}`] : []),
+      ...(source.prefix ? [`    prefix: ${secretYamlScalar(source.prefix)}`] : []),
+    ].join('\n'),
+  );
 
   function onKeydown(event: KeyboardEvent) {
     if (event.defaultPrevented || event.key !== 'Escape') return;
@@ -120,7 +116,10 @@
 
   function keyPreview(keys: string[], keyPrefix: string) {
     const limit = 12;
-    const shown = keys.slice(0, limit).map(key => `${keyPrefix}${key}`).join(', ');
+    const shown = keys
+      .slice(0, limit)
+      .map(key => `${keyPrefix}${key}`)
+      .join(', ');
     const more = keys.length - limit;
     return more > 0 ? `${shown}, +${more} more` : shown;
   }
@@ -132,78 +131,144 @@
 
 <svelte:window onkeydown={onKeydown} />
 
-<div class="dialog-backdrop" role="presentation" use:portal onmousedown={(event) => event.target === event.currentTarget && onClose()}>
-<div class="secret-popover" bind:offsetHeight={height} role="dialog" aria-modal="true" aria-labelledby="secret-source-title"
-  style="--popover-height: {height}px"
-  tabindex="-1" use:trapFocus>
-  <div class="secret-popover-head">
-    <h3 id="secret-source-title">Import from a secret</h3>
-    <button class="btn btn-ghost btn-icon btn-sm" type="button" onclick={onClose} aria-label="Close"><AddCloseIcon /></button>
-  </div>
-  {#if !validProviders.length}
-    <div class="secret-popover-body">
-      <p class="secret-popover-note">This workspace has no providers that support importing keys. Add Vault, 1Password or a cloud secret manager first.</p>
+<div class="dialog-backdrop" role="presentation" {@attach fromAction(portal)} onmousedown={event => event.target === event.currentTarget && onClose()}>
+  <div class="secret-popover" bind:offsetHeight={height} role="dialog" aria-modal="true" aria-labelledby="secret-source-title" style="--popover-height: {height}px" tabindex="-1" {@attach fromAction(trapFocus)}>
+    <div class="secret-popover-head">
+      <h3 id="secret-source-title">Import from a secret</h3>
+      <button class="btn btn-ghost btn-icon btn-sm" type="button" onclick={onClose} aria-label="Close">
+        <AddCloseIcon />
+      </button>
     </div>
-    <div class="secret-popover-foot">
-      <span class="spacer"></span>
-      <button class="btn btn-secondary btn-sm" type="button" onclick={onClose}>Cancel</button>
-      <button class="btn btn-primary btn-sm" type="button" onclick={() => { onClose(); openAddSecretProvider(); }} data-autofocus=""><AddCloseIcon add /> Add provider</button>
-    </div>
-  {:else}
-    <div class="secret-popover-body">
-      <div class="secret-popover-field">
-        <span>Provider</span>
-        <Select floating value={providerId} options={validProviders.map(item => ({ value: item.id, label: `${item.name || item.id} · ${secretProviderTypeInfo(item.type)?.short ?? item.type}` }))} ariaLabel="Secret provider" onChange={value => { providerId = value; recognized = ''; }} />
-        {#if provider && !provider.trusted}
-          <small>Not trusted on this device yet. <button class="btn-link" type="button" onclick={() => { onClose(); openSecretProviders(provider.id); secretProviders.trustPromptId = provider.id; }}>Review</button></small>
-        {/if}
+    {#if !validProviders.length}
+      <div class="secret-popover-body">
+        <p class="secret-popover-note">This workspace has no providers that support importing keys. Add Vault, 1Password or a cloud secret manager first.</p>
       </div>
-      <div class="secret-popover-field">
-        <label for="secret-source-path">Secret</label>
-        <div class="secret-path-row">
-          <input id="secret-source-path" class="field field-mono" value={path} placeholder={info?.sourcePlaceholder ?? info?.pathPlaceholder ?? ''} oninput={(event) => { path = inputValue(event); recognized = ''; }} onpaste={onPathPaste} autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" data-autofocus="" />
-          {#if info?.browse}
-            <button class="btn btn-secondary btn-sm" type="button" onclick={() => (browsing = !browsing)} disabled={!canBrowse} aria-expanded={browsing} aria-label="Browse the secrets of this provider"><MenuIcon name="folder" />Browse</button>
+      <div class="secret-popover-foot">
+        <span class="spacer"></span>
+        <button class="btn btn-secondary btn-sm" type="button" onclick={onClose}>Cancel</button>
+        <button
+          class="btn btn-primary btn-sm"
+          type="button"
+          onclick={() => {
+            onClose();
+            openAddSecretProvider();
+          }}
+          data-autofocus=""
+        >
+          <AddCloseIcon add /> Add provider
+        </button>
+      </div>
+    {:else}
+      <div class="secret-popover-body">
+        <div class="secret-popover-field">
+          <span>Provider</span>
+          <Select
+            floating
+            value={providerId}
+            options={validProviders.map(item => ({ value: item.id, label: `${item.name || item.id} · ${secretProviderTypeInfo(item.type)?.short ?? item.type}` }))}
+            ariaLabel="Secret provider"
+            onChange={value => {
+              providerId = value;
+              recognized = '';
+            }}
+          />
+          {#if provider && !provider.trusted}
+            <small>
+              Not trusted on this device yet. <button
+                class="btn-link"
+                type="button"
+                onclick={() => {
+                  onClose();
+                  openSecretProviders(provider.id);
+                  secretProviders.trustPromptId = provider.id;
+                }}
+              >
+                Review
+              </button>
+            </small>
           {/if}
         </div>
-        {#if browsing && provider}
-          <SecretBrowser {workspaceId} providerId={provider.id} providerName={provider.name || provider.id} onPick={pick} />
-        {/if}
-        {#if recognized}<small class="secret-recognized" role="status">{recognized}</small>{:else}<small>{info?.sourceHint ?? 'A secret with several keys.'}</small>{/if}
-      </div>
-      <div class="secret-popover-pair">
-        <label class="secret-popover-field">
-          <span>Prefix</span>
-          <input class="field field-mono" value={prefix} placeholder="None" oninput={(event) => (prefix = inputValue(event))} autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" />
-        </label>
-        <label class="secret-popover-field">
-          <span>{info?.versionLabel ?? 'Version'}</span>
-          <input class="field field-mono" value={version} placeholder={info?.versionPlaceholder ?? 'Latest'} disabled={!info?.versionHint} oninput={(event) => (version = inputValue(event))} autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" />
-        </label>
-      </div>
-      {#if duplicate}
-        <div class="secret-popover-result error" role="status"><MenuIcon name="warning" /><span>This environment already imports this secret.</span></div>
-      {:else if result}
-        <div class="secret-popover-result" class:ok={result.ok} class:error={!result.ok} class:checking={loading} aria-busy={loading} role="status">
-          <MenuIcon name={result.ok ? 'shield' : 'warning'} />
-          <span>
-            {#if result.ok}
-              {`${result.keys.length} ${result.keys.length === 1 ? 'key' : 'keys'}: ${keyPreview(result.keys, source.prefix ?? '')}`}
-            {:else}
-              {result.message}
+        <div class="secret-popover-field">
+          <label for="secret-source-path">Secret</label>
+          <div class="secret-path-row">
+            <input
+              id="secret-source-path"
+              class="field field-mono"
+              value={path}
+              placeholder={info?.sourcePlaceholder ?? info?.pathPlaceholder ?? ''}
+              oninput={event => {
+                path = inputValue(event);
+                recognized = '';
+              }}
+              onpaste={onPathPaste}
+              autocomplete="off"
+              spellcheck="false"
+              autocorrect="off"
+              autocapitalize="none"
+              data-autofocus=""
+            />
+            {#if info?.browse}
+              <button class="btn btn-secondary btn-sm" type="button" onclick={() => (browsing = !browsing)} disabled={!canBrowse} aria-expanded={browsing} aria-label="Browse the secrets of this provider">
+                <MenuIcon name="folder" />Browse
+              </button>
             {/if}
-          </span>
+          </div>
+          {#if browsing && provider}
+            <SecretBrowser {workspaceId} providerId={provider.id} providerName={provider.name || provider.id} onPick={pick} />
+          {/if}
+          {#if recognized}<small class="secret-recognized" role="status">{recognized}</small>{:else}<small>
+              {info?.sourceHint ?? 'A secret with several keys.'}
+            </small>{/if}
         </div>
-      {/if}
-      <pre class="secret-popover-yaml" aria-label="Saved in the environment file">{yaml}</pre>
-      <p class="secret-popover-note">Only the reference is saved, and the environment is saved right away.</p>
-    </div>
-    <div class="secret-popover-foot">
-      <span class="spacer"></span>
-      <button class="btn btn-secondary btn-sm" type="button" onclick={loadKeys} disabled={!canLoad || loading} aria-busy={loading}>{#if loading}<BirdSpinner size="1rem" />{:else}<MenuIcon name="refresh" />{/if}Load keys</button>
-      <button class="btn btn-secondary btn-sm" type="button" onclick={onClose}>Cancel</button>
-      <button class="btn btn-primary btn-sm" type="button" onclick={() => onImport(source)} disabled={!provider || !path.trim() || duplicate || (result !== null && !result.ok)}><MenuIcon name="import" />Import</button>
-    </div>
-  {/if}
-</div>
+        <div class="secret-popover-pair">
+          <label class="secret-popover-field">
+            <span>Prefix</span>
+            <input class="field field-mono" value={prefix} placeholder="None" oninput={event => (prefix = inputValue(event))} autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" />
+          </label>
+          <label class="secret-popover-field">
+            <span>{info?.versionLabel ?? 'Version'}</span>
+            <input
+              class="field field-mono"
+              value={version}
+              placeholder={info?.versionPlaceholder ?? 'Latest'}
+              disabled={!info?.versionHint}
+              oninput={event => (version = inputValue(event))}
+              autocomplete="off"
+              spellcheck="false"
+              autocorrect="off"
+              autocapitalize="none"
+            />
+          </label>
+        </div>
+        {#if duplicate}
+          <div class="secret-popover-result error" role="status">
+            <MenuIcon name="warning" /><span>This environment already imports this secret.</span>
+          </div>
+        {:else if result}
+          <div class={['secret-popover-result', { ok: result.ok, error: !result.ok, checking: loading }]} aria-busy={loading} role="status">
+            <MenuIcon name={result.ok ? 'shield' : 'warning'} />
+            <span>
+              {#if result.ok}
+                {`${result.keys.length} ${result.keys.length === 1 ? 'key' : 'keys'}: ${keyPreview(result.keys, source.prefix ?? '')}`}
+              {:else}
+                {result.message}
+              {/if}
+            </span>
+          </div>
+        {/if}
+        <pre class="secret-popover-yaml" aria-label="Saved in the environment file">{yaml}</pre>
+        <p class="secret-popover-note">Only the reference is saved, and the environment is saved right away.</p>
+      </div>
+      <div class="secret-popover-foot">
+        <span class="spacer"></span>
+        <button class="btn btn-secondary btn-sm" type="button" onclick={loadKeys} disabled={!canLoad || loading} aria-busy={loading}>
+          {#if loading}<BirdSpinner size="1rem" />{:else}<MenuIcon name="refresh" />{/if}Load keys
+        </button>
+        <button class="btn btn-secondary btn-sm" type="button" onclick={onClose}>Cancel</button>
+        <button class="btn btn-primary btn-sm" type="button" onclick={() => onImport(source)} disabled={!provider || !path.trim() || duplicate || (result !== null && !result.ok)}>
+          <MenuIcon name="import" />Import
+        </button>
+      </div>
+    {/if}
+  </div>
 </div>

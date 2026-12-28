@@ -4,13 +4,7 @@
   import { agentAllowsChatApproval, agentApprovalAction, agentApprovalArguments, agentApprovalTitle } from '../agent';
   import AgentChangeList from './AgentChangeList.svelte';
 
-  let {
-    approval,
-    onAnswer,
-  }: {
-    approval: AgentApproval;
-    onAnswer: (decision: 'allow' | 'allow_chat' | 'reject') => void | Promise<void>;
-  } = $props();
+  let { approval, onAnswer }: { approval: AgentApproval; onAnswer: (decision: 'allow' | 'allow_chat' | 'reject') => void | Promise<void> } = $props();
 
   let busy = $state(false);
   let error = $state('');
@@ -33,49 +27,53 @@
 <div class="agent-approval" role="group" aria-label={agentApprovalTitle(approval)}>
   <div class="agent-approval-head">
     <svg width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="M8 1.75 2.75 4v3.6c0 3.2 2.2 5.7 5.25 6.65 3.05-.95 5.25-3.45 5.25-6.65V4L8 1.75Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+      <path d="M8 1.75 2.75 4v3.6c0 3.2 2.2 5.7 5.25 6.65 3.05-.95 5.25-3.45 5.25-6.65V4L8 1.75Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
     </svg>
     <strong>{agentApprovalTitle(approval)}</strong>
     <span class="agent-approval-tool">{approval.tool}</span>
   </div>
   <div class="agent-approval-body">
-  {#if approval.reason}<p class="agent-approval-reason">{approval.reason}</p>{/if}
+    {#if approval.reason}<p class="agent-approval-reason">{approval.reason}</p>{/if}
 
-  {#if approval.plan}
-    <ol class="agent-plan-steps">
-      {#each approval.plan.steps as step, index (index)}
-        <li>{step}</li>
-      {/each}
-    </ol>
-    {#if approval.plan.calls.length}
-      <div class="agent-plan-calls">
-        <span class="agent-plan-calls-label">Runs without asking again</span>
-        <ul>
-          {#each approval.plan.calls as call, index (index)}
-            <li><code>{call.tool}</code>{#if call.target}<span>{call.target}</span>{:else}<span class="agent-plan-once">once</span>{/if}</li>
-          {/each}
-        </ul>
-      </div>
+    {#if approval.plan}
+      <ol class="agent-plan-steps">
+        {#each approval.plan.steps as step, index (index)}
+          <li>{step}</li>
+        {/each}
+      </ol>
+      {#if approval.plan.calls.length}
+        <div class="agent-plan-calls">
+          <span class="agent-plan-calls-label">Runs without asking again</span>
+          <ul>
+            {#each approval.plan.calls as call, index (index)}
+              <li>
+                <code>{call.tool}</code>{#if call.target}<span>{call.target}</span>{:else}<span class="agent-plan-once"> once </span>{/if}
+              </li>
+            {/each}
+          </ul>
+        </div>
+      {:else}
+        <p class="agent-approval-reason">Every change in this plan still waits for your approval.</p>
+      {/if}
+    {:else if write && approval.changes.length}
+      <AgentChangeList changes={approval.changes} />
     {:else}
-      <p class="agent-approval-reason">Every change in this plan still waits for your approval.</p>
+      <button class="btn btn-ghost btn-sm agent-approval-args-toggle" type="button" aria-expanded={showArgs} onclick={() => (showArgs = !showArgs)}>
+        <Chevron direction="right" open={showArgs} />
+        Arguments
+      </button>
+      {#if showArgs}<pre class="agent-approval-args">{agentApprovalArguments(approval)}</pre>{/if}
     {/if}
-  {:else if write && approval.changes.length}
-    <AgentChangeList changes={approval.changes} />
-  {:else}
-    <button class="btn btn-ghost btn-sm agent-approval-args-toggle" type="button" aria-expanded={showArgs} onclick={() => (showArgs = !showArgs)}>
-      <Chevron direction="right" open={showArgs} />
-      Arguments
-    </button>
-    {#if showArgs}<pre class="agent-approval-args">{agentApprovalArguments(approval)}</pre>{/if}
-  {/if}
 
-  <p class="agent-approval-reason">This turn stops after 30 minutes without a response.</p>
-  {#if error}<p class="agent-approval-error" role="alert">{error}</p>{/if}
+    <p class="agent-approval-reason">This turn stops after 30 minutes without a response.</p>
+    {#if error}<p class="agent-approval-error" role="alert">{error}</p>{/if}
   </div>
   <div class="agent-approval-actions">
-    <button class="btn btn-primary btn-sm" type="button" onclick={() => answer('allow')} disabled={busy}>{agentApprovalAction(approval)}</button>
+    <button class="btn btn-primary btn-sm" type="button" onclick={() => answer('allow')} disabled={busy}>
+      {agentApprovalAction(approval)}
+    </button>
     {#if agentAllowsChatApproval(approval)}
-      <button class="btn btn-secondary btn-sm" type="button" onclick={() => answer('allow_chat')} disabled={busy}>Allow for this chat</button>
+      <button class="btn btn-secondary btn-sm" type="button" onclick={() => answer('allow_chat')} disabled={busy}> Allow for this chat </button>
     {/if}
     <button class="btn btn-ghost btn-sm" type="button" onclick={() => answer('reject')} disabled={busy}>Reject</button>
   </div>
@@ -128,7 +126,12 @@
   .agent-plan-once {
     color: var(--text-3);
   }
-  .agent-approval-error { margin: 0; color: var(--danger); font-size: var(--text-label); overflow-wrap: anywhere; }
+  .agent-approval-error {
+    margin: 0;
+    color: var(--danger);
+    font-size: var(--text-label);
+    overflow-wrap: anywhere;
+  }
   .agent-approval {
     display: flex;
     flex: 0 0 auto;

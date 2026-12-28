@@ -1,11 +1,9 @@
 <script module lang="ts">
-  export type BrokerMessage = {
-    value: string | null; encoding?: string; headers?: { key: string; value: string }[];
-    sequence?: string; schema?: string; issue?: string; timestamp: string; size: number;
-  };
+  export type BrokerMessage = { value: string | null; encoding?: string; headers?: { key: string; value: string }[]; sequence?: string; schema?: string; issue?: string; timestamp: string; size: number };
 </script>
 
 <script lang="ts" generics="Message extends BrokerMessage">
+  import { fromAction } from 'svelte/attachments';
   import BirdLoader from './BirdLoader.svelte';
   import Notice from './Notice.svelte';
   import ErrorState from './ErrorState.svelte';
@@ -25,17 +23,17 @@
 
   type DetailTab = 'value' | 'headers' | 'metadata';
 
-  let { broker, address, addressOf, streamed, idleKind, listening, waitingLabel, endLabel, stopReason }: {
-    broker: string;
-    address: string;
-    addressOf: (message: Message) => string;
-    streamed: Message[] | undefined;
-    idleKind: ResponseIdleKind;
-    listening: boolean;
-    waitingLabel: string;
-    endLabel: string;
-    stopReason: string | undefined;
-  } = $props();
+  let {
+    broker,
+    address,
+    addressOf,
+    streamed,
+    idleKind,
+    listening,
+    waitingLabel,
+    endLabel,
+    stopReason,
+  }: { broker: string; address: string; addressOf: (message: Message) => string; streamed: Message[] | undefined; idleKind: ResponseIdleKind; listening: boolean; waitingLabel: string; endLabel: string; stopReason: string | undefined } = $props();
 
   const REASONS: Record<string, string> = { records: 'message count reached', duration: 'time is up', idle: 'no new messages', match: 'match found', timeout: 'request timeout' };
 
@@ -60,7 +58,9 @@
     try {
       const parsed = JSON.parse(vm.response?.body || '[]');
       return Array.isArray(parsed) ? parsed : [];
-    } catch { return []; }
+    } catch {
+      return [];
+    }
   });
   let numbered = $derived(all.map((message, index) => ({ message, index })));
   let shown = $derived(hideCleared(numbered, clearedCount));
@@ -82,8 +82,8 @@
     if (vm.loading || (error && ranListening === undefined)) ranListening = untrack(() => listening);
   });
 
-  let status = $derived(vm.loading ? waitingLabel : vm.response?.status ?? '');
-  let reason = $derived(vm.loading ? '' : { ...REASONS, end: endLabel }[stopReason ?? ''] ?? '');
+  let status = $derived(vm.loading ? waitingLabel : (vm.response?.status ?? ''));
+  let reason = $derived(vm.loading ? '' : ({ ...REASONS, end: endLabel }[stopReason ?? ''] ?? ''));
 
   $effect(() => {
     if (vm.loading) {
@@ -115,25 +115,32 @@
 </script>
 
 {#snippet brokerStatus()}
-  <span class="broker-status" class:live={vm.loading} class:stopped={!vm.loading && status === 'Stopped'}>{#if vm.loading}<span class="live-dot" aria-hidden="true"></span>{/if}{status}</span>
+  <span class={['broker-status', { live: vm.loading, stopped: !vm.loading && status === 'Stopped' }]}>
+    {#if vm.loading}<span class="live-dot" aria-hidden="true"></span>{/if}{status}
+  </span>
 {/snippet}
 
 {#snippet brokerMeta()}
   {#if reason}<span class="stream-meta-item"><span class="sse-summary-dot"></span><span>{reason}</span></span>{/if}
-  {#if !vm.loading && vm.response?.duration}<span class="stream-meta-item"><span class="sse-summary-dot"></span><span>{vm.response.duration} ms</span></span>{/if}
+  {#if !vm.loading && vm.response?.duration}<span class="stream-meta-item">
+      <span class="sse-summary-dot"></span><span>{vm.response.duration} ms</span>
+    </span>{/if}
 {/snippet}
 
 <div class="response-area ws-panel broker-response" aria-label={`${broker} response`}>
   {#if !vm.loading && !vm.response && !error}
     <ResponseIdleState kind={idleKind} />
   {:else if error && !all.length && !vm.loading}
-    <ErrorState role="textbox" title={ranListening ?? listening ? 'Could not read messages' : 'Could not send request'} message={error} />
+    <ErrorState role="textbox" title={(ranListening ?? listening) ? 'Could not read messages' : 'Could not send request'} message={error} />
   {:else}
     <StreamHeader
       count={shown.length}
       noun="message"
       {size}
-      tabs={[{ id: 'messages', label: 'Messages', badge: shown.length }, { id: 'scripts', label: 'Scripts', badge: testCount || undefined }]}
+      tabs={[
+        { id: 'messages', label: 'Messages', badge: shown.length },
+        { id: 'scripts', label: 'Scripts', badge: testCount || undefined },
+      ]}
       bind:tab
       bind:filter={chosenAddress}
       filterOptions={addressOptions}
@@ -149,28 +156,40 @@
     />
 
     {#if error}<Notice bar>{error}</Notice>{/if}
-    {#if !vm.loading}{#each vm.response?.warnings ?? [] as warning (warning)}<Notice kind="info" bar>{warning}</Notice>{/each}{/if}
+    {#if !vm.loading}{#each vm.response?.warnings ?? [] as warning (warning)}<Notice kind="info" bar>
+          {warning}
+        </Notice>{/each}{/if}
 
     {#if tab === 'scripts'}
-      <div class="response-tab-panel test-results-panel" role="tabpanel" bind:this={testResultsPanel}><ScriptResults preRequestResult={vm.response?.preRequestResult} testResult={vm.response?.testResult} stateKey={vm.activeRequestId} scrollEl={testResultsPanel} /></div>
+      <div class="response-tab-panel test-results-panel" role="tabpanel" bind:this={testResultsPanel}>
+        <ScriptResults preRequestResult={vm.response?.preRequestResult} testResult={vm.response?.testResult} stateKey={vm.activeRequestId} scrollEl={testResultsPanel} />
+      </div>
     {:else if !shown.length}
       {#if vm.loading}
-        <BirdLoader label="Waiting for messages" envelope className="response-loading-state"><span class="response-placeholder-text">Waiting for messages…</span></BirdLoader>
+        <BirdLoader label="Waiting for messages" envelope className="response-loading-state">
+          <span class="response-placeholder-text">Waiting for messages…</span>
+        </BirdLoader>
       {:else}
         <EmptyState title="No messages received" />
       {/if}
     {:else}
       <div class="stream-columns" role="tabpanel">
-        <section class="message-list" class:stored aria-label={`${broker} messages`}>
-          <div class="message-head" aria-hidden="true"><span>Time</span>{#if stored}<span>Sequence</span>{/if}<span>{address[0].toUpperCase() + address.slice(1)}</span><span>Data</span></div>
+        <section class={['message-list', { stored }]} aria-label={`${broker} messages`}>
+          <div class="message-head" aria-hidden="true">
+            <span>Time</span>{#if stored}<span>Sequence</span>{/if}<span>
+              {address[0].toUpperCase() + address.slice(1)}
+            </span><span>Data</span>
+          </div>
           {#if rows.length}
-            <VirtualList {rows} rowHeight={30} className="message-rows" role="listbox" ariaLabel="Messages" selectedKey={String(currentIndex)} onSelectKey={key => selectedIndex = Number(key)}>
+            <VirtualList {rows} rowHeight={30} className="message-rows" role="listbox" ariaLabel="Messages" selectedKey={String(currentIndex)} onSelectKey={key => (selectedIndex = Number(key))}>
               {#snippet row({ item })}
-                <button type="button" class="broker-message" class:chosen={item.message === current} role="option" aria-selected={item.message === current} onclick={() => selectedIndex = item.index}>
+                <button type="button" class={['broker-message', { chosen: item.message === current }]} role="option" aria-selected={item.message === current} onclick={() => (selectedIndex = item.index)}>
                   <time>{time(item.message.timestamp)}</time>
                   {#if stored}<span class="message-sequence">{item.message.sequence}</span>{/if}
                   <span class="message-address">{addressOf(item.message)}</span>
-                  <span class="message-preview" class:muted={!item.message.value} class:undecoded={item.message.issue}>{messagePreview(item.message.value || 'Empty message')}</span>
+                  <span class={['message-preview', { muted: !item.message.value, undecoded: item.message.issue }]}>
+                    {messagePreview(item.message.value || 'Empty message')}
+                  </span>
                 </button>
               {/snippet}
             </VirtualList>
@@ -182,14 +201,18 @@
         </section>
         <section class="message-detail" aria-label={`Selected ${broker} message`}>
           <div class="detail-bar">
-            <div class="tab-bar detail-tabs" role="tablist" aria-label="Message part" use:tabListKeyboard>
+            <div class="tab-bar detail-tabs" role="tablist" aria-label="Message part" {@attach fromAction(tabListKeyboard)}>
               {#each [['value', 'Data'], ['headers', 'Headers'], ['metadata', 'Metadata']] as [id, label] (id)}
-                <button type="button" role="tab" class="tab" class:active={detail === id} aria-selected={detail === id} tabindex={detail === id ? 0 : -1} onclick={() => detail = id as DetailTab}>{label}{#if id === 'headers' && current?.headers?.length}<span class="badge">{current.headers.length}</span>{/if}</button>
+                <button type="button" role="tab" class={['tab', { active: detail === id }]} aria-selected={detail === id} tabindex={detail === id ? 0 : -1} onclick={() => (detail = id as DetailTab)}>
+                  {label}{#if id === 'headers' && current?.headers?.length}<span class="badge">
+                      {current.headers.length}
+                    </span>{/if}
+                </button>
               {/each}
             </div>
             {#if detail === 'value' && current?.schema}<span class="detail-meta">{current.schema}</span>{/if}
             {#if detail === 'value' && current?.encoding}<span class="detail-meta">{current.encoding}</span>{/if}
-            <button type="button" class="btn btn-ghost btn-sm copy" disabled={!current} onclick={() => clipboardCopy(detailText)}>Copy</button>
+            <button type="button" class="btn btn-ghost btn-sm copy" disabled={!current} onclick={() => clipboardCopy(detailText)}> Copy </button>
           </div>
           {#if detail === 'value' && current?.issue}<p class="message-issue" role="status">{current.issue}</p>{/if}
           {#if detailText.length > MESSAGE_SHOWN_CHARS}<p class="message-cut" role="status">The first 256 KB are shown. Copy takes the whole text.</p>{/if}
@@ -201,40 +224,187 @@
 </div>
 
 <style>
-  .broker-response { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; container-type: inline-size; }
-  .broker-status { display: inline-flex; align-items: center; gap: var(--space-1-5); color: var(--success); font-size: var(--text-label); font-weight: var(--weight-medium); }
-  .broker-status.live { color: var(--accent-text); }
-  .broker-status.stopped { color: var(--text-2); }
-  .live-dot { width: 0.4375rem; height: 0.4375rem; border-radius: 50%; background: currentColor; animation: status-pulse 1.2s ease-in-out 3; }
-  .stream-columns { flex: 1; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); min-height: 0; }
-  section { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-  .message-detail { border-inline-start: 0.0625rem solid var(--border); }
-  .message-head, .broker-message { display: grid; grid-template-columns: 4.5rem minmax(5rem, 1fr) minmax(0, 2fr); align-items: center; gap: var(--space-2); padding: 0 var(--space-2-5); }
-  .stored .message-head, .stored .broker-message { grid-template-columns: 4.5rem 4.5rem minmax(5rem, 1fr) minmax(0, 2fr); }
-  .message-head { height: 1.75rem; border-bottom: 0.0625rem solid var(--border-subtle); color: var(--text-3); font-size: var(--text-micro); font-weight: var(--weight-medium); }
-  section > :global(.message-rows) { flex: 1 1 0; min-height: 0; }
-  .broker-message { width: 100%; height: 1.875rem; border: none; border-bottom: 0.0625rem solid var(--border-subtle); background: transparent; color: var(--text); font: inherit; font-size: var(--text-caption); text-align: start; cursor: pointer; }
-  .broker-message:hover { background: var(--hover); }
-  .broker-message.chosen { background: var(--accent-dim); }
-  .broker-message > span, .broker-message > time { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .broker-message time, .message-sequence { color: var(--text-3); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-  .message-address { color: var(--accent-badge-text); }
-  .message-preview { font-family: var(--font-mono); }
-  .muted { color: var(--text-3); }
-  .undecoded { color: var(--warning); }
-  .message-issue { margin: 0; padding: var(--space-2) var(--space-3); border-bottom: 0.0625rem solid var(--border-subtle); color: var(--warning); font-size: var(--text-caption); overflow-wrap: anywhere; }
-  .message-cut { margin: 0; padding: var(--space-2) var(--space-3); border-bottom: 0.0625rem solid var(--border-subtle); color: var(--text-3); font-size: var(--text-caption); }
-  .detail-bar { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--space-2); padding: 0 var(--space-2) 0 var(--space-3); border-bottom: 0.0625rem solid var(--border-subtle); }
-  .detail-tabs { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; border-bottom: none; }
-  .detail-meta { color: var(--text-3); font-size: var(--text-caption); }
-  .copy { flex: none; margin-inline-start: auto; }
-  pre { flex: 1; margin: 0; overflow: auto; padding: var(--space-2) var(--space-3); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); font: var(--text-code) / var(--leading-normal) var(--font-mono); -webkit-user-select: text; user-select: text; }
+  .broker-response {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    container-type: inline-size;
+  }
+  .broker-status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    color: var(--success);
+    font-size: var(--text-label);
+    font-weight: var(--weight-medium);
+  }
+  .broker-status.live {
+    color: var(--accent-text);
+  }
+  .broker-status.stopped {
+    color: var(--text-2);
+  }
+  .live-dot {
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: 50%;
+    background: currentColor;
+    animation: status-pulse 1.2s ease-in-out 3;
+  }
+  .stream-columns {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    min-height: 0;
+  }
+  section {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+  .message-detail {
+    border-inline-start: 0.0625rem solid var(--border);
+  }
+  .message-head,
+  .broker-message {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(5rem, 1fr) minmax(0, 2fr);
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0 var(--space-2-5);
+  }
+  .stored .message-head,
+  .stored .broker-message {
+    grid-template-columns: 4.5rem 4.5rem minmax(5rem, 1fr) minmax(0, 2fr);
+  }
+  .message-head {
+    height: 1.75rem;
+    border-bottom: 0.0625rem solid var(--border-subtle);
+    color: var(--text-3);
+    font-size: var(--text-micro);
+    font-weight: var(--weight-medium);
+  }
+  section > :global(.message-rows) {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .broker-message {
+    width: 100%;
+    height: 1.875rem;
+    border: none;
+    border-bottom: 0.0625rem solid var(--border-subtle);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: var(--text-caption);
+    text-align: start;
+    cursor: pointer;
+  }
+  .broker-message:hover {
+    background: var(--hover);
+  }
+  .broker-message.chosen {
+    background: var(--accent-dim);
+  }
+  .broker-message > span,
+  .broker-message > time {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .broker-message time,
+  .message-sequence {
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .message-address {
+    color: var(--accent-badge-text);
+  }
+  .message-preview {
+    font-family: var(--font-mono);
+  }
+  .muted {
+    color: var(--text-3);
+  }
+  .undecoded {
+    color: var(--warning);
+  }
+  .message-issue {
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 0.0625rem solid var(--border-subtle);
+    color: var(--warning);
+    font-size: var(--text-caption);
+    overflow-wrap: anywhere;
+  }
+  .message-cut {
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 0.0625rem solid var(--border-subtle);
+    color: var(--text-3);
+    font-size: var(--text-caption);
+  }
+  .detail-bar {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0 var(--space-2) 0 var(--space-3);
+    border-bottom: 0.0625rem solid var(--border-subtle);
+  }
+  .detail-tabs {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-bottom: none;
+  }
+  .detail-meta {
+    color: var(--text-3);
+    font-size: var(--text-caption);
+  }
+  .copy {
+    flex: none;
+    margin-inline-start: auto;
+  }
+  pre {
+    flex: 1;
+    margin: 0;
+    overflow: auto;
+    padding: var(--space-2) var(--space-3);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--text);
+    font: var(--text-code) / var(--leading-normal) var(--font-mono);
+    -webkit-user-select: text;
+    user-select: text;
+  }
   @container (max-width: 46rem) {
-    .stream-columns { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); }
-    .message-detail { border-inline-start: none; border-top: 0.0625rem solid var(--border); }
+    .stream-columns {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
+    }
+    .message-detail {
+      border-inline-start: none;
+      border-top: 0.0625rem solid var(--border);
+    }
   }
   @container (max-width: 30rem) {
-    .message-head, .broker-message, .stored .message-head, .stored .broker-message { grid-template-columns: 4rem minmax(3rem, 1fr) minmax(0, 1.5fr); padding-inline: var(--space-2); }
-    .stored .message-head > :nth-child(2), .message-sequence { display: none; }
+    .message-head,
+    .broker-message,
+    .stored .message-head,
+    .stored .broker-message {
+      grid-template-columns: 4rem minmax(3rem, 1fr) minmax(0, 1.5fr);
+      padding-inline: var(--space-2);
+    }
+    .stored .message-head > :nth-child(2),
+    .message-sequence {
+      display: none;
+    }
   }
 </style>

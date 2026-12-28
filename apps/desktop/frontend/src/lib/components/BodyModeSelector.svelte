@@ -49,7 +49,6 @@
     bodyModeMenuOpen = false;
   }
 
-
   function closeBodyModeMenuOnFocusOut(event: FocusEvent) {
     const current = event.currentTarget;
     const next = event.relatedTarget;
@@ -62,8 +61,7 @@
 <div class="body-mode-row">
   <div class="body-mode-compact-menu" onfocusout={closeBodyModeMenuOnFocusOut}>
     <button
-      class="field field-sm select-trigger body-mode-compact-trigger"
-      class:open={bodyModeMenuOpen}
+      class={['field field-sm select-trigger body-mode-compact-trigger', { open: bodyModeMenuOpen }]}
       type="button"
       aria-label="Body type"
       aria-haspopup="listbox"
@@ -76,14 +74,10 @@
     {#if bodyModeMenuOpen}
       <div class="menu body-mode-compact-list" role="listbox" aria-label="Body types">
         {#each bodyModes as item, eachIndex (eachIndex)}
-          <button class="menu-item"
-            class:active={bodyModeIs(item.mode)}
-            role="option"
-            aria-selected={bodyModeIs(item.mode)}
-            type="button"
-            onclick={() => chooseBodyMode(item.mode)}
-          >
-            <span class="body-mode-check">{#if bodyModeIs(item.mode)}<CheckIcon />{/if}</span>
+          <button class={['menu-item', { active: bodyModeIs(item.mode) }]} role="option" aria-selected={bodyModeIs(item.mode)} type="button" onclick={() => chooseBodyMode(item.mode)}>
+            <span class="body-mode-check">
+              {#if bodyModeIs(item.mode)}<CheckIcon />{/if}
+            </span>
             <span>{item.label}</span>
           </button>
         {/each}
@@ -91,41 +85,34 @@
     {/if}
   </div>
   <div class="segmented body-mode-segments" role="radiogroup" aria-label="Body type">
-    <label class="segmented-item body-mode-label" class:active={bodyModeIs('none')}>
+    <label class={['segmented-item body-mode-label', { active: bodyModeIs('none') }]}>
       <input type="radio" name="bodyMode" value="none" checked={bodyModeIs('none')} onchange={() => setBodyMode('none')} />
       None
     </label>
-    <label class="segmented-item body-mode-label" class:active={bodyModeIs('form')}>
+    <label class={['segmented-item body-mode-label', { active: bodyModeIs('form') }]}>
       <input type="radio" name="bodyMode" value="form" checked={bodyModeIs('form')} onchange={() => setBodyMode('form')} />
       Form data
     </label>
-    <label class="segmented-item body-mode-label" class:active={bodyModeIs('urlencoded')}>
+    <label class={['segmented-item body-mode-label', { active: bodyModeIs('urlencoded') }]}>
       <input type="radio" name="bodyMode" value="urlencoded" checked={bodyModeIs('urlencoded')} onchange={() => setBodyMode('urlencoded')} />
       URL-encoded
     </label>
-    <label class="segmented-item body-mode-label" class:active={bodyModeIs('raw')}>
+    <label class={['segmented-item body-mode-label', { active: bodyModeIs('raw') }]}>
       <input type="radio" name="bodyMode" value="raw" checked={bodyModeIs('raw')} onchange={() => setBodyMode('raw')} />
       Raw
     </label>
-    <label class="segmented-item body-mode-label" class:active={bodyModeIs('binary')}>
+    <label class={['segmented-item body-mode-label', { active: bodyModeIs('binary') }]}>
       <input type="radio" name="bodyMode" value="binary" checked={bodyModeIs('binary')} onchange={() => setBodyMode('binary')} />
       Binary
     </label>
   </div>
   {#if bodyModeIs('raw')}
-    <Select
-      className="raw-type-menu"
-      size="sm"
-      ariaLabel="Raw body type"
-      value={rawBodyType}
-      options={rawBodyTypes.map(type => ({ value: type, label: rawTypeLabel(type) }))}
-      onChange={type => setRawBodyType(type as RawBodyType)}
-    />
+    <Select className="raw-type-menu" size="sm" ariaLabel="Raw body type" value={rawBodyType} options={rawBodyTypes.map(type => ({ value: type, label: rawTypeLabel(type) }))} onChange={type => setRawBodyType(type as RawBodyType)} />
   {/if}
   {#if showVariants || showBeautify}
     <div class="body-mode-actions">
       {#if showBeautify}
-        <BeautifyButton onbeautify={() => onBeautify?.()} beautified={beautified} disabled={beautifyDisabled} title="Beautify body" />
+        <BeautifyButton onbeautify={() => onBeautify?.()} {beautified} disabled={beautifyDisabled} title="Beautify body" />
       {/if}
       {#if showVariants}<SavedBodiesMenu />{/if}
     </div>
@@ -133,7 +120,6 @@
 </div>
 
 <style>
-
   .body-mode-actions {
     gap: var(--space-2);
     display: flex;

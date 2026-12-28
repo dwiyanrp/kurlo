@@ -11,16 +11,7 @@
     className = '',
     children,
     actions,
-  }: {
-    kind?: 'danger' | 'warning' | 'success' | 'info' | 'neutral';
-    title?: string;
-    bar?: boolean;
-    busy?: boolean;
-    role?: 'alert' | 'status';
-    className?: string;
-    children?: Snippet;
-    actions?: Snippet;
-  } = $props();
+  }: { kind?: 'danger' | 'warning' | 'success' | 'info' | 'neutral'; title?: string; bar?: boolean; busy?: boolean; role?: 'alert' | 'status'; className?: string; children?: Snippet; actions?: Snippet } = $props();
 </script>
 
 <div class={['notice', bar && 'notice-bar', className]} data-kind={kind} role={role ?? (kind === 'danger' ? 'alert' : 'status')} aria-busy={busy}>

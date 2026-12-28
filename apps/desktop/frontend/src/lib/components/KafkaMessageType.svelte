@@ -10,10 +10,7 @@
 
   let messages = $state<string[]>([]);
   let error = $state('');
-  let options = $derived([
-    { value: '', label: messages.length > 1 ? 'Choose a type' : 'Default' },
-    ...[...new Set([...messages, ...(value ? [value] : [])])].map(name => ({ value: name, label: name })),
-  ]);
+  let options = $derived([{ value: '', label: messages.length > 1 ? 'Choose a type' : 'Default' }, ...[...new Set([...messages, ...(value ? [value] : [])])].map(name => ({ value: name, label: name }))]);
 
   $effect(() => {
     const resolved = resolveFilePathTemplate(path, vm.variableSuggestions);
@@ -24,8 +21,12 @@
     if (resolved.unresolved) return;
     const timer = setTimeout(() => {
       describeSchemaFile(resolved.path, '', address).then(
-        details => { if (current) messages = details.messages ?? []; },
-        cause => { if (current) error = String(cause).replace(/^Error: /, ''); },
+        details => {
+          if (current) messages = details.messages ?? [];
+        },
+        cause => {
+          if (current) error = String(cause).replace(/^Error: /, '');
+        },
       );
     }, 200);
     return () => {

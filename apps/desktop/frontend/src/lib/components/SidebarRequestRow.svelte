@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import MatchText from './MatchText.svelte';
   import { selectName } from '../selectName';
   import type { DropPlacement } from '../collections';
@@ -147,13 +148,13 @@
   }
 </script>
 
+{const __cls0 = $derived(Boolean(req.workspaceDiagnostics?.length))}
 <div
-  class="collection-request-wrap"
-  class:dragging
-  class:selected
+  class={[
+    'collection-request-wrap',
+    { dragging, selected, hovered: hovered === true, 'hover-managed': hovered !== undefined, 'in-folder': depth >= 0, active: req.id === activeRequestId && topView === 'request', editing: editingRequest, 'has-diagnostic': __cls0 },
+  ]}
   data-selected={selected ? 'true' : undefined}
-  class:hovered={hovered === true}
-  class:hover-managed={hovered !== undefined}
   data-sidebar-hover-key={menuKey}
   role="listitem"
   draggable={canDrag}
@@ -162,18 +163,14 @@
   {ondragleave}
   {ondrop}
   {ondragend}
-  class:in-folder={depth >= 0}
-  class:active={req.id === activeRequestId && topView === 'request'}
-  class:editing={editingRequest}
-  class:has-diagnostic={Boolean(req.workspaceDiagnostics?.length)}
   style={depth >= 0 ? `--tree-depth: ${depth}` : ''}
 >
   {#if canDrag}
     <span class="request-drag-handle" aria-hidden="true">
       <svg width="0.625rem" height="0.875rem" viewBox="0 0 10 14" fill="currentColor">
-        <circle cx="3" cy="3" r="1"/><circle cx="7" cy="3" r="1"/>
-        <circle cx="3" cy="7" r="1"/><circle cx="7" cy="7" r="1"/>
-        <circle cx="3" cy="11" r="1"/><circle cx="7" cy="11" r="1"/>
+        <circle cx="3" cy="3" r="1" /><circle cx="7" cy="3" r="1" />
+        <circle cx="3" cy="7" r="1" /><circle cx="7" cy="7" r="1" />
+        <circle cx="3" cy="11" r="1" /><circle cx="7" cy="11" r="1" />
       </svg>
     </span>
   {/if}
@@ -198,53 +195,95 @@
       />
     </div>
   {:else}
-    <button class="collection-request" type="button" onclick={onRowClick} ondblclick={startRequestInlineRename} oncontextmenu={(event) => { if (disabled || req.isInvalid) return; event.preventDefault(); openRowMenu(event); }} disabled={disabled}>
+    <button
+      class="collection-request"
+      type="button"
+      onclick={onRowClick}
+      ondblclick={startRequestInlineRename}
+      oncontextmenu={event => {
+        if (disabled || req.isInvalid) return;
+        event.preventDefault();
+        openRowMenu(event);
+      }}
+      {disabled}
+    >
       <RequestTypeBadge request={req} invalid={req.isInvalid} />
       <span class="collection-title"><MatchText text={requestTabLabel(req)} query={filter} /></span>
     </button>
   {/if}
   {#if req.workspaceDiagnostics?.length}
-    <button
-      class="workspace-diagnostic-chip request-diagnostic-chip"
-      type="button"
-      aria-label="Request YAML error"
-      onclick={openDiagnostics}
-    >!</button>
+    <button class="workspace-diagnostic-chip request-diagnostic-chip" type="button" aria-label="Request YAML error" onclick={openDiagnostics}> ! </button>
   {/if}
   {#if !req.isDraft && !req.isInvalid}
     <button
-      class="btn btn-ghost btn-icon btn-sm request-star-btn"
-      class:active={starred}
+      class={['btn btn-ghost btn-icon btn-sm request-star-btn', { active: starred }]}
       type="button"
-      onclick={(event) => { event.stopPropagation(); toggleRequestPinned(req.id); }}
+      onclick={event => {
+        event.stopPropagation();
+        toggleRequestPinned(req.id);
+      }}
       aria-label={starred ? 'Unstar request' : 'Star request'}
-      disabled={disabled}
-    >★</button>
+      {disabled}
+    >
+      ★
+    </button>
   {/if}
   {#if !req.isInvalid}
-    <button class="btn btn-ghost btn-icon btn-sm request-menu-btn" type="button" onclick={openRowMenu} aria-label="Request menu" disabled={disabled}>•••</button>
+    <button class="btn btn-ghost btn-icon btn-sm request-menu-btn" type="button" onclick={openRowMenu} aria-label="Request menu" {disabled}> ••• </button>
   {/if}
   {#if !req.isInvalid && openRequestMenuId === menuKey && batch}
-    <div class="menu request-menu request-batch-menu" use:floatingMenu>
+    <div class="menu request-menu request-batch-menu" {@attach fromAction(floatingMenu)}>
       <div class="menu-label">{batch.count} requests</div>
-      <button class="menu-item" type="button" onclick={batch.duplicate} disabled={disabled}><MenuIcon name="duplicate" />Duplicate {batch.count}</button>
-      {#if batch.canStar}<button class="menu-item" type="button" onclick={batch.star} disabled={disabled}><MenuIcon name="star" />{batch.allStarred ? 'Unstar' : 'Star'} {batch.count}</button>{/if}
-      {#if createLoadTestFromRequest && batch.canLoadTest}<button class="menu-item" type="button" onclick={batch.loadTest} disabled={disabled}><MenuIcon name="load" />Load test selected</button>{/if}
+      <button class="menu-item" type="button" onclick={batch.duplicate} {disabled}>
+        <MenuIcon name="duplicate" />Duplicate {batch.count}
+      </button>
+      {#if batch.canStar}<button class="menu-item" type="button" onclick={batch.star} {disabled}>
+          <MenuIcon name="star" />{batch.allStarred ? 'Unstar' : 'Star'}
+          {batch.count}
+        </button>{/if}
+      {#if createLoadTestFromRequest && batch.canLoadTest}<button class="menu-item" type="button" onclick={batch.loadTest} {disabled}>
+          <MenuIcon name="load" />Load test selected
+        </button>{/if}
       <div class="menu-separator" role="separator"></div>
-      <button class="menu-item danger" type="button" onclick={batch.remove} disabled={disabled}><MenuIcon name="trash" />Delete {batch.count}</button>
+      <button class="menu-item danger" type="button" onclick={batch.remove} {disabled}>
+        <MenuIcon name="trash" />Delete {batch.count}
+      </button>
     </div>
   {:else if !req.isInvalid && openRequestMenuId === menuKey}
-    <div class="menu request-menu" use:floatingMenu>
-      <button class="menu-item" type="button" onclick={() => openRequestToSide(req.id)} disabled={disabled || req.id === activeRequestId}><MenuIcon name="split" />Open to the side</button>
-      <button class="menu-item" type="button" onclick={() => renameRequest(req.id)} disabled={disabled}><MenuIcon name="rename" />Rename</button>
-      <button class="menu-item" type="button" onclick={() => duplicateRequest(req.id)} disabled={disabled}><MenuIcon name="duplicate" />Duplicate</button>
-      {#if requestKindFor(req) === 'http'}<button class="menu-item" type="button" onclick={() => duplicateRequestAs(req.id)} disabled={disabled}><MenuIcon name="duplicate" />Duplicate as…</button>{/if}
-      {#if !req.isDraft}<button class="menu-item" type="button" onclick={() => toggleRequestPinned(req.id)} disabled={disabled}><MenuIcon name="star" />{starred ? 'Unstar' : 'Star'}</button>{/if}
-      {#if requestSupportsCurl(req)}<button class="menu-item" type="button" onclick={() => copyRequestCurl(req.id)} disabled={disabled}><MenuIcon name="copy" />Copy as cURL</button>{/if}
-      {#if createLoadTestFromRequest && !req.isDraft && req.collectionId && (!req.requestType || req.requestType === 'http' || req.requestType === 'graphql')}<button class="menu-item" type="button" onclick={() => createLoadTestFromRequest(req.id)} disabled={disabled}><MenuIcon name="load" />Load test this request</button>{/if}
-      {#if revealInFileManager && fileManagerLabel() && !req.isDraft}<button class="menu-item" type="button" onclick={() => revealInFileManager('request', req.id)}><MenuIcon name="open" />{fileManagerLabel()}</button>{/if}
+    <div class="menu request-menu" {@attach fromAction(floatingMenu)}>
+      <button class="menu-item" type="button" onclick={() => openRequestToSide(req.id)} disabled={disabled || req.id === activeRequestId}>
+        <MenuIcon name="split" />Open to the side
+      </button>
+      <button class="menu-item" type="button" onclick={() => renameRequest(req.id)} {disabled}>
+        <MenuIcon name="rename" />Rename
+      </button>
+      <button class="menu-item" type="button" onclick={() => duplicateRequest(req.id)} {disabled}>
+        <MenuIcon name="duplicate" />Duplicate
+      </button>
+      {#if requestKindFor(req) === 'http'}<button class="menu-item" type="button" onclick={() => duplicateRequestAs(req.id)} {disabled}>
+          <MenuIcon name="duplicate" />Duplicate as…
+        </button>{/if}
+      {#if !req.isDraft}<button class="menu-item" type="button" onclick={() => toggleRequestPinned(req.id)} {disabled}>
+          <MenuIcon name="star" />{starred ? 'Unstar' : 'Star'}
+        </button>{/if}
+      {#if requestSupportsCurl(req)}<button class="menu-item" type="button" onclick={() => copyRequestCurl(req.id)} {disabled}>
+          <MenuIcon name="copy" />Copy as cURL
+        </button>{/if}
+      {#if createLoadTestFromRequest && !req.isDraft && req.collectionId && (!req.requestType || req.requestType === 'http' || req.requestType === 'graphql')}<button
+          class="menu-item"
+          type="button"
+          onclick={() => createLoadTestFromRequest(req.id)}
+          {disabled}
+        >
+          <MenuIcon name="load" />Load test this request
+        </button>{/if}
+      {#if revealInFileManager && fileManagerLabel() && !req.isDraft}<button class="menu-item" type="button" onclick={() => revealInFileManager('request', req.id)}>
+          <MenuIcon name="open" />{fileManagerLabel()}
+        </button>{/if}
       <div class="menu-separator" role="separator"></div>
-      <button class="menu-item danger" type="button" onclick={() => deleteRequest(req.id)} disabled={disabled}><MenuIcon name="trash" />Delete</button>
+      <button class="menu-item danger" type="button" onclick={() => deleteRequest(req.id)} {disabled}>
+        <MenuIcon name="trash" />Delete
+      </button>
     </div>
   {/if}
 </div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import EmptyState from './EmptyState.svelte';
   import BirdLoader from './BirdLoader.svelte';
   import ErrorState from './ErrorState.svelte';
@@ -60,14 +61,7 @@
   const notificationCount = $derived(response?.notifications.length ?? 0);
   const stdio = $derived(vm.requestType === 'mcp' && vm.mcpTransport === 'stdio');
   const stderr = $derived(response?.stderr ?? '');
-  const hasResult = $derived(Boolean(
-    response && (
-      response.content.length ||
-      response.structuredContent ||
-      response.inputRequests ||
-      response.result
-    ),
-  ));
+  const hasResult = $derived(Boolean(response && (response.content.length || response.structuredContent || response.inputRequests || response.result)));
 
   $effect(() => {
     if (!response) return;
@@ -79,15 +73,15 @@
 <div class="response-area ws-panel mcp-response-area">
   {#if vm.loading && !response}
     <BirdLoader label="Sending the call" envelope className="response-loading-state" />
-
   {:else if vm.requestError && !response}
     <ErrorState role="textbox" title="Could not send the call" message={vm.requestError} />
-
   {:else if response}
     <div class="response-status-bar">
       <div class="status-left">
         {#if stdio}
-          <span class="status-badge {response.error ? 'status-5xx' : 'status-2xx'}">{response.error ? 'Failed' : 'stdio'}</span>
+          <span class="status-badge {response.error ? 'status-5xx' : 'status-2xx'}">
+            {response.error ? 'Failed' : 'stdio'}
+          </span>
           {#if http && !response.error}
             <span class="status-meta">{http.duration} ms</span>
             <span class="status-meta">{formatSize(http.size)}</span>
@@ -114,34 +108,16 @@
           </button>
         {/if}
       </div>
-      <div class="tab-bar response-mini-tabs" role="tablist" use:tabListKeyboard>
-        <button class="tab"
-          role="tab"
-          type="button"
-          class:active={tab === 'result'}
-          aria-selected={tab === 'result'}
-          aria-controls="mcp-response-result"
-          tabindex={tab === 'result' ? 0 : -1}
-          onclick={() => (tab = 'result')}
-        >
+      <div class="tab-bar response-mini-tabs" role="tablist" {@attach fromAction(tabListKeyboard)}>
+        <button class={['tab', { active: tab === 'result' }]} role="tab" type="button" aria-selected={tab === 'result'} aria-controls="mcp-response-result" tabindex={tab === 'result' ? 0 : -1} onclick={() => (tab = 'result')}>
           Result{#if response.content.length}<span class="badge">{response.content.length}</span>{/if}
         </button>
-        <button class="tab"
-          role="tab"
-          type="button"
-          class:active={tab === 'raw'}
-          aria-selected={tab === 'raw'}
-          aria-controls="mcp-response-raw"
-          tabindex={tab === 'raw' ? 0 : -1}
-          onclick={() => (tab = 'raw')}
-        >
-          Raw exchange
-        </button>
+        <button class={['tab', { active: tab === 'raw' }]} role="tab" type="button" aria-selected={tab === 'raw'} aria-controls="mcp-response-raw" tabindex={tab === 'raw' ? 0 : -1} onclick={() => (tab = 'raw')}> Raw exchange </button>
         {#if notificationCount}
-          <button class="tab"
+          <button
+            class={['tab', { active: tab === 'notifications' }]}
             role="tab"
             type="button"
-            class:active={tab === 'notifications'}
             aria-selected={tab === 'notifications'}
             aria-controls="mcp-response-notifications"
             tabindex={tab === 'notifications' ? 0 : -1}
@@ -151,17 +127,7 @@
           </button>
         {/if}
         {#if stderr}
-          <button class="tab"
-            role="tab"
-            type="button"
-            class:active={tab === 'stderr'}
-            aria-selected={tab === 'stderr'}
-            aria-controls="mcp-response-stderr"
-            tabindex={tab === 'stderr' ? 0 : -1}
-            onclick={() => (tab = 'stderr')}
-          >
-            Server log
-          </button>
+          <button class={['tab', { active: tab === 'stderr' }]} role="tab" type="button" aria-selected={tab === 'stderr'} aria-controls="mcp-response-stderr" tabindex={tab === 'stderr' ? 0 : -1} onclick={() => (tab = 'stderr')}> Server log </button>
         {/if}
       </div>
     </div>
@@ -169,8 +135,8 @@
     {#if response.warnings.length}
       <div class="mcp-warnings" role="status">
         <svg width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="M8 2l6 11H2L8 2z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
-          <path d="M8 6.4v3M8 11.4v.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M8 2l6 11H2L8 2z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+          <path d="M8 6.4v3M8 11.4v.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
         </svg>
         <div class="mcp-warning-lines">
           {#each response.warnings as warning, index (index)}<span>{warning}</span>{/each}
@@ -236,7 +202,6 @@
           <EmptyState title="The server answered with an empty result" className="response-placeholder response-empty-state" />
         {/if}
       </div>
-
     {:else if tab === 'raw'}
       <div class="response-tab-panel mcp-result-panel" id="mcp-response-raw" role="tabpanel" bind:this={panelEl}>
         {#if http?.body}
@@ -245,13 +210,11 @@
           <EmptyState title="The server sent no body" className="response-placeholder response-empty-state" />
         {/if}
       </div>
-
     {:else if tab === 'stderr'}
       <div class="response-tab-panel mcp-result-panel" id="mcp-response-stderr" role="tabpanel" bind:this={panelEl}>
         <p class="mcp-block-message">What the server wrote to stderr during this call.</p>
         <pre class="mcp-code mcp-code-raw">{stderr}</pre>
       </div>
-
     {:else}
       <div class="response-tab-panel mcp-result-panel" id="mcp-response-notifications" role="tabpanel" bind:this={panelEl}>
         {#each response.notifications as notification, index (index)}
@@ -262,7 +225,6 @@
         {/each}
       </div>
     {/if}
-
   {:else}
     <ResponseIdleState kind="mcp" />
   {/if}

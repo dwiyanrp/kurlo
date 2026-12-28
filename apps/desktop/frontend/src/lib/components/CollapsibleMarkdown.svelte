@@ -23,7 +23,9 @@
       overflows = false;
       return;
     }
-    const measure = () => { overflows = element.scrollHeight > COLLAPSED_PX + 1; };
+    const measure = () => {
+      overflows = element.scrollHeight > COLLAPSED_PX + 1;
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
@@ -31,7 +33,11 @@
   });
 </script>
 
-<div class="overview-readme-body" class:collapsed={overflows && !expanded} bind:this={body}><Markdown {source} {breaks} /></div>
+<div class={['overview-readme-body', { collapsed: overflows && !expanded }]} bind:this={body}>
+  <Markdown {source} {breaks} />
+</div>
 {#if overflows}
-  <button class="btn btn-ghost btn-sm overview-readme-more" type="button" onclick={() => (expanded = !expanded)} aria-expanded={expanded}>{expanded ? 'Show less' : 'Show all'}</button>
+  <button class="btn btn-ghost btn-sm overview-readme-more" type="button" onclick={() => (expanded = !expanded)} aria-expanded={expanded}>
+    {expanded ? 'Show less' : 'Show all'}
+  </button>
 {/if}

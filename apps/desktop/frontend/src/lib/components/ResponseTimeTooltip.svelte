@@ -1,25 +1,11 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import type { ResponseTimings } from '../backend';
   import { fixedPopover } from '../fixedPopover';
 
-  type TimingRow = {
-    label: string;
-    value: number;
-    valueText?: string;
-    color: string;
-  };
+  type TimingRow = { label: string; value: number; valueText?: string; color: string };
 
-  let {
-    timings = null,
-    total = 0,
-    label = '',
-    streaming = false,
-  }: {
-    timings?: ResponseTimings | null;
-    total?: number;
-    label?: string;
-    streaming?: boolean;
-  } = $props();
+  let { timings = null, total = 0, label = '', streaming = false }: { timings?: ResponseTimings | null; total?: number; label?: string; streaming?: boolean } = $props();
 
   function numeric(value: number | undefined | null): number {
     return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
@@ -47,18 +33,13 @@
       { label: 'TLS Handshake', value: numeric(source?.tlsHandshake), color: 'var(--s3xx)' },
       ...(numeric(source?.send) ? [{ label: 'Send', value: numeric(source?.send), color: 'var(--s3xx)' }] : []),
       { label: 'Waiting (TTFB)', value: numeric(source?.waitingTTFB), color: 'var(--s5xx)' },
-      {
-        label: 'Download',
-        value: streaming ? 0 : numeric(source?.download),
-        valueText: streaming ? 'Stream' : undefined,
-        color: 'var(--s2xx)',
-      },
+      { label: 'Download', value: streaming ? 0 : numeric(source?.download), valueText: streaming ? 'Stream' : undefined, color: 'var(--s2xx)' },
       { label: 'Process', value: numeric(source?.process), color: 'var(--text-3)' },
     ];
   }
 
   let rows = $derived(rowsFor(timings));
-  let maxValue = $derived(Math.max(1, ...rows.map((row) => row.value)));
+  let maxValue = $derived(Math.max(1, ...rows.map(row => row.value)));
   let triggerLabel = $derived(label || formatDuration(numeric(timings?.total) || total));
   let totalLabel = $derived(formatDuration(numeric(timings?.total) || total));
 
@@ -67,14 +48,14 @@
   }
 </script>
 
-<span class="response-time" use:fixedPopover>
+<span class="response-time" {@attach fromAction(fixedPopover)}>
   <button class="response-time-trigger" type="button" aria-label="Response time details">{triggerLabel}</button>
   <span class="response-time-popover" role="tooltip">
     <span class="rt-header">
       <span class="rt-title">
         <svg width="1.0625rem" height="1.0625rem" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-          <circle cx="9" cy="9" r="7" stroke="currentColor" stroke-width="1.4"/>
-          <path d="M9 4.8V9l2.8 1.7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="9" cy="9" r="7" stroke="currentColor" stroke-width="1.4" />
+          <path d="M9 4.8V9l2.8 1.7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
         Response time
       </span>
@@ -86,10 +67,7 @@
         <span class="rt-row">
           <span class="rt-label">{row.label}</span>
           <span class="rt-track">
-            <span
-              class="rt-bar"
-              style={`--bar-width: ${barWidth(row.value)}%; --bar-color: ${row.color};`}
-            ></span>
+            <span class="rt-bar" style={`--bar-width: ${barWidth(row.value)}%; --bar-color: ${row.color};`}></span>
           </span>
           <span class="rt-value">{row.valueText ?? formatDuration(row.value)}</span>
         </span>

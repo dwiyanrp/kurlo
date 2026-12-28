@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import CollectionIcon from './CollectionIcon.svelte';
   import { collectionIcons } from '../collectionIcons.svelte';
   import AgentGlyph from './AgentGlyph.svelte';
@@ -56,34 +57,23 @@
   let list: HTMLDivElement;
   let selectedIndex = $state(0);
   let parsed = $derived(parsePaletteQuery(query));
-  let requestItems = $derived<Item[]>(parsed.commandsOnly
-    ? []
-    : results
-      .slice(0, parsed.text ? MAX_REQUESTS : EMPTY_QUERY_REQUESTS)
-      .map((request, index) => ({ kind: 'request', key: `request:${request.id}`, heading: index === 0 ? 'Requests' : '', request })));
+  let requestItems = $derived<Item[]>(
+    parsed.commandsOnly ? [] : results.slice(0, parsed.text ? MAX_REQUESTS : EMPTY_QUERY_REQUESTS).map((request, index) => ({ kind: 'request', key: `request:${request.id}`, heading: index === 0 ? 'Requests' : '', request })),
+  );
   let commandItems = $derived.by<Item[]>(() => {
     const matched = filterPaletteCommands(commands, parsed.text);
     const grouped = parsed.text ? matched : [...matched].sort((a, b) => groupOrder(a) - groupOrder(b));
-    return grouped.map((command, index) => ({
-      kind: 'command',
-      key: `command:${command.id}`,
-      heading: parsed.text ? (index === 0 ? 'Commands' : '') : (index === 0 || grouped[index - 1].group !== command.group ? command.group : ''),
-      command,
-    }));
+    return grouped.map((command, index) => ({ kind: 'command', key: `command:${command.id}`, heading: parsed.text ? (index === 0 ? 'Commands' : '') : index === 0 || grouped[index - 1].group !== command.group ? command.group : '', command }));
   });
-  let chatItems = $derived<Item[]>(parsed.commandsOnly ? [] : agentFilterChats(chats, parsed.text)
-    .slice(0, parsed.text ? MAX_REQUESTS : EMPTY_QUERY_REQUESTS)
-    .map((chat, index) => ({ kind: 'chat', key: `chat:${chat.id}`, heading: index === 0 ? 'Chats in this workspace' : '', chat })));
-  let docsItems = $derived<Item[]>(parsed.commandsOnly ? [] : [{
-    kind: 'docs',
-    key: 'docs',
-    heading: 'Documentation',
-    label: parsed.text ? `Search Kurlo docs for “${parsed.text}”` : 'Kurlo documentation',
-    url: kurloDocsURL(parsed.text),
-  }]);
-  let items = $derived(parsed.text
-    ? [...requestItems, ...chatItems, ...commandItems, ...docsItems]
-    : [...docsItems, ...requestItems, ...chatItems, ...commandItems]);
+  let chatItems = $derived<Item[]>(
+    parsed.commandsOnly
+      ? []
+      : agentFilterChats(chats, parsed.text)
+          .slice(0, parsed.text ? MAX_REQUESTS : EMPTY_QUERY_REQUESTS)
+          .map((chat, index) => ({ kind: 'chat', key: `chat:${chat.id}`, heading: index === 0 ? 'Chats in this workspace' : '', chat })),
+  );
+  let docsItems = $derived<Item[]>(parsed.commandsOnly ? [] : [{ kind: 'docs', key: 'docs', heading: 'Documentation', label: parsed.text ? `Search Kurlo docs for “${parsed.text}”` : 'Kurlo documentation', url: kurloDocsURL(parsed.text) }]);
+  let items = $derived(parsed.text ? [...requestItems, ...chatItems, ...commandItems, ...docsItems] : [...docsItems, ...requestItems, ...chatItems, ...commandItems]);
 
   $effect(() => {
     void query;
@@ -136,12 +126,12 @@
   }
 </script>
 
-<div class="global-search-backdrop" role="presentation" onmousedown={(event) => event.target === event.currentTarget && onClose()}>
-  <div class="modal global-search-modal" role="dialog" aria-modal="true" aria-label="Search requests, chats and commands" tabindex="-1" use:trapFocus>
+<div class="global-search-backdrop" role="presentation" onmousedown={event => event.target === event.currentTarget && onClose()}>
+  <div class="modal global-search-modal" role="dialog" aria-modal="true" aria-label="Search requests, chats and commands" tabindex="-1" {@attach fromAction(trapFocus)}>
     <div class="global-search-input-wrap">
       <svg width="1rem" height="1rem" viewBox="0 0 13 13" fill="none" aria-hidden="true">
-        <circle cx="5.8" cy="5.8" r="3.8" stroke="currentColor" stroke-width="1.4"/>
-        <path d="M8.7 8.7l2.7 2.7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        <circle cx="5.8" cy="5.8" r="3.8" stroke="currentColor" stroke-width="1.4" />
+        <path d="M8.7 8.7l2.7 2.7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
       </svg>
       <input
         bind:value={query}
@@ -167,12 +157,10 @@
           <div class="palette-section" role="presentation">{item.heading}</div>
         {/if}
         {#if item.kind === 'request'}
-          {@const collection = { id: item.request.collectionId, workspaceId }}
+          {const collection = $derived({ id: item.request.collectionId, workspaceId })}
           <button
             id={optionId(index)}
-            class="global-search-item"
-            class:selected={index === selectedIndex}
-            class:current={item.request.id === activeRequestId}
+            class={['global-search-item', { selected: index === selectedIndex, current: item.request.id === activeRequestId }]}
             type="button"
             role="option"
             aria-selected={index === selectedIndex}
@@ -187,14 +175,14 @@
               {#if item.request.url}<span class="gsr-url">{item.request.url}</span>{/if}
             </div>
             <span class="gsr-collection">
-              {#if collectionIcons.has(collection)}<CollectionIcon {collection} size="0.8125rem" /> {/if}{collectionLabel(item.request)}
+              {#if collectionIcons.has(collection)}<CollectionIcon {collection} size="0.8125rem" />
+              {/if}{collectionLabel(item.request)}
             </span>
           </button>
         {:else if item.kind === 'chat'}
           <button
             id={optionId(index)}
-            class="global-search-item"
-            class:selected={index === selectedIndex}
+            class={['global-search-item', { selected: index === selectedIndex }]}
             type="button"
             role="option"
             aria-selected={index === selectedIndex}
@@ -204,15 +192,18 @@
             onmousemove={() => (selectedIndex = index)}
             onclick={() => run(item)}
           >
-            <span class="global-search-chat-icon" aria-hidden="true">{#if item.chat.driver}<AgentGlyph driver={item.chat.driver} size="0.875rem" />{:else}<KurloGlyph size="0.875rem" />{/if}</span>
+            <span class="global-search-chat-icon" aria-hidden="true">
+              {#if item.chat.driver}<AgentGlyph driver={item.chat.driver} size="0.875rem" />{:else}<KurloGlyph size="0.875rem" />{/if}
+            </span>
             <div class="gsr-info"><span class="gsr-name">{item.chat.title || 'Untitled chat'}</span></div>
-            <span class="gsr-collection">{item.chat.driver === 'codex' ? 'Codex' : item.chat.driver === 'claude-code' ? 'Claude Code' : 'Kurlo agent'}</span>
+            <span class="gsr-collection">
+              {item.chat.driver === 'codex' ? 'Codex' : item.chat.driver === 'claude-code' ? 'Claude Code' : 'Kurlo agent'}
+            </span>
           </button>
         {:else if item.kind === 'docs'}
           <button
             id={optionId(index)}
-            class="palette-command palette-docs"
-            class:selected={index === selectedIndex}
+            class={['palette-command palette-docs', { selected: index === selectedIndex }]}
             type="button"
             role="option"
             aria-selected={index === selectedIndex}
@@ -223,18 +214,17 @@
             onclick={() => run(item)}
           >
             <svg class="palette-docs-icon" width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M2.5 3.2c1.9-.6 3.7-.4 5.5.8v9.3c-1.8-1.2-3.6-1.4-5.5-.8V3.2zM13.5 3.2c-1.9-.6-3.7-.4-5.5.8v9.3c1.8-1.2 3.6-1.4 5.5-.8V3.2z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+              <path d="M2.5 3.2c1.9-.6 3.7-.4 5.5.8v9.3c-1.8-1.2-3.6-1.4-5.5-.8V3.2zM13.5 3.2c-1.9-.6-3.7-.4-5.5.8v9.3c1.8-1.2 3.6-1.4 5.5-.8V3.2z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
             </svg>
             <span class="palette-command-label">{item.label}</span>
             <svg class="palette-docs-external" width="0.75rem" height="0.75rem" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M6.5 3.5h-3v9h9v-3M9.5 2.5h4v4M13.5 2.5 7.5 8.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M6.5 3.5h-3v9h9v-3M9.5 2.5h4v4M13.5 2.5 7.5 8.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </button>
         {:else}
           <button
             id={optionId(index)}
-            class="palette-command"
-            class:selected={index === selectedIndex}
+            class={['palette-command', { selected: index === selectedIndex }]}
             type="button"
             role="option"
             aria-selected={index === selectedIndex}
@@ -252,14 +242,20 @@
         {/if}
       {/each}
       {#if !items.length}
-        <div class="global-search-empty">{parsed.commandsOnly ? 'No matching commands' : 'No requests, chats or commands found'}</div>
+        <div class="global-search-empty">
+          {parsed.commandsOnly ? 'No matching commands' : 'No requests, chats or commands found'}
+        </div>
       {/if}
     </div>
     <div class="global-search-footer">
-      <span><Keycaps combo="ArrowUp" runtime={appRuntime} /><Keycaps combo="ArrowDown" runtime={appRuntime} /> move</span>
+      <span>
+        <Keycaps combo="ArrowUp" runtime={appRuntime} /><Keycaps combo="ArrowDown" runtime={appRuntime} /> move
+      </span>
       <span><Keycaps combo="Enter" runtime={appRuntime} /> open</span>
       <span><kbd class="keycap-literal">&gt;</kbd> commands only</span>
-      {#if shortcutCombo('search')}<span class="palette-footer-end"><Keycaps combo={shortcutCombo('search')} runtime={appRuntime} /> palette</span>{/if}
+      {#if shortcutCombo('search')}<span class="palette-footer-end">
+          <Keycaps combo={shortcutCombo('search')} runtime={appRuntime} /> palette
+        </span>{/if}
     </div>
   </div>
 </div>

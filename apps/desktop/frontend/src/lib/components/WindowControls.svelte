@@ -7,8 +7,7 @@
   async function refreshMaximised() {
     try {
       maximised = !!(await window.runtime?.WindowIsMaximised?.());
-    } catch {
-    }
+    } catch {}
   }
 
   function minimise() {
@@ -38,12 +37,7 @@
       <path d="M2 5.5h7" stroke="currentColor" stroke-width="1" />
     </svg>
   </button>
-  <button
-    class="win-control win-max"
-    type="button"
-    onclick={toggleMaximise}
-    aria-label={maximised ? 'Restore' : 'Maximize'}
-  >
+  <button class="win-control win-max" type="button" onclick={toggleMaximise} aria-label={maximised ? 'Restore' : 'Maximize'}>
     {#if maximised}
       <svg width="0.6875rem" height="0.6875rem" viewBox="0 0 11 11" aria-hidden="true">
         <rect x="2" y="3" width="6" height="6" fill="none" stroke="currentColor" stroke-width="1" />

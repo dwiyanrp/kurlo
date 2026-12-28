@@ -5,10 +5,7 @@
 
   let adding = $state(false);
 
-  const SOURCE_LABELS: Record<string, string> = {
-    policy: 'System policy',
-    env: 'KURLO_EXTRA_CA_CERTS',
-  };
+  const SOURCE_LABELS: Record<string, string> = { policy: 'System policy', env: 'KURLO_EXTRA_CA_CERTS' };
 
   const managedFiles = $derived(networkStore.files.filter(file => file.source !== 'user'));
   const userFiles = $derived.by((): CertificateFileInfo[] => {
@@ -63,7 +60,7 @@
           <div class="settings-row">
             <div class="settings-row-text">
               <span class="settings-row-title">{certificateFileName(file.path)}</span>
-              <span class="settings-row-desc" class:cert-problem={hasProblem(file)}>{summary(file)}</span>
+              <span class={['settings-row-desc', { 'cert-problem': hasProblem(file) }]}>{summary(file)}</span>
               <span class="cert-path">{file.path}</span>
             </div>
             <div class="settings-row-control">
@@ -82,11 +79,11 @@
         <div class="settings-row">
           <div class="settings-row-text">
             <span class="settings-row-title">{certificateFileName(file.path)}</span>
-            <span class="settings-row-desc" class:cert-problem={hasProblem(file)}>{summary(file)}</span>
+            <span class={['settings-row-desc', { 'cert-problem': hasProblem(file) }]}>{summary(file)}</span>
             <span class="cert-path">{file.path}</span>
           </div>
           <div class="settings-row-control">
-            <button class="btn btn-ghost btn-sm" type="button" aria-label={`Remove ${certificateFileName(file.path)}`} onclick={() => networkStore.remove(file.path)}>Remove</button>
+            <button class="btn btn-ghost btn-sm" type="button" aria-label={`Remove ${certificateFileName(file.path)}`} onclick={() => networkStore.remove(file.path)}> Remove </button>
           </div>
         </div>
       {/each}
@@ -96,7 +93,7 @@
           <span class="settings-row-desc">PEM or DER files with one or more CA certificates.</span>
         </div>
         <div class="settings-row-control">
-          <button class="btn btn-secondary" type="button" disabled={adding} onclick={addCertificate}>Add certificate</button>
+          <button class="btn btn-secondary" type="button" disabled={adding} onclick={addCertificate}> Add certificate </button>
         </div>
       </div>
     </div>
@@ -113,7 +110,9 @@
     user-select: text;
     -webkit-user-select: text;
   }
-  .cert-problem { color: var(--danger); }
+  .cert-problem {
+    color: var(--danger);
+  }
   .cert-source {
     font-size: var(--text-label);
     color: var(--text-3);

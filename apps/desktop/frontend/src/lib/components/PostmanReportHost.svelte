@@ -7,10 +7,7 @@
   import Chevron from './Chevron.svelte';
 
   let { report }: { report: PostmanReport } = $props();
-  let view = $state<PostmanReportView>({
-    tab: untrack(() => report.issues.length || !report.saved ? 'issues' : 'imported'),
-    selected: 0, filter: '', collapsed: null,
-  });
+  let view = $state<PostmanReportView>({ tab: untrack(() => (report.issues.length || !report.saved ? 'issues' : 'imported')), selected: 0, filter: '', collapsed: null });
   const workspaceCollections = $derived(new Map(vm.collections.filter(c => c.workspaceId === report.workspaceId).map(c => [c.id, c])));
   const workspaceEnvironments = $derived(new Set(vm.activeWorkspaceEnvironments.map(env => env.id)));
 
@@ -78,12 +75,18 @@
   {/await}
 {:else if vm.postmanTarget}
   <div class="postman-back">
-    <button class="btn btn-ghost btn-sm" type="button" onclick={vm.showPostmanReport}><Chevron direction="left" />Back to report</button>
+    <button class="btn btn-ghost btn-sm" type="button" onclick={vm.showPostmanReport}>
+      <Chevron direction="left" />Back to report
+    </button>
     <span>{report.label} · Postman import</span>
     {#if vm.postmanTarget.variable}
-      <span>Check <code>{vm.postmanTarget.variable}</code>{vm.postmanTarget.kind === 'activeEnvironment' ? ' and link it to a secret provider if needed.' : ''}</span>
+      <span>
+        Check <code>{vm.postmanTarget.variable}</code>{vm.postmanTarget.kind === 'activeEnvironment' ? ' and link it to a secret provider if needed.' : ''}
+      </span>
     {/if}
-    <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Dismiss report shortcut" onclick={close}><AddCloseIcon /></button>
+    <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Dismiss report shortcut" onclick={close}>
+      <AddCloseIcon />
+    </button>
   </div>
 {/if}
 
@@ -103,6 +106,10 @@
     white-space: nowrap;
     text-overflow: ellipsis;
   }
-  .postman-back .btn:first-child { color: var(--accent-text); }
-  .postman-back .btn:last-child { margin-left: auto; }
+  .postman-back .btn:first-child {
+    color: var(--accent-text);
+  }
+  .postman-back .btn:last-child {
+    margin-left: auto;
+  }
 </style>

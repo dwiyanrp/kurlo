@@ -19,7 +19,9 @@
     vm.bearerToken;
     generation++;
     Object.assign(kafkaDiscovery, { topics: [], busy: false, tested: false, error: '' });
-    return () => { generation++; };
+    return () => {
+      generation++;
+    };
   });
 
   async function inspect() {

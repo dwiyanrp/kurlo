@@ -4,19 +4,7 @@
   import { secretProviders } from '../stores/secretProviders.svelte';
   import type { SecretRef } from '../types/models';
 
-  let {
-    secretRef,
-    workspaceId,
-    tone = 'ok',
-    onclick,
-    label = '',
-  }: {
-    secretRef: SecretRef;
-    workspaceId?: string;
-    tone?: 'ok' | 'error' | 'untrusted' | 'loading';
-    onclick?: (event: MouseEvent) => void;
-    label?: string;
-  } = $props();
+  let { secretRef, workspaceId, tone = 'ok', onclick, label = '' }: { secretRef: SecretRef; workspaceId?: string; tone?: 'ok' | 'error' | 'untrusted' | 'loading'; onclick?: (event: MouseEvent) => void; label?: string } = $props();
 
   const provider = $derived(secretProviders.workspaceId === workspaceId ? secretProviders.providers.find(item => item.id === secretRef.provider) : undefined);
   const target = $derived(secretTargetParts(secretRef, provider));
@@ -34,11 +22,11 @@
 {/snippet}
 
 {#if onclick}
-  <button class="secret-chip secret-chip-{tone}" class:passwork type="button" {onclick} aria-label={`Linked to ${title}. Edit link`}>
+  <button class={[['secret-chip secret-chip-', tone].join(''), { passwork }]} type="button" {onclick} aria-label={`Linked to ${title}. Edit link`}>
     {@render content()}
   </button>
 {:else}
-  <span class="secret-chip secret-chip-{tone}" class:passwork>
+  <span class={[['secret-chip secret-chip-', tone].join(''), { passwork }]}>
     {@render content()}
   </span>
 {/if}

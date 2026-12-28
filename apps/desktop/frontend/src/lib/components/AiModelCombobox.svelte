@@ -15,18 +15,7 @@
     onOpen = () => {},
     onRetry,
     onChange = () => {},
-  }: {
-    models: AiConnectionModel[];
-    value: string;
-    loading?: boolean;
-    error?: string;
-    ariaLabel?: string;
-    placeholder?: string;
-    source?: string;
-    onOpen?: () => void;
-    onRetry?: () => void;
-    onChange?: (value: string) => void;
-  } = $props();
+  }: { models: AiConnectionModel[]; value: string; loading?: boolean; error?: string; ariaLabel?: string; placeholder?: string; source?: string; onOpen?: () => void; onRetry?: () => void; onChange?: (value: string) => void } = $props();
 
   const MENU_HEIGHT = 360;
   const MENU_WIDTH_REM = 28;
@@ -61,12 +50,7 @@
         const rect = node.getBoundingClientRect();
         const left = rect.left + node.clientLeft;
         const top = rect.top + node.clientTop;
-        box = {
-          top: Math.max(box.top, top),
-          bottom: Math.min(box.bottom, top + node.clientHeight),
-          left: Math.max(box.left, left),
-          right: Math.min(box.right, left + node.clientWidth),
-        };
+        box = { top: Math.max(box.top, top), bottom: Math.min(box.bottom, top + node.clientHeight), left: Math.max(box.left, left), right: Math.min(box.right, left + node.clientWidth) };
       }
       node = node.parentElement;
     }
@@ -146,7 +130,12 @@
 
   $effect(() => {
     if (!open || loading) return;
-    highlighted = query ? 0 : Math.max(0, models.findIndex(model => model.id === value));
+    highlighted = query
+      ? 0
+      : Math.max(
+          0,
+          models.findIndex(model => model.id === value),
+        );
     void revealHighlighted();
   });
 
@@ -178,13 +167,12 @@
 
 <div class="ai-combo" bind:this={wrap} onfocusout={closeOnFocusOut}>
   <button class="field ai-combo-trigger" bind:this={trigger} type="button" aria-label={ariaLabel} aria-haspopup="listbox" aria-expanded={open} onclick={toggle}>
-    <span class="ai-combo-value" class:ai-combo-placeholder={!label}>{label || placeholder}</span>
+    <span class={['ai-combo-value', { 'ai-combo-placeholder': !label }]}>{label || placeholder}</span>
     <Chevron />
   </button>
   {#if open}
     <div
-      class="ai-combo-menu"
-      class:ai-combo-up={upward}
+      class={['ai-combo-menu', { 'ai-combo-up': upward }]}
       bind:this={menu}
       style={menuStyle}
       style:height={fixedHeight || undefined}
@@ -194,20 +182,12 @@
       onkeydown={onKeydown}
       onwheel={event => event.stopPropagation()}
     >
-      <input
-        class="field ai-combo-search"
-        bind:this={search}
-        bind:value={() => query, filterModels}
-        placeholder="Filter models…"
-        aria-label="Filter models"
-        autocomplete="off"
-        spellcheck="false"
-        autocorrect="off"
-        autocapitalize="none"
-      />
+      <input class="field ai-combo-search" bind:this={search} bind:value={() => query, filterModels} placeholder="Filter models…" aria-label="Filter models" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" />
       {#if loading}
         <div class="ai-combo-loading">
-          <span class="ai-combo-loading-text"><BirdSpinner size="0.875rem" label={source ? `Loading models from ${source}` : 'Loading models'} /></span>
+          <span class="ai-combo-loading-text">
+            <BirdSpinner size="0.875rem" label={source ? `Loading models from ${source}` : 'Loading models'} />
+          </span>
           {#each [70, 52, 62] as width (width)}<span class="ai-combo-skeleton" style:width={`${width}%`}></span>{/each}
         </div>
       {:else if error}
@@ -220,16 +200,7 @@
       {:else}
         <div class="ai-combo-list" role="listbox" aria-label="Models">
           {#each filtered as model, index (model.id)}
-            <button
-              class="ai-combo-option"
-              class:active={index === highlighted}
-              class:selected={model.id === value}
-              role="option"
-              aria-selected={model.id === value}
-              type="button"
-              onmousemove={() => (highlighted = index)}
-              onclick={() => choose(model)}
-            >
+            <button class={['ai-combo-option', { active: index === highlighted, selected: model.id === value }]} role="option" aria-selected={model.id === value} type="button" onmousemove={() => (highlighted = index)} onclick={() => choose(model)}>
               <span class="ai-combo-option-main">
                 <span class="ai-combo-option-name">{model.name}</span>
                 {#if model.name !== model.id}<span class="ai-combo-option-id">{model.id}</span>{/if}
@@ -262,7 +233,10 @@
     cursor: pointer;
     color: var(--text);
   }
-  .ai-combo-trigger :global(svg) { flex: 0 0 auto; color: var(--text-3); }
+  .ai-combo-trigger :global(svg) {
+    flex: 0 0 auto;
+    color: var(--text-3);
+  }
   .ai-combo-value {
     flex: 1 1 auto;
     min-width: 0;
@@ -270,7 +244,9 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .ai-combo-placeholder { color: var(--text-3); }
+  .ai-combo-placeholder {
+    color: var(--text-3);
+  }
   .ai-combo-menu {
     box-sizing: border-box;
     position: absolute;
@@ -292,7 +268,10 @@
     top: auto;
     bottom: calc(100% + var(--space-1));
   }
-  .ai-combo-search { width: 100%; flex: 0 0 auto; }
+  .ai-combo-search {
+    width: 100%;
+    flex: 0 0 auto;
+  }
   .ai-combo-list {
     flex: 1 1 auto;
     min-height: 0;
@@ -316,15 +295,22 @@
     text-align: left;
     cursor: pointer;
   }
-  .ai-combo-option.active { background: var(--hover); }
-  .ai-combo-option.selected .ai-combo-option-name { color: var(--accent-text); }
+  .ai-combo-option.active {
+    background: var(--hover);
+  }
+  .ai-combo-option.selected .ai-combo-option-name {
+    color: var(--accent-text);
+  }
   .ai-combo-option-main {
     flex: 1 1 auto;
     min-width: 0;
     display: flex;
     flex-direction: column;
   }
-  .ai-combo-option-name { line-height: 1.4; overflow-wrap: anywhere; }
+  .ai-combo-option-name {
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
   .ai-combo-option-id {
     word-break: break-all;
     line-height: 1.35;
@@ -374,8 +360,19 @@
     background: var(--border-subtle);
     animation: ai-combo-pulse 1.2s ease-in-out infinite alternate;
   }
-  @keyframes ai-combo-pulse { from { opacity: 0.45; } to { opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) { .ai-combo-skeleton { animation: none; } }
+  @keyframes ai-combo-pulse {
+    from {
+      opacity: 0.45;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ai-combo-skeleton {
+      animation: none;
+    }
+  }
   .ai-combo-error {
     flex-direction: column;
     align-items: flex-start;

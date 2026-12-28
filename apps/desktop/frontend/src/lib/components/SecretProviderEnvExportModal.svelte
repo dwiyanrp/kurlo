@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import Notice from './Notice.svelte';
   import AddCloseIcon from './AddCloseIcon.svelte';
   import MenuIcon from './MenuIcon.svelte';
@@ -9,15 +10,7 @@
   import { showSecretNotice } from '../stores/secretProviders.svelte';
   import type { SecretEnvExportResult, SecretProviderView } from '../wire';
 
-  let {
-    workspaceId,
-    provider,
-    onDismiss,
-  }: {
-    workspaceId: string;
-    provider: SecretProviderView;
-    onDismiss: () => void;
-  } = $props();
+  let { workspaceId, provider, onDismiss }: { workspaceId: string; provider: SecretProviderView; onDismiss: () => void } = $props();
 
   let preview = $state<SecretEnvExportResult | null>(null);
   let busy = $state(false);
@@ -27,7 +20,9 @@
   $effect(() => {
     if (passwork) return;
     const id = provider.id;
-    void previewSecretProviderEnv(workspaceId, id).then(result => { preview = result; });
+    void previewSecretProviderEnv(workspaceId, id).then(result => {
+      preview = result;
+    });
   });
 
   const missing = $derived(preview?.variables.filter(variable => !variable.saved && variable.credential !== 'sessionToken') ?? []);
@@ -57,15 +52,21 @@
   }
 </script>
 
-<div class="dialog-backdrop" role="presentation" use:portal onmousedown={(event) => event.target === event.currentTarget && onDismiss()} onkeydown={onKeydown}>
-  <div class="modal secret-trust-modal" role="dialog" aria-modal="true" aria-labelledby="secret-env-title" aria-describedby="secret-env-intro" tabindex="-1" use:trapFocus>
+<div class="dialog-backdrop" role="presentation" {@attach fromAction(portal)} onmousedown={event => event.target === event.currentTarget && onDismiss()} onkeydown={onKeydown}>
+  <div class="modal secret-trust-modal" role="dialog" aria-modal="true" aria-labelledby="secret-env-title" aria-describedby="secret-env-intro" tabindex="-1" {@attach fromAction(trapFocus)}>
     <div class="modal-head dialog-head">
-      <h2 class="modal-title" id="secret-env-title">{passwork ? 'Set up Passwork for CI' : 'Export credentials for CI'}</h2>
-      <button type="button" class="btn btn-ghost btn-icon dialog-close" onclick={onDismiss} aria-label="Close dialog"><AddCloseIcon /></button>
+      <h2 class="modal-title" id="secret-env-title">
+        {passwork ? 'Set up Passwork for CI' : 'Export credentials for CI'}
+      </h2>
+      <button type="button" class="btn btn-ghost btn-icon dialog-close" onclick={onDismiss} aria-label="Close dialog">
+        <AddCloseIcon />
+      </button>
     </div>
     <div class="secret-trust-body">
       {#if passwork}
-        <p id="secret-env-intro">Kurlo CLI reads these protected variables directly from your CI secrets. The host must match the provider address in <code>workspace.yml</code>.</p>
+        <p id="secret-env-intro">
+          Kurlo CLI reads these protected variables directly from your CI secrets. The host must match the provider address in <code>workspace.yml</code>.
+        </p>
         <div class="secret-trust-config secret-ci-config">
           <div class="secret-trust-config-head">CI secrets · {provider.name || provider.id}</div>
           <div class="secret-trust-config-row"><span>PASSWORK_HOST</span><span>{passwork.address}</span></div>
@@ -80,18 +81,30 @@
       {:else if !preview.ok}
         <p id="secret-env-intro">{preview.error}</p>
       {:else}
-        <p id="secret-env-intro"><code>kurlo run</code> and <code>kurlo load run</code> read these variables from the environment of the CI job. Add each one as a CI secret, or load the file before the run.</p>
+        <p id="secret-env-intro">
+          <code>kurlo run</code> and <code>kurlo load run</code> read these variables from the environment of the CI job. Add each one as a CI secret, or load the file before the run.
+        </p>
         <div class="secret-trust-config" aria-label="Variables in the file">
           <div class="secret-trust-config-head">{provider.id}.ci.env</div>
           {#each preview.variables as variable (variable.name)}
-            <div class="secret-trust-config-row"><span>{variable.name}</span><span>{variable.saved ? 'saved on this device' : variable.credential === 'sessionToken' ? 'not saved · left out' : 'not saved · left empty'}</span></div>
+            <div class="secret-trust-config-row">
+              <span>{variable.name}</span><span>
+                {variable.saved ? 'saved on this device' : variable.credential === 'sessionToken' ? 'not saved · left out' : 'not saved · left empty'}
+              </span>
+            </div>
           {/each}
         </div>
         {#if saved.length}
-          <Notice kind="warning"><span>The file holds {saved.length === 1 ? 'this credential' : 'these credentials'} in plain text. Keep it out of Git and delete it once the CI secrets are set.</span></Notice>
+          <Notice kind="warning">
+            <span>
+              The file holds {saved.length === 1 ? 'this credential' : 'these credentials'} in plain text. Keep it out of Git and delete it once the CI secrets are set.
+            </span>
+          </Notice>
         {/if}
         {#if missing.length}
-          <p class="secret-env-note">Fill in {missing.map(variable => variable.name).join(', ')} yourself: {missing.length === 1 ? 'it is' : 'they are'} not saved in Kurlo on this device.</p>
+          <p class="secret-env-note">
+            Fill in {missing.map(variable => variable.name).join(', ')} yourself: {missing.length === 1 ? 'it is' : 'they are'} not saved in Kurlo on this device.
+          </p>
         {/if}
       {/if}
       {#if error}<Notice>{error}</Notice>{/if}
@@ -101,7 +114,9 @@
         <button class="btn btn-primary btn-lg" type="button" onclick={onDismiss} data-autofocus="">Done</button>
       {:else}
         <button class="btn btn-secondary btn-lg" type="button" onclick={onDismiss} disabled={busy}>Cancel</button>
-        <button class="btn btn-primary btn-lg" type="button" onclick={save} disabled={busy || !preview?.ok} data-autofocus=""><MenuIcon name="export" />{busy ? 'Saving…' : 'Save .env file'}</button>
+        <button class="btn btn-primary btn-lg" type="button" onclick={save} disabled={busy || !preview?.ok} data-autofocus="">
+          <MenuIcon name="export" />{busy ? 'Saving…' : 'Save .env file'}
+        </button>
       {/if}
     </div>
   </div>

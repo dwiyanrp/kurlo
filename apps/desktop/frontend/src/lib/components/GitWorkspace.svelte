@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import EmptyState from './EmptyState.svelte';
   import ErrorState from './ErrorState.svelte';
   import Notice from './Notice.svelte';
@@ -14,7 +15,18 @@
   import { gitPullRequestUrl } from '../backend';
   import { openExternalURL } from '../externalLinks';
   import type { GitBranchEntry, GitBranchListResult, GitConflictFileResult, GitDiffResult, GitLogResult, GitWorkspaceStatus, WorkspaceDiagnostic } from '../backend';
-  import { conflictDraftFor, forgetConflictDraft, gitConflictHunks, parseGitConflictBlocks, rememberConflictDraft, replaceAllGitConflictHunks, replaceGitConflictHunk, type ConflictDrafts, type ConflictSide, type GitConflictBlock } from '../gitConflicts';
+  import {
+    conflictDraftFor,
+    forgetConflictDraft,
+    gitConflictHunks,
+    parseGitConflictBlocks,
+    rememberConflictDraft,
+    replaceAllGitConflictHunks,
+    replaceGitConflictHunk,
+    type ConflictDrafts,
+    type ConflictSide,
+    type GitConflictBlock,
+  } from '../gitConflicts';
   import { gitWorkspaceViews } from '../workspaceViewState';
 
   let {
@@ -146,9 +158,7 @@
     searchText: string;
     onOpen: () => void | Promise<void>;
   };
-  type BranchListItem =
-    | { kind: 'section'; key: string; label: string; section: 'local' | 'remote'; count: number; total: number; collapsed: boolean }
-    | { kind: 'branch'; key: string; row: BranchRow };
+  type BranchListItem = { kind: 'section'; key: string; label: string; section: 'local' | 'remote'; count: number; total: number; collapsed: boolean } | { kind: 'branch'; key: string; row: BranchRow };
 
   const initialGitView = untrack(() => gitWorkspaceViews.get(status.root || status.workspaceRoot || 'default'));
 
@@ -189,7 +199,6 @@
   let canPull = $derived(status.isRepo && !loading && !status.operation);
   let canPullWithHistoryStrategy = $derived(canPull && (status.behind > 0 || (status.ahead > 0 && status.behind > 0)));
 
-
   let canAutostashPull = $derived(status.isRepo && !loading && !status.operation && Boolean(status.upstream));
   let workspaceRecoveryMode = $derived(Boolean(workspaceBlocked && !status.operation));
   let canRepoAction = $derived(status.isRepo && !loading && !workspaceRecoveryMode);
@@ -214,22 +223,21 @@
   }
 
   let showRepositorySetup = $derived(!status.isRepo || (!status.upstream && remoteCount === 0));
-  let storagePath = $derived(status.isRepo ? status.root : (status.workspaceRoot || 'Kurlo local app storage'));
+  let storagePath = $derived(status.isRepo ? status.root : status.workspaceRoot || 'Kurlo local app storage');
   let workspaceMissing = $derived(!status.isRepo && Boolean(status.missingRoot));
-  let isAppStoragePath = $derived(!status.isRepo && (
-    !status.workspaceRoot ||
-    /[\\/](Application Support|AppData[\\/](Roaming|Local)|\.config)[\\/]Kurlo([\\/]|$)/i.test(status.workspaceRoot)
-  ));
+  let isAppStoragePath = $derived(!status.isRepo && (!status.workspaceRoot || /[\\/](Application Support|AppData[\\/](Roaming|Local)|\.config)[\\/]Kurlo([\\/]|$)/i.test(status.workspaceRoot)));
   let gitUnavailable = $derived(Boolean(status.gitMissing));
-  let localEyebrow = $derived(gitUnavailable ? 'Git unavailable' : (workspaceMissing ? 'Folder missing' : (isAppStoragePath ? 'App storage · default location' : 'Folder workspace')));
-  let localDescription = $derived(gitUnavailable
-    ? 'Kurlo cannot run Git on this machine, so it cannot tell whether this folder is a repository. The workspace still works without Git; install Git and restart Kurlo to use branches, commits and remotes.'
-    : (workspaceMissing
-      ? 'Kurlo cannot find this workspace folder. Choose another folder, open an existing repository, or clone it again.'
-      : (isAppStoragePath
-        ? "Workspace lives inside Kurlo's default app data. Create a folder workspace in a location you control for backup, sharing and Git."
-        : 'Workspace stored in your folder. Create another folder workspace or initialize Git here to track changes and sync with a remote.')));
-  let localDividerLabel = $derived(gitUnavailable ? 'needs Git' : (workspaceMissing ? 'recover workspace' : (isAppStoragePath ? 'or start from a Git repository' : 'other options')));
+  let localEyebrow = $derived(gitUnavailable ? 'Git unavailable' : workspaceMissing ? 'Folder missing' : isAppStoragePath ? 'App storage · default location' : 'Folder workspace');
+  let localDescription = $derived(
+    gitUnavailable
+      ? 'Kurlo cannot run Git on this machine, so it cannot tell whether this folder is a repository. The workspace still works without Git; install Git and restart Kurlo to use branches, commits and remotes.'
+      : workspaceMissing
+        ? 'Kurlo cannot find this workspace folder. Choose another folder, open an existing repository, or clone it again.'
+        : isAppStoragePath
+          ? "Workspace lives inside Kurlo's default app data. Create a folder workspace in a location you control for backup, sharing and Git."
+          : 'Workspace stored in your folder. Create another folder workspace or initialize Git here to track changes and sync with a remote.',
+  );
+  let localDividerLabel = $derived(gitUnavailable ? 'needs Git' : workspaceMissing ? 'recover workspace' : isAppStoragePath ? 'or start from a Git repository' : 'other options');
   let localBranches = $derived(branches.localBranches ?? []);
   let remoteBranches = $derived(branches.remoteBranches ?? []);
   let localBranchRows = $derived(buildLocalBranchRows());
@@ -237,12 +245,8 @@
   let branchRows = $derived([...localBranchRows, ...remoteBranchRows]);
   let activeBranchActionRow = $derived(branchRows.find(branch => branch.key === branchActionMenuKey));
   let normalizedBranchFilter = $derived(branchFilter.trim().toLowerCase());
-  let visibleLocalBranchRows = $derived(normalizedBranchFilter
-    ? localBranchRows.filter(branch => branch.searchText.includes(normalizedBranchFilter))
-    : localBranchRows);
-  let visibleRemoteBranchRows = $derived(normalizedBranchFilter
-    ? remoteBranchRows.filter(branch => branch.searchText.includes(normalizedBranchFilter))
-    : remoteBranchRows);
+  let visibleLocalBranchRows = $derived(normalizedBranchFilter ? localBranchRows.filter(branch => branch.searchText.includes(normalizedBranchFilter)) : localBranchRows);
+  let visibleRemoteBranchRows = $derived(normalizedBranchFilter ? remoteBranchRows.filter(branch => branch.searchText.includes(normalizedBranchFilter)) : remoteBranchRows);
   let visibleBranchItems = $derived([
     ...(localBranchRows.length ? [{ kind: 'section' as const, key: 'section:local', label: 'Local', section: 'local' as const, count: visibleLocalBranchRows.length, total: localBranchRows.length, collapsed: localBranchesCollapsed }] : []),
     ...(!localBranchesCollapsed ? visibleLocalBranchRows.map(row => ({ kind: 'branch' as const, key: row.key, row })) : []),
@@ -264,9 +268,7 @@
   let allHunksChosen = $derived(Boolean(sourceHasConflictMarkers && !hasInlineConflictMarkers));
   let hasOursVersion = $derived(Boolean(conflict.oursAvailable || conflict.oursContent || conflict.oursTruncated));
   let hasTheirsVersion = $derived(Boolean(conflict.theirsAvailable || conflict.theirsContent || conflict.theirsTruncated));
-  let conflictProgressLabel = $derived(conflictHunks.length
-    ? `${conflictHunks.length} unresolved hunk${conflictHunks.length === 1 ? '' : 's'}`
-    : allHunksChosen ? 'All hunks chosen' : 'No inline markers');
+  let conflictProgressLabel = $derived(conflictHunks.length ? `${conflictHunks.length} unresolved hunk${conflictHunks.length === 1 ? '' : 's'}` : allHunksChosen ? 'All hunks chosen' : 'No inline markers');
   let visibleDiffRows = $derived(diff.diff ? gitDiffRows(diff.diff) : []);
   let stagedDiffRows = $derived(diff.stagedDiff ? gitDiffRows(diff.stagedDiff) : []);
   let unstagedDiffRows = $derived(diff.unstagedDiff ? gitDiffRows(diff.unstagedDiff) : []);
@@ -282,12 +284,11 @@
   let canStash = $derived(Boolean(canRepoAction && !status.operation && changedFiles.length > 0));
   let canPopStash = $derived(Boolean(canRepoAction && !status.operation && stashCount > 0));
 
-
   let canDiscardAction = $derived(status.isRepo && !loading);
   let canDiscardSelected = $derived(Boolean(canDiscardAction && selectedChangedFile && selectedPath !== 'Outgoing changes'));
   let canDiscardSelectedFiles = $derived(Boolean(canDiscardAction && selectedFileCount > 0));
   let canOperateOnSelectedFiles = $derived(Boolean(canRepoAction && selectedFileCount > 0));
-  let diffTitle = $derived(selectedCommit ? `Commit ${selectedCommit.slice(0, 7)}` : (selectedPath || 'Diff'));
+  let diffTitle = $derived(selectedCommit ? `Commit ${selectedCommit.slice(0, 7)}` : selectedPath || 'Diff');
 
   $effect(() => {
     const changed = new Set(changedFilePaths);
@@ -297,12 +298,7 @@
 
   $effect(() => {
     const viewKey = status.root || status.workspaceRoot || 'default';
-    gitWorkspaceViews.set(viewKey, {
-      sideTab,
-      selectedFilePaths: [...selectedFilePaths],
-      conflictDrafts,
-      conflictRawMode,
-    });
+    gitWorkspaceViews.set(viewKey, { sideTab, selectedFilePaths: [...selectedFilePaths], conflictDrafts, conflictRawMode });
   });
 
   $effect(() => {
@@ -310,7 +306,11 @@
     const source = conflict.content ?? '';
     if (!path || !conflict.ok) return;
     if (path === conflictDraftPath && source === conflictDraftSource) return;
-    const restored = conflictDraftFor(untrack(() => conflictDrafts), path, source);
+    const restored = conflictDraftFor(
+      untrack(() => conflictDrafts),
+      path,
+      source,
+    );
     conflictDraftPath = path;
     conflictDraftSource = source;
     conflictDraft = restored.draft;
@@ -323,7 +323,13 @@
     const draft = conflictDraft;
     const index = currentConflictIndex;
     if (!path) return;
-    conflictDrafts = rememberConflictDraft(untrack(() => conflictDrafts), path, source, draft, index);
+    conflictDrafts = rememberConflictDraft(
+      untrack(() => conflictDrafts),
+      path,
+      source,
+      draft,
+      index,
+    );
   });
 
   $effect(() => {
@@ -339,7 +345,11 @@
   }
 
   function normalizeGitPath(path: string) {
-    return path.trim().replace(/\\/g, '/').replace(/^\.\/+/, '').replace(/^\/+/, '');
+    return path
+      .trim()
+      .replace(/\\/g, '/')
+      .replace(/^\.\/+/, '')
+      .replace(/^\/+/, '');
   }
 
   function sameGitPath(left: string, right: string) {
@@ -451,9 +461,7 @@
     const available = side === 'ours' ? hasOursVersion : hasTheirsVersion;
     if (conflict.error) return conflict.error;
     if (available) return side === 'ours' ? '(empty local version)' : '(empty remote version)';
-    return side === 'ours'
-      ? 'No local version available. Choosing ours removes this file from the merge result.'
-      : 'No remote version available. Choosing theirs removes this file from the merge result.';
+    return side === 'ours' ? 'No local version available. Choosing ours removes this file from the merge result.' : 'No remote version available. Choosing theirs removes this file from the merge result.';
   }
 
   function conflictBlockKey(block: GitConflictBlock, index: number) {
@@ -489,15 +497,7 @@
   }
 
   function fileStatusLabel(fileStatus: string) {
-    const labels: Record<string, string> = {
-      modified: 'M',
-      added: 'A',
-      deleted: 'D',
-      renamed: 'R',
-      untracked: 'U',
-      conflicted: '!',
-      changed: '*',
-    };
+    const labels: Record<string, string> = { modified: 'M', added: 'A', deleted: 'D', renamed: 'R', untracked: 'U', conflicted: '!', changed: '*' };
     return labels[fileStatus] ?? '*';
   }
 
@@ -514,8 +514,7 @@
   }
 
   function localBranchForRemote(remoteBranch: GitBranchEntry) {
-    return localBranches.find(branch => branch.upstream === remoteBranch.fullName)
-      ?? localBranches.find(branch => branch.name === remoteBranch.name);
+    return localBranches.find(branch => branch.upstream === remoteBranch.fullName) ?? localBranches.find(branch => branch.name === remoteBranch.name);
   }
 
   function openRemoteBranch(remoteBranch: GitBranchEntry) {
@@ -587,9 +586,6 @@
   }
 
   async function runBranchAction(action: () => void | Promise<void>) {
-
-
-
     const pending = action();
     branchActionMenuKey = '';
     closeBranchPicker();
@@ -622,55 +618,56 @@
   }
 
   function buildLocalBranchRows(): BranchRow[] {
-    return localBranches.map(branch => {
-      const upstreamGone = Boolean(branch.upstream && !remoteBranchExists(branch.upstream));
-      const canPullBranch = Boolean(branch.upstream && !upstreamGone);
-      return {
-        key: `local:${branch.name}`,
-        label: branch.name,
-        prefix: '',
-        meta: branch.upstream ? `${branch.upstream}${upstreamGone ? ' · gone' : ''}` : 'local only',
-        metaWarn: upstreamGone,
-        hint: branch.current
-          ? `${branch.name} is the current branch`
-          : `Switch to ${branch.name}${branch.upstream ? ` (tracks ${branch.upstream})` : ''}`,
-        current: branch.current,
-        disabled: loading || branch.current || workspaceRecoveryMode,
-        deleteDisabled: loading || branch.current || workspaceRecoveryMode,
-        pullBranchName: branch.name,
-        pullDisabled: loading || workspaceRecoveryMode || !canPullBranch,
-        pullTitle: canPullBranch
-          ? `Pull ${branch.upstream} into ${branch.name}`
-          : (branch.upstream ? `${branch.upstream} is gone` : `${branch.name} has no upstream`),
-        remote: false,
-        startPoint: branch.current ? '' : branch.name,
-        remoteDeleteStartPoint: canPullBranch ? branch.upstream : '',
-        searchText: `${branch.name} ${branch.upstream} local ${upstreamGone ? 'gone' : ''}`.toLowerCase(),
-        onOpen: () => onCheckoutBranch(branch.name),
-      };
-    }).sort((left, right) => Number(right.current) - Number(left.current) || left.label.localeCompare(right.label));
+    return localBranches
+      .map(branch => {
+        const upstreamGone = Boolean(branch.upstream && !remoteBranchExists(branch.upstream));
+        const canPullBranch = Boolean(branch.upstream && !upstreamGone);
+        return {
+          key: `local:${branch.name}`,
+          label: branch.name,
+          prefix: '',
+          meta: branch.upstream ? `${branch.upstream}${upstreamGone ? ' · gone' : ''}` : 'local only',
+          metaWarn: upstreamGone,
+          hint: branch.current ? `${branch.name} is the current branch` : `Switch to ${branch.name}${branch.upstream ? ` (tracks ${branch.upstream})` : ''}`,
+          current: branch.current,
+          disabled: loading || branch.current || workspaceRecoveryMode,
+          deleteDisabled: loading || branch.current || workspaceRecoveryMode,
+          pullBranchName: branch.name,
+          pullDisabled: loading || workspaceRecoveryMode || !canPullBranch,
+          pullTitle: canPullBranch ? `Pull ${branch.upstream} into ${branch.name}` : branch.upstream ? `${branch.upstream} is gone` : `${branch.name} has no upstream`,
+          remote: false,
+          startPoint: branch.current ? '' : branch.name,
+          remoteDeleteStartPoint: canPullBranch ? branch.upstream : '',
+          searchText: `${branch.name} ${branch.upstream} local ${upstreamGone ? 'gone' : ''}`.toLowerCase(),
+          onOpen: () => onCheckoutBranch(branch.name),
+        };
+      })
+      .sort((left, right) => Number(right.current) - Number(left.current) || left.label.localeCompare(right.label));
   }
 
   function buildRemoteBranchRows(): BranchRow[] {
-    return remoteBranches.filter(branch => !localBranchForRemote(branch)).map(branch => ({
-      key: `remote:${branch.fullName}`,
-      label: branch.name,
-      prefix: `${branch.remote}/`,
-      meta: 'remote only',
-      metaWarn: false,
-      hint: `Create a local branch that tracks ${branch.fullName} and switch to it`,
-      current: false,
-      disabled: loading || workspaceRecoveryMode,
-      deleteDisabled: loading || workspaceRecoveryMode,
-      pullBranchName: '',
-      pullDisabled: true,
-      pullTitle: `Create a local tracking branch before pulling ${branch.fullName}`,
-      remote: true,
-      startPoint: branch.fullName,
-      remoteDeleteStartPoint: branch.fullName,
-      searchText: `${branch.fullName} ${branch.remote} remote`.toLowerCase(),
-      onOpen: () => openRemoteBranch(branch),
-    })).sort((left, right) => left.label.localeCompare(right.label));
+    return remoteBranches
+      .filter(branch => !localBranchForRemote(branch))
+      .map(branch => ({
+        key: `remote:${branch.fullName}`,
+        label: branch.name,
+        prefix: `${branch.remote}/`,
+        meta: 'remote only',
+        metaWarn: false,
+        hint: `Create a local branch that tracks ${branch.fullName} and switch to it`,
+        current: false,
+        disabled: loading || workspaceRecoveryMode,
+        deleteDisabled: loading || workspaceRecoveryMode,
+        pullBranchName: '',
+        pullDisabled: true,
+        pullTitle: `Create a local tracking branch before pulling ${branch.fullName}`,
+        remote: true,
+        startPoint: branch.fullName,
+        remoteDeleteStartPoint: branch.fullName,
+        searchText: `${branch.fullName} ${branch.remote} remote`.toLowerCase(),
+        onOpen: () => openRemoteBranch(branch),
+      }))
+      .sort((left, right) => left.label.localeCompare(right.label));
   }
 
   function remoteNameOf(startPoint: string) {
@@ -679,18 +676,11 @@
 </script>
 
 <section class="git-workspace">
-  <div class="git-toolbar" class:standalone={!status.isRepo}>
+  <div class={['git-toolbar', { standalone: !status.isRepo }]}>
     <div class="git-toolbar-identity">
       {#if status.isRepo}
         <div class="git-branch-control">
-          <button
-            class="git-branch-chip"
-            class:open={branchPickerOpen}
-            type="button"
-            onclick={() => (branchPickerOpen = !branchPickerOpen)}
-            aria-haspopup="listbox"
-            aria-expanded={branchPickerOpen}
-          >
+          <button class={['git-branch-chip', { open: branchPickerOpen }]} type="button" onclick={() => (branchPickerOpen = !branchPickerOpen)} aria-haspopup="listbox" aria-expanded={branchPickerOpen}>
             <GitIcon name="branch" size={13} />
             <strong>{branchLabel}</strong>
             {#if status.ahead || status.behind}
@@ -706,44 +696,29 @@
           {#if branchPickerOpen}
             <div class="git-branch-popover" role="dialog" aria-label="Switch branch" bind:this={branchPopoverEl}>
               <div class="git-branch-popover-head">
-                <input class="field field-md"
+                <input
+                  class="field field-md"
                   bind:value={branchFilter}
                   type="search"
                   placeholder="Filter branches…"
                   aria-label="Filter branches"
                   spellcheck="false"
-                  use:focusOnMount
-                  onkeydown={(event) => event.key === 'Escape' && closeBranchPicker()}
+                  {@attach fromAction(focusOnMount)}
+                  onkeydown={event => event.key === 'Escape' && closeBranchPicker()}
                   autocomplete="off"
                   autocorrect="off"
                   autocapitalize="none"
                 />
-                <button
-                  class="btn btn-secondary btn-sm git-action-btn"
-                  class:loading={isBusy('branch-create')}
-                  type="button"
-                  onclick={() => runAndClosePicker(() => onCreateBranch())}
-                  disabled={!canRepoAction}
-                  aria-busy={isBusy('branch-create')}
-                >
+                <button class={['btn btn-secondary btn-sm git-action-btn', { loading: isBusy('branch-create') }]} type="button" onclick={() => runAndClosePicker(() => onCreateBranch())} disabled={!canRepoAction} aria-busy={isBusy('branch-create')}>
                   <GitIcon name="branch-plus" busy={isBusy('branch-create')} />
                   New
                 </button>
               </div>
-              <div
-                class="git-branch-rows virtual"
-                onscroll={updateBranchScroll}
-              >
+              <div class="git-branch-rows virtual" onscroll={updateBranchScroll}>
                 {#if visibleBranchItems.length}
                   {#each visibleBranchItems as item (item.key)}
                     {#if item.kind === 'section'}
-                      <button
-                        class="git-branch-section"
-                        class:collapsed={item.collapsed}
-                        type="button"
-                        onclick={() => toggleBranchSection(item.section)}
-                        aria-expanded={!item.collapsed}
-                      >
+                      <button class={['git-branch-section', { collapsed: item.collapsed }]} type="button" onclick={() => toggleBranchSection(item.section)} aria-expanded={!item.collapsed}>
                         <span>
                           <svg class="git-branch-section-caret" width="0.625rem" height="0.625rem" viewBox="0 0 16 16" aria-hidden="true">
                             <path d="M3 6l5 5 5-5" />
@@ -753,30 +728,29 @@
                         <em>{branchSectionCount(item)}</em>
                       </button>
                     {:else}
-                      {@const branch = item.row}
-                    <div class="git-branch-row" class:current={branch.current} aria-current={branch.current ? 'true' : undefined}>
-                      <button
-                        class="git-branch-row-main"
-                        type="button"
-                        disabled={branch.disabled}
-                        onclick={() => runAndClosePicker(branch.onOpen)}
-                      >
-                        <span class="git-branch-mark" aria-hidden="true"><GitIcon name={branch.current ? 'check' : 'branch'} /></span>
-                        <strong>{#if branch.prefix}<span class="git-branch-prefix">{branch.prefix}</span>{/if}{branch.label}</strong>
-                        <small class:warn={branch.metaWarn}>{branch.meta}</small>
-                      </button>
-                      <button
-                        class="btn btn-ghost btn-icon btn-sm git-branch-row-menu-btn"
-                        type="button"
-                        disabled={loading || workspaceRecoveryMode}
-                        onclick={(event) => toggleBranchActionMenu(event, branch.key)}
-                        aria-haspopup="menu"
-                        aria-expanded={branchActionMenuKey === branch.key}
-                        aria-label={`Actions for ${branch.prefix}${branch.label}`}
-                      >
-                        <span class="git-more-dots">⋯</span>
-                      </button>
-                    </div>
+                      {const branch = $derived(item.row)}
+                      <div class={['git-branch-row', { current: branch.current }]} aria-current={branch.current ? 'true' : undefined}>
+                        <button class="git-branch-row-main" type="button" disabled={branch.disabled} onclick={() => runAndClosePicker(branch.onOpen)}>
+                          <span class="git-branch-mark" aria-hidden="true">
+                            <GitIcon name={branch.current ? 'check' : 'branch'} />
+                          </span>
+                          <strong>
+                            {#if branch.prefix}<span class="git-branch-prefix">{branch.prefix}</span>{/if}{branch.label}
+                          </strong>
+                          <small class={{ warn: branch.metaWarn }}>{branch.meta}</small>
+                        </button>
+                        <button
+                          class="btn btn-ghost btn-icon btn-sm git-branch-row-menu-btn"
+                          type="button"
+                          disabled={loading || workspaceRecoveryMode}
+                          onclick={event => toggleBranchActionMenu(event, branch.key)}
+                          aria-haspopup="menu"
+                          aria-expanded={branchActionMenuKey === branch.key}
+                          aria-label={`Actions for ${branch.prefix}${branch.label}`}
+                        >
+                          <span class="git-more-dots">⋯</span>
+                        </button>
+                      </div>
                     {/if}
                   {/each}
                 {:else}
@@ -784,13 +758,17 @@
                 {/if}
               </div>
               {#if activeBranchActionRow}
-                {@const row = activeBranchActionRow}
-                <div
-                  class="menu git-branch-row-menu floating"
-                  role="menu"
-                  style={`top: ${branchActionMenuTop}px; right: ${branchActionMenuRight}px;`}
-                >
-                  <button class="menu-item git-more-item" type="button" onclick={() => { const r = activeBranchActionRow; if (r) runBranchAction(() => onCreateBranch(r.startPoint)); }} role="menuitem">
+                {const row = $derived(activeBranchActionRow)}
+                <div class="menu git-branch-row-menu floating" role="menu" style={`top: ${branchActionMenuTop}px; right: ${branchActionMenuRight}px;`}>
+                  <button
+                    class="menu-item git-more-item"
+                    type="button"
+                    onclick={() => {
+                      const r = activeBranchActionRow;
+                      if (r) runBranchAction(() => onCreateBranch(r.startPoint));
+                    }}
+                    role="menuitem"
+                  >
                     <GitIcon name="branch-plus" />
                     Create from here
                   </button>
@@ -798,7 +776,10 @@
                     <button
                       class="menu-item git-more-item"
                       type="button"
-                      onclick={() => { const r = activeBranchActionRow; if (r) runBranchAction(() => onPullBranch(r.pullBranchName)); }}
+                      onclick={() => {
+                        const r = activeBranchActionRow;
+                        if (r) runBranchAction(() => onPullBranch(r.pullBranchName));
+                      }}
                       disabled={row.pullDisabled}
                       role="menuitem"
                     >
@@ -811,7 +792,10 @@
                     <button
                       class="menu-item git-more-item"
                       type="button"
-                      onclick={() => { const r = activeBranchActionRow; if (r) runBranchAction(() => onRenameBranch(r.label, false)); }}
+                      onclick={() => {
+                        const r = activeBranchActionRow;
+                        if (r) runBranchAction(() => onRenameBranch(r.label, false));
+                      }}
                       disabled={loading || workspaceRecoveryMode}
                       role="menuitem"
                     >
@@ -823,7 +807,10 @@
                     <button
                       class="menu-item git-more-item"
                       type="button"
-                      onclick={() => { const r = activeBranchActionRow; if (r) runBranchAction(() => onRenameBranch(r.remoteDeleteStartPoint, true)); }}
+                      onclick={() => {
+                        const r = activeBranchActionRow;
+                        if (r) runBranchAction(() => onRenameBranch(r.remoteDeleteStartPoint, true));
+                      }}
                       disabled={loading || workspaceRecoveryMode}
                       role="menuitem"
                     >
@@ -836,7 +823,10 @@
                     <button
                       class="menu-item git-more-item danger"
                       type="button"
-                      onclick={() => { const r = activeBranchActionRow; if (r) runBranchAction(() => onDeleteBranch(r.startPoint, false)); }}
+                      onclick={() => {
+                        const r = activeBranchActionRow;
+                        if (r) runBranchAction(() => onDeleteBranch(r.startPoint, false));
+                      }}
                       disabled={row.deleteDisabled}
                       role="menuitem"
                     >
@@ -848,7 +838,10 @@
                     <button
                       class="menu-item git-more-item danger"
                       type="button"
-                      onclick={() => { const r = activeBranchActionRow; if (r) runBranchAction(() => onDeleteBranch(r.remoteDeleteStartPoint, true)); }}
+                      onclick={() => {
+                        const r = activeBranchActionRow;
+                        if (r) runBranchAction(() => onDeleteBranch(r.remoteDeleteStartPoint, true));
+                      }}
                       disabled={loading || workspaceRecoveryMode}
                       role="menuitem"
                     >
@@ -865,10 +858,7 @@
           <span class="git-status-pill operation">{status.operation} in progress</span>
         {/if}
         {#if status.upstream}
-          <span
-            class="git-upstream"
-            class:warn={status.upstreamGone}
-          >
+          <span class={['git-upstream', { warn: status.upstreamGone }]}>
             <span>{status.upstream}</span>{#if status.upstreamGone}<em class="git-upstream-state">gone</em>{/if}
           </span>
         {:else if remoteCount > 0}
@@ -888,61 +878,28 @@
 
     <div class="git-toolbar-actions">
       {#if status.isRepo}
-        <button
-          class="btn btn-secondary git-tool-btn"
-          class:loading={isBusy('fetch')}
-          type="button"
-          onclick={onFetch}
-          disabled={loading}
-          aria-busy={isBusy('fetch')}
-        >
+        <button class={['btn btn-secondary git-tool-btn', { loading: isBusy('fetch') }]} type="button" onclick={onFetch} disabled={loading} aria-busy={isBusy('fetch')}>
           <GitIcon name="fetch" busy={isBusy('fetch')} />
           Fetch
         </button>
-        <button
-          class="btn btn-secondary git-tool-btn"
-          class:loading={isBusy('pull')}
-          type="button"
-          onclick={() => onPull()}
-          disabled={!canPull}
-          aria-busy={isBusy('pull')}
-        >
+        <button class={['btn btn-secondary git-tool-btn', { loading: isBusy('pull') }]} type="button" onclick={() => onPull()} disabled={!canPull} aria-busy={isBusy('pull')}>
           <GitIcon name="pull" busy={isBusy('pull')} />
           Pull
           {#if status.behind > 0}<span class="git-tool-badge">{status.behind}</span>{/if}
         </button>
-        <button
-          class="btn btn-secondary git-tool-btn"
-          class:loading={isBusy('push')}
-          type="button"
-          onclick={onPush}
-          disabled={!canPush}
-          aria-busy={isBusy('push')}
-        >
+        <button class={['btn btn-secondary git-tool-btn', { loading: isBusy('push') }]} type="button" onclick={onPush} disabled={!canPush} aria-busy={isBusy('push')}>
           <GitIcon name="push" busy={isBusy('push')} />
           Push
           {#if pushCount > 0}<span class="git-tool-badge">{pushCount}</span>{/if}
         </button>
         {#if canCreatePullRequest}
-          <button
-            class="btn btn-secondary git-tool-btn"
-            type="button"
-            onclick={() => void createPullRequest()}
-            disabled={pullRequestBusy}
-          >
+          <button class="btn btn-secondary git-tool-btn" type="button" onclick={() => void createPullRequest()} disabled={pullRequestBusy}>
             <GitIcon name="pull-request" />
             Create PR
           </button>
         {/if}
         <div class="git-more-control">
-          <button
-            class="btn btn-ghost btn-icon git-tool-btn"
-            type="button"
-            onclick={() => (moreMenuOpen = !moreMenuOpen)}
-            aria-haspopup="menu"
-            aria-expanded={moreMenuOpen}
-            aria-label="More Git actions"
-          >
+          <button class="btn btn-ghost btn-icon git-tool-btn" type="button" onclick={() => (moreMenuOpen = !moreMenuOpen)} aria-haspopup="menu" aria-expanded={moreMenuOpen} aria-label="More Git actions">
             <span class="git-more-dots">⋯</span>
           </button>
           {#if moreMenuOpen}
@@ -955,7 +912,16 @@
                 <GitIcon name="eye" />
                 View outgoing
               </button>
-              <button class="menu-item git-more-item" type="button" onclick={() => { moreMenuOpen = false; expandedPanel = 'output'; }} disabled={!output} role="menuitem">
+              <button
+                class="menu-item git-more-item"
+                type="button"
+                onclick={() => {
+                  moreMenuOpen = false;
+                  expandedPanel = 'output';
+                }}
+                disabled={!output}
+                role="menuitem"
+              >
                 <GitIcon name="history" />
                 Show Git output
               </button>
@@ -987,13 +953,7 @@
                 Force push (with lease)
               </button>
               <div class="git-more-sep"></div>
-              <button
-                class="menu-item git-more-item"
-                type="button"
-                onclick={() => runAndCloseMore(onUseLocal)}
-                disabled={loading}
-                role="menuitem"
-              >
+              <button class="menu-item git-more-item" type="button" onclick={() => runAndCloseMore(onUseLocal)} disabled={loading} role="menuitem">
                 <GitIcon name="x" busy={isBusy('close-repo')} />
                 Close repository
               </button>
@@ -1010,13 +970,16 @@
       type="button"
       tabindex="-1"
       aria-label="Close menu"
-      onclick={() => { closeBranchPicker(); closeMoreMenu(); }}
+      onclick={() => {
+        closeBranchPicker();
+        closeMoreMenu();
+      }}
     ></button>
   {/if}
 
   <div class="git-content">
     {#if workspaceDiagnostics.length}
-      <div class="git-yaml-card" class:blocking={workspaceBlocked} role="group" aria-label="Workspace issues">
+      <div class={['git-yaml-card', { blocking: workspaceBlocked }]} role="group" aria-label="Workspace issues">
         <div class="git-yaml-head">
           <strong>
             {#if workspaceBlocked}
@@ -1035,9 +998,9 @@
         </div>
         <div class="git-yaml-list">
           {#each visibleYamlDiagnostics as diagnostic (workspaceDiagnosticKey(diagnostic))}
-            {@const location = workspaceDiagnosticLocation(diagnostic)}
-            {@const scopeLabel = workspaceDiagnosticScopeLabel(diagnostic)}
-            <div class="git-yaml-row" class:blocking={diagnostic.blocking}>
+            {const location = $derived(workspaceDiagnosticLocation(diagnostic))}
+            {const scopeLabel = $derived(workspaceDiagnosticScopeLabel(diagnostic))}
+            <div class={['git-yaml-row', { blocking: diagnostic.blocking }]}>
               <span class="git-yaml-dot" aria-hidden="true"></span>
               <div class="git-yaml-copy">
                 <div class="git-yaml-file">
@@ -1047,12 +1010,7 @@
                 <span>{diagnostic.message}</span>
                 {#if scopeLabel}<small class="git-yaml-scope">{scopeLabel}</small>{/if}
               </div>
-              <button
-                class="btn btn-secondary btn-sm git-action-btn git-yaml-edit"
-                type="button"
-                onclick={() => onEditWorkspaceDiagnostic(diagnostic)}
-                aria-label={`Edit ${diagnostic.path}`}
-              >
+              <button class="btn btn-secondary btn-sm git-action-btn git-yaml-edit" type="button" onclick={() => onEditWorkspaceDiagnostic(diagnostic)} aria-label={`Edit ${diagnostic.path}`}>
                 <GitIcon name="edit" />
                 Edit YAML
               </button>
@@ -1068,13 +1026,9 @@
                   <GitIcon name="download" />
                   Show {yamlNextPage} more
                 </button>
-                <button class="btn btn-ghost btn-sm git-action-btn" type="button" onclick={() => (yamlVisibleCount = yamlDiagnosticTotal)}>
-                  Show all
-                </button>
+                <button class="btn btn-ghost btn-sm git-action-btn" type="button" onclick={() => (yamlVisibleCount = yamlDiagnosticTotal)}> Show all </button>
               {:else}
-                <button class="btn btn-ghost btn-sm git-action-btn" type="button" onclick={() => (yamlVisibleCount = YAML_PAGE_SIZE)}>
-                  Show less
-                </button>
+                <button class="btn btn-ghost btn-sm git-action-btn" type="button" onclick={() => (yamlVisibleCount = YAML_PAGE_SIZE)}> Show less </button>
               {/if}
             </div>
           </div>
@@ -1086,15 +1040,15 @@
     {#if pullRequestError}
       <Notice className="git-notice">
         {pullRequestError}
-        {#snippet actions()}<button class="btn btn-ghost btn-sm git-action-btn" type="button" onclick={() => (pullRequestError = '')}>Dismiss</button>{/snippet}
+        {#snippet actions()}<button class="btn btn-ghost btn-sm git-action-btn" type="button" onclick={() => (pullRequestError = '')}> Dismiss </button>{/snippet}
       </Notice>
     {/if}
     {#if error || status.error}
       <Notice className="git-notice">
         {error || status.error}
         {#snippet actions()}{#if output}
-          <button class="btn btn-ghost btn-sm git-action-btn" type="button" onclick={() => (expandedPanel = 'output')}>Show output</button>
-        {/if}{/snippet}
+            <button class="btn btn-ghost btn-sm git-action-btn" type="button" onclick={() => (expandedPanel = 'output')}> Show output </button>
+          {/if}{/snippet}
       </Notice>
     {/if}
 
@@ -1102,15 +1056,19 @@
       <div class="git-conflict-card">
         <div class="git-provider-copy">
           <span>{operationTitle() || 'Conflicts'}</span>
-          <strong>{conflictedFiles.length ? `${conflictedFiles.length} conflicted Kurlo file${conflictedFiles.length === 1 ? '' : 's'}` : 'All conflicts are staged'}</strong>
-          <small>{conflictedFiles.length ? 'Select a conflicted file, choose ours/theirs, or edit the conflict content manually.' : 'Continue the Git operation to finish.'}</small>
+          <strong>
+            {conflictedFiles.length ? `${conflictedFiles.length} conflicted Kurlo file${conflictedFiles.length === 1 ? '' : 's'}` : 'All conflicts are staged'}
+          </strong>
+          <small>
+            {conflictedFiles.length ? 'Select a conflicted file, choose ours/theirs, or edit the conflict content manually.' : 'Continue the Git operation to finish.'}
+          </small>
         </div>
         <div class="git-provider-actions">
-          <button class="btn btn-secondary git-action-btn" class:loading={isBusy('operation-continue')} type="button" onclick={onContinueOperation} disabled={!canContinueOperation} aria-busy={isBusy('operation-continue')}>
+          <button class={['btn btn-secondary git-action-btn', { loading: isBusy('operation-continue') }]} type="button" onclick={onContinueOperation} disabled={!canContinueOperation} aria-busy={isBusy('operation-continue')}>
             <GitIcon name="play" busy={isBusy('operation-continue')} />
             Continue
           </button>
-          <button class="btn btn-secondary btn-danger git-action-btn" class:loading={isBusy('operation-abort')} type="button" onclick={onAbortOperation} disabled={loading} aria-busy={isBusy('operation-abort')}>
+          <button class={['btn btn-secondary btn-danger git-action-btn', { loading: isBusy('operation-abort') }]} type="button" onclick={onAbortOperation} disabled={loading} aria-busy={isBusy('operation-abort')}>
             <GitIcon name="x" busy={isBusy('operation-abort')} />
             Abort
           </button>
@@ -1126,11 +1084,11 @@
           <small>Add and check an upstream remote before push and pull.</small>
         </div>
         <div class="git-provider-actions">
-          <button class="btn btn-secondary git-action-btn" class:loading={isBusy('remote')} type="button" onclick={onAddRemote} disabled={!canRepoAction} aria-busy={isBusy('remote')}>
+          <button class={['btn btn-secondary git-action-btn', { loading: isBusy('remote') }]} type="button" onclick={onAddRemote} disabled={!canRepoAction} aria-busy={isBusy('remote')}>
             <GitIcon name="link" busy={isBusy('remote')} />
             Add remote
           </button>
-          <button class="btn btn-secondary git-action-btn" class:loading={isBusy('remote-test')} type="button" onclick={onTestRemote} disabled={!canRepoAction} aria-busy={isBusy('remote-test')}>
+          <button class={['btn btn-secondary git-action-btn', { loading: isBusy('remote-test') }]} type="button" onclick={onTestRemote} disabled={!canRepoAction} aria-busy={isBusy('remote-test')}>
             <GitIcon name="check" busy={isBusy('remote-test')} />
             Test remote
           </button>
@@ -1139,31 +1097,17 @@
     {/if}
 
     {#if !status.isRepo}
-      <div class="git-local-card" class:missing={workspaceMissing}>
+      <div class={['git-local-card', { missing: workspaceMissing }]}>
         <div class="git-local-head">
           <span class="git-local-eyebrow">{localEyebrow}</span>
           <code class="git-local-path">{storagePath}</code>
           {#if isAppStoragePath || workspaceMissing}
-            <button
-              class="btn btn-primary btn-lg git-action-btn git-local-cta"
-              class:loading={isBusy('local-create')}
-              type="button"
-              onclick={onCreateLocal}
-              disabled={loading}
-              aria-busy={isBusy('local-create')}
-            >
+            <button class={['btn btn-primary btn-lg git-action-btn git-local-cta', { loading: isBusy('local-create') }]} type="button" onclick={onCreateLocal} disabled={loading} aria-busy={isBusy('local-create')}>
               <GitIcon name="folder-plus" busy={isBusy('local-create')} />
               {workspaceMissing ? 'Create folder…' : 'New folder workspace…'}
             </button>
           {:else}
-            <button
-              class="btn btn-primary btn-lg git-action-btn git-local-cta"
-              class:loading={isBusy('init')}
-              type="button"
-              onclick={onInit}
-              disabled={loading || gitUnavailable}
-              aria-busy={isBusy('init')}
-            >
+            <button class={['btn btn-primary btn-lg git-action-btn git-local-cta', { loading: isBusy('init') }]} type="button" onclick={onInit} disabled={loading || gitUnavailable} aria-busy={isBusy('init')}>
               <GitIcon name="init" busy={isBusy('init')} />
               Init Git here
             </button>
@@ -1177,34 +1121,38 @@
         </div>
         <div class="git-local-options">
           {#if !isAppStoragePath && !workspaceMissing}
-            <button class="option-card git-local-option" class:loading={isBusy('local-create')} type="button" onclick={onCreateLocal} disabled={loading} aria-busy={isBusy('local-create')}>
+            <button class={['option-card git-local-option', { loading: isBusy('local-create') }]} type="button" onclick={onCreateLocal} disabled={loading} aria-busy={isBusy('local-create')}>
               <GitIcon name="folder-plus" busy={isBusy('local-create')} />
               <strong>New folder workspace</strong>
               <small>Create an empty workspace or copy the current one</small>
             </button>
           {/if}
           {#if workspaceMissing}
-            <button class="option-card git-local-option" class:loading={isBusy('use-app-storage')} type="button" onclick={onUseAppStorage} disabled={loading} aria-busy={isBusy('use-app-storage')}>
+            <button class={['option-card git-local-option', { loading: isBusy('use-app-storage') }]} type="button" onclick={onUseAppStorage} disabled={loading} aria-busy={isBusy('use-app-storage')}>
               <GitIcon name="folder-open" busy={isBusy('use-app-storage')} />
               <strong>Use Kurlo's app storage</strong>
               <small>Switch back to the workspaces Kurlo keeps in its own data folder</small>
             </button>
           {/if}
-          <button class="option-card git-local-option" class:loading={isBusy('open')} type="button" onclick={onOpen} disabled={loading} aria-busy={isBusy('open')}>
+          <button class={['option-card git-local-option', { loading: isBusy('open') }]} type="button" onclick={onOpen} disabled={loading} aria-busy={isBusy('open')}>
             <GitIcon name="folder-open" busy={isBusy('open')} />
             <strong>Open existing repo</strong>
             <small>Pick a folder that already contains <code>.git/</code></small>
           </button>
-          <button class="option-card git-local-option" class:loading={isBusy('clone')} type="button" onclick={onClone} disabled={loading || gitUnavailable} aria-busy={isBusy('clone')}>
+          <button class={['option-card git-local-option', { loading: isBusy('clone') }]} type="button" onclick={onClone} disabled={loading || gitUnavailable} aria-busy={isBusy('clone')}>
             <GitIcon name="clone" busy={isBusy('clone')} />
             <strong>Clone from URL</strong>
-            <small>{gitUnavailable ? 'Needs Git installed on this machine' : 'Download a remote repository to a chosen folder'}</small>
+            <small>
+              {gitUnavailable ? 'Needs Git installed on this machine' : 'Download a remote repository to a chosen folder'}
+            </small>
           </button>
           {#if isAppStoragePath}
-            <button class="option-card git-local-option" class:loading={isBusy('init')} type="button" onclick={onInit} disabled={loading || gitUnavailable} aria-busy={isBusy('init')}>
+            <button class={['option-card git-local-option', { loading: isBusy('init') }]} type="button" onclick={onInit} disabled={loading || gitUnavailable} aria-busy={isBusy('init')}>
               <GitIcon name="init" busy={isBusy('init')} />
               <strong>Init Git here</strong>
-              <small>{gitUnavailable ? 'Needs Git installed on this machine' : 'Initialize Git in the current workspace folder (advanced)'}</small>
+              <small>
+                {gitUnavailable ? 'Needs Git installed on this machine' : 'Initialize Git in the current workspace folder (advanced)'}
+              </small>
             </button>
           {/if}
         </div>
@@ -1213,266 +1161,266 @@
 
     {#if status.isRepo}
       <div class="git-layout">
-      <div class="git-files">
-        <div class="git-panel-head">
-          <div class="segmented git-side-tabs" role="tablist" aria-label="Changes and history" use:tabListKeyboard>
-            <button class="segmented-item" role="tab" type="button" class:active={sideTab === 'changes'} aria-selected={sideTab === 'changes'} tabindex={sideTab === 'changes' ? 0 : -1} onclick={() => (sideTab = 'changes')}>
-              Changes{#if changeCount}<span class="subtab-count">{changeCount}</span>{/if}
-            </button>
-            <button class="segmented-item" role="tab" type="button" class:active={sideTab === 'history'} aria-selected={sideTab === 'history'} tabindex={sideTab === 'history' ? 0 : -1} onclick={() => (sideTab = 'history')}>
-              History
-            </button>
+        <div class="git-files">
+          <div class="git-panel-head">
+            <div class="segmented git-side-tabs" role="tablist" aria-label="Changes and history" {@attach fromAction(tabListKeyboard)}>
+              <button class={['segmented-item', { active: sideTab === 'changes' }]} role="tab" type="button" aria-selected={sideTab === 'changes'} tabindex={sideTab === 'changes' ? 0 : -1} onclick={() => (sideTab = 'changes')}>
+                Changes{#if changeCount}<span class="subtab-count">{changeCount}</span>{/if}
+              </button>
+              <button class={['segmented-item', { active: sideTab === 'history' }]} role="tab" type="button" aria-selected={sideTab === 'history'} tabindex={sideTab === 'history' ? 0 : -1} onclick={() => (sideTab = 'history')}> History </button>
+            </div>
           </div>
-        </div>
-        {#if sideTab === 'history'}
-          {#if commits.error}
-            <ErrorState title="Could not load the history" message={commits.error} />
-          {:else if commitRows.length}
-            <VirtualList
-              rows={commitListRows}
-              rowHeight={COMMIT_ROW_HEIGHT}
-              className="git-commit-list virtual"
-              growLimit={600}
-              loadingLabel="Loading older commits"
-              hasMore={commits.hasMore && olderCommitsFailedFor !== commits}
-              loadingMore={commits.hasMore && (logLoadingMore || olderCommitsPending) && olderCommitsFailedFor !== commits}
-              onEndReached={() => void loadOlderCommits()}
-            >
-              {#snippet row({ commit })}
-                <button
-                  class="git-commit-row"
-                  class:active={selectedCommit === commit.hash}
-                  type="button"
-                  onclick={() => onSelectCommit(commit.hash)}
-                >
-                  <span>
-                    <strong>{commit.message || '(no message)'}</strong>
-                    <small>{commit.shortHash} · {commit.author} · {commitDateLabel(commit.date)}</small>
-                  </span>
-                </button>
-              {/snippet}
-              {#snippet footer()}
-                {#if commits.hasMore && olderCommitsFailedFor === commits}
-                  <div class="git-list-more error" role="alert">
-                    <span>Older commits could not be loaded.</span>
-                    <button class="btn btn-ghost btn-sm" type="button" onclick={loadOlderCommits}>Try again</button>
-                  </div>
-                {/if}
-              {/snippet}
-            </VirtualList>
-          {:else}
-            <EmptyState title="No commits yet" className="git-empty" />
-          {/if}
-        {:else}
-          {#if selectedFileCount}
-            <div class="git-selection-bar">
-              <small>{selectedFileLabel}</small>
-              <button
-                class="btn btn-primary btn-sm git-action-btn"
-                class:loading={isBusy('commit-selected')}
-                type="button"
-                onclick={commitSelectedFiles}
-                disabled={!canOperateOnSelectedFiles}
-                aria-busy={isBusy('commit-selected')}
+          {#if sideTab === 'history'}
+            {#if commits.error}
+              <ErrorState title="Could not load the history" message={commits.error} />
+            {:else if commitRows.length}
+              <VirtualList
+                rows={commitListRows}
+                rowHeight={COMMIT_ROW_HEIGHT}
+                className="git-commit-list virtual"
+                growLimit={600}
+                loadingLabel="Loading older commits"
+                hasMore={commits.hasMore && olderCommitsFailedFor !== commits}
+                loadingMore={commits.hasMore && (logLoadingMore || olderCommitsPending) && olderCommitsFailedFor !== commits}
+                onEndReached={() => void loadOlderCommits()}
               >
-                <GitIcon name="commit" busy={isBusy('commit-selected')} />
-                Commit
-              </button>
-              <button
-                class="btn btn-secondary btn-danger btn-icon btn-sm git-action-btn"
-                class:loading={isBusy('discard-selected')}
-                type="button"
-                onclick={discardSelectedFiles}
-                disabled={!canDiscardSelectedFiles}
-                aria-busy={isBusy('discard-selected')}
-                aria-label="Discard selected"
-              >
-                <GitIcon name="trash" busy={isBusy('discard-selected')} />
-              </button>
-              <button class="btn btn-ghost btn-icon btn-sm git-action-btn" type="button" onclick={clearFileSelection} disabled={loading} aria-label="Clear selection">
-                <GitIcon name="x" />
-              </button>
-            </div>
-          {:else if changeCount}
-            <div class="git-selection-bar">
-              <small>{changeCount} changed {changeCount === 1 ? 'file' : 'files'}</small>
-              <button class="btn btn-ghost btn-icon btn-sm git-action-btn" type="button" onclick={toggleAllFileSelection} disabled={loading} aria-label="Select all">
-                <GitIcon name="check-square" />
-              </button>
-              <button
-                class="btn btn-ghost btn-danger btn-icon btn-sm git-action-btn"
-                class:loading={isBusy('discard-all')}
-                type="button"
-                onclick={onDiscardAll}
-                disabled={loading}
-                aria-busy={isBusy('discard-all')}
-                aria-label="Discard all"
-              >
-                <GitIcon name="trash" busy={isBusy('discard-all')} />
-              </button>
-              <button
-                class="btn btn-primary btn-sm git-action-btn"
-                class:loading={isBusy('commit')}
-                type="button"
-                onclick={() => onCommit()}
-                disabled={!canRepoAction}
-                aria-busy={isBusy('commit')}
-              >
-                <GitIcon name="commit" busy={isBusy('commit')} />
-                Commit all
-              </button>
-            </div>
-          {/if}
-          {#if !changeCount}
-            <EmptyState title="No changed files" className="git-empty" />
-            {#if otherChangeCount}<p class="git-other-changes">{otherChangeCount} other {otherChangeCount === 1 ? 'change' : 'changes'} in this repository {otherChangeCount === 1 ? "isn't a Kurlo file" : "aren't Kurlo files"}. Commit {otherChangeCount === 1 ? 'it' : 'them'} with your usual Git tool.</p>{/if}
-          {:else}
-            <VirtualList rows={fileRows} rowHeight={FILE_ROW_HEIGHT} className="git-file-list virtual" role="list" growLimit={600}>
-              {#snippet row({ file })}
-                <div class="git-file-row" class:active={selectedPath === file.path} class:selected={selectedFileSet.has(file.path)} role="listitem">
-                  <input
-                    class="git-file-check check"
-                    type="checkbox"
-                    checked={selectedFileSet.has(file.path)}
-                    aria-label={`Select ${file.path}`}
-                    onchange={(event) => setFileSelection(file.path, event.currentTarget.checked)}
-                    disabled={!canDiscardAction}
-                  />
-                  <button class="git-file-open" type="button" onclick={() => openFile(file)}>
-                    <span
-                      class:added={file.status === 'added' || file.status === 'untracked'}
-                      class:removed={file.status === 'deleted'}
-                      class:modified={file.status === 'modified' || file.status === 'changed' || file.status === 'renamed'}
-                      class:conflict={file.status === 'conflicted'}
-                    >{fileStatusLabel(file.status)}</span>
-                    <strong>{pathName(file.path)}<small>{pathFolder(file.path)}</small></strong>
-                    <span class="sr-only">{file.status}</span>
+                {#snippet row({ commit })}
+                  <button class={['git-commit-row', { active: selectedCommit === commit.hash }]} type="button" onclick={() => onSelectCommit(commit.hash)}>
+                    <span>
+                      <strong>{commit.message || '(no message)'}</strong>
+                      <small>{commit.shortHash} · {commit.author} · {commitDateLabel(commit.date)}</small>
+                    </span>
                   </button>
-                </div>
-              {/snippet}
-            </VirtualList>
-            {#if otherChangeCount}<p class="git-other-changes">{otherChangeCount} other {otherChangeCount === 1 ? 'change' : 'changes'} in this repository {otherChangeCount === 1 ? "isn't a Kurlo file" : "aren't Kurlo files"}. Commit {otherChangeCount === 1 ? 'it' : 'them'} with your usual Git tool.</p>{/if}
-          {/if}
-        {/if}
-      </div>
-
-      <div class="git-diff">
-        <div class="git-panel-head">
-          {#if selectedCommit}
-            <span class="git-panel-title">{selectedCommitInfo?.message || diffTitle}{#if selectedCommitInfo}<small>{selectedCommitInfo.shortHash} · {selectedCommitInfo.author}</small>{/if}</span>
-          {:else}
-            <span class="git-panel-title">{pathName(diffTitle)}{#if pathFolder(diffTitle)}<small>{pathFolder(diffTitle)}</small>{/if}</span>
-          {/if}
-          <div class="git-panel-actions">
-            {#if diff.truncated}<small>truncated</small>{/if}
-            <button
-              class="btn btn-ghost btn-sm git-action-btn"
-              type="button"
-              onclick={() => selectedFileIsConflict ? openConflictResolver() : (expandedPanel = 'diff')}
-              disabled={selectedFileIsConflict ? !conflict.path : (!diff.diff && !diffLoading)}
-            >
-              <GitIcon name="expand" />
-              Expand
-            </button>
-            {#if selectedChangedFile && selectedPath !== 'Outgoing changes'}
-              <button
-                class="btn btn-ghost btn-danger btn-sm git-action-btn"
-                class:loading={isBusy('discard-file')}
-                type="button"
-                onclick={onDiscardFile}
-                disabled={!canDiscardSelected}
-                aria-busy={isBusy('discard-file')}
-              >
-                <GitIcon name="trash" busy={isBusy('discard-file')} />
-                Discard
-              </button>
+                {/snippet}
+                {#snippet footer()}
+                  {#if commits.hasMore && olderCommitsFailedFor === commits}
+                    <div class="git-list-more error" role="alert">
+                      <span>Older commits could not be loaded.</span>
+                      <button class="btn btn-ghost btn-sm" type="button" onclick={loadOlderCommits}>Try again</button>
+                    </div>
+                  {/if}
+                {/snippet}
+              </VirtualList>
+            {:else}
+              <EmptyState title="No commits yet" className="git-empty" />
             {/if}
-          </div>
-        </div>
-        {#if selectedFileIsConflict}
-          <div class="git-conflict-tools">
-            <div>
-              <strong>Resolve conflict</strong>
-              <small>{conflict.truncated ? 'Content truncated' : selectedPath}</small>
-            </div>
-            <div class="git-conflict-buttons">
-              <button class="btn btn-secondary btn-sm git-action-btn" class:loading={isBusy('resolve-ours')} type="button" onclick={() => resolveConflict('ours')} disabled={loading || !conflictReady} aria-busy={isBusy('resolve-ours')}>
-                <GitIcon name="pull" busy={isBusy('resolve-ours')} />
-                {fullConflictSideActionLabel('ours')}
-              </button>
-              <button class="btn btn-secondary btn-sm git-action-btn" class:loading={isBusy('resolve-theirs')} type="button" onclick={() => resolveConflict('theirs')} disabled={loading || !conflictReady} aria-busy={isBusy('resolve-theirs')}>
-                <GitIcon name="fetch" busy={isBusy('resolve-theirs')} />
-                {fullConflictSideActionLabel('theirs')}
-              </button>
-              <button class="btn btn-secondary btn-sm git-action-btn" class:loading={isBusy('resolve-manual')} type="button" onclick={() => resolveConflict('manual', conflictDraft)} disabled={loading || conflict.binary || !conflictReady} aria-busy={isBusy('resolve-manual')}>
-                <GitIcon name="save" busy={isBusy('resolve-manual')} />
-                Save resolved
-              </button>
-              <button class="btn btn-secondary btn-sm git-action-btn" type="button" onclick={openConflictResolver} disabled={loading || conflict.binary || !conflictReady}>
-                <GitIcon name="expand" />
-                Open resolver
-              </button>
-            </div>
-          </div>
-          {#if conflict.binary}
-            <EmptyState title="Binary conflict" text="Use ours or theirs, or resolve it in an external editor." className="git-empty" />
           {:else}
-            <div class="git-conflict-review">
-              <div class="git-conflict-side">
-                <div class="git-conflict-side-head">
-                  <strong>Ours</strong>
-                  {#if conflict.oursTruncated}<small>truncated</small>{/if}
-                </div>
-                {#if !conflictLoaded && !conflictOursLines.length}<BirdLoader label="Loading local version" />{:else}<pre>{conflictOursLines.slice(0, 80).join('\n') || sideFallbackLabel('ours')}</pre>{/if}
+            {#if selectedFileCount}
+              <div class="git-selection-bar">
+                <small>{selectedFileLabel}</small>
+                <button class={['btn btn-primary btn-sm git-action-btn', { loading: isBusy('commit-selected') }]} type="button" onclick={commitSelectedFiles} disabled={!canOperateOnSelectedFiles} aria-busy={isBusy('commit-selected')}>
+                  <GitIcon name="commit" busy={isBusy('commit-selected')} />
+                  Commit
+                </button>
+                <button
+                  class={['btn btn-secondary btn-danger btn-icon btn-sm git-action-btn', { loading: isBusy('discard-selected') }]}
+                  type="button"
+                  onclick={discardSelectedFiles}
+                  disabled={!canDiscardSelectedFiles}
+                  aria-busy={isBusy('discard-selected')}
+                  aria-label="Discard selected"
+                >
+                  <GitIcon name="trash" busy={isBusy('discard-selected')} />
+                </button>
+                <button class="btn btn-ghost btn-icon btn-sm git-action-btn" type="button" onclick={clearFileSelection} disabled={loading} aria-label="Clear selection">
+                  <GitIcon name="x" />
+                </button>
               </div>
-              <div class="git-conflict-side incoming">
-                <div class="git-conflict-side-head">
-                  <strong>Theirs</strong>
-                  {#if conflict.theirsTruncated}<small>truncated</small>{/if}
-                </div>
-                {#if !conflictLoaded && !conflictTheirsLines.length}<BirdLoader label="Loading remote version" />{:else}<pre>{conflictTheirsLines.slice(0, 80).join('\n') || sideFallbackLabel('theirs')}</pre>{/if}
+            {:else if changeCount}
+              <div class="git-selection-bar">
+                <small>{changeCount} changed {changeCount === 1 ? 'file' : 'files'}</small>
+                <button class="btn btn-ghost btn-icon btn-sm git-action-btn" type="button" onclick={toggleAllFileSelection} disabled={loading} aria-label="Select all">
+                  <GitIcon name="check-square" />
+                </button>
+                <button class={['btn btn-ghost btn-danger btn-icon btn-sm git-action-btn', { loading: isBusy('discard-all') }]} type="button" onclick={onDiscardAll} disabled={loading} aria-busy={isBusy('discard-all')} aria-label="Discard all">
+                  <GitIcon name="trash" busy={isBusy('discard-all')} />
+                </button>
+                <button class={['btn btn-primary btn-sm git-action-btn', { loading: isBusy('commit') }]} type="button" onclick={() => onCommit()} disabled={!canRepoAction} aria-busy={isBusy('commit')}>
+                  <GitIcon name="commit" busy={isBusy('commit')} />
+                  Commit all
+                </button>
+              </div>
+            {/if}
+            {#if !changeCount}
+              <EmptyState title="No changed files" className="git-empty" />
+              {#if otherChangeCount}<p class="git-other-changes">
+                  {otherChangeCount} other {otherChangeCount === 1 ? 'change' : 'changes'} in this repository {otherChangeCount === 1 ? "isn't a Kurlo file" : "aren't Kurlo files"}. Commit {otherChangeCount === 1 ? 'it' : 'them'} with your usual Git tool.
+                </p>{/if}
+            {:else}
+              <VirtualList rows={fileRows} rowHeight={FILE_ROW_HEIGHT} className="git-file-list virtual" role="list" growLimit={600}>
+                {#snippet row({ file })}
+                  {const __cls0 = $derived(selectedFileSet.has(file.path))}
+                  <div class={['git-file-row', { active: selectedPath === file.path, selected: __cls0 }]} role="listitem">
+                    <input
+                      class="git-file-check check"
+                      type="checkbox"
+                      checked={selectedFileSet.has(file.path)}
+                      aria-label={`Select ${file.path}`}
+                      onchange={event => setFileSelection(file.path, event.currentTarget.checked)}
+                      disabled={!canDiscardAction}
+                    />
+                    <button class="git-file-open" type="button" onclick={() => openFile(file)}>
+                      <span
+                        class={{
+                          added: file.status === 'added' || file.status === 'untracked',
+                          removed: file.status === 'deleted',
+                          modified: file.status === 'modified' || file.status === 'changed' || file.status === 'renamed',
+                          conflict: file.status === 'conflicted',
+                        }}
+                      >
+                        {fileStatusLabel(file.status)}
+                      </span>
+                      <strong>{pathName(file.path)}<small>{pathFolder(file.path)}</small></strong>
+                      <span class="sr-only">{file.status}</span>
+                    </button>
+                  </div>
+                {/snippet}
+              </VirtualList>
+              {#if otherChangeCount}<p class="git-other-changes">
+                  {otherChangeCount} other {otherChangeCount === 1 ? 'change' : 'changes'} in this repository {otherChangeCount === 1 ? "isn't a Kurlo file" : "aren't Kurlo files"}. Commit {otherChangeCount === 1 ? 'it' : 'them'} with your usual Git tool.
+                </p>{/if}
+            {/if}
+          {/if}
+        </div>
+
+        <div class="git-diff">
+          <div class="git-panel-head">
+            {#if selectedCommit}
+              <span class="git-panel-title">
+                {selectedCommitInfo?.message || diffTitle}{#if selectedCommitInfo}<small>
+                    {selectedCommitInfo.shortHash} · {selectedCommitInfo.author}
+                  </small>{/if}
+              </span>
+            {:else}
+              <span class="git-panel-title">
+                {pathName(diffTitle)}{#if pathFolder(diffTitle)}<small>{pathFolder(diffTitle)}</small>{/if}
+              </span>
+            {/if}
+            <div class="git-panel-actions">
+              {#if diff.truncated}<small>truncated</small>{/if}
+              <button
+                class="btn btn-ghost btn-sm git-action-btn"
+                type="button"
+                onclick={() => (selectedFileIsConflict ? openConflictResolver() : (expandedPanel = 'diff'))}
+                disabled={selectedFileIsConflict ? !conflict.path : !diff.diff && !diffLoading}
+              >
+                <GitIcon name="expand" />
+                Expand
+              </button>
+              {#if selectedChangedFile && selectedPath !== 'Outgoing changes'}
+                <button class={['btn btn-ghost btn-danger btn-sm git-action-btn', { loading: isBusy('discard-file') }]} type="button" onclick={onDiscardFile} disabled={!canDiscardSelected} aria-busy={isBusy('discard-file')}>
+                  <GitIcon name="trash" busy={isBusy('discard-file')} />
+                  Discard
+                </button>
+              {/if}
+            </div>
+          </div>
+          {#if selectedFileIsConflict}
+            <div class="git-conflict-tools">
+              <div>
+                <strong>Resolve conflict</strong>
+                <small>{conflict.truncated ? 'Content truncated' : selectedPath}</small>
+              </div>
+              <div class="git-conflict-buttons">
+                <button class={['btn btn-secondary btn-sm git-action-btn', { loading: isBusy('resolve-ours') }]} type="button" onclick={() => resolveConflict('ours')} disabled={loading || !conflictReady} aria-busy={isBusy('resolve-ours')}>
+                  <GitIcon name="pull" busy={isBusy('resolve-ours')} />
+                  {fullConflictSideActionLabel('ours')}
+                </button>
+                <button class={['btn btn-secondary btn-sm git-action-btn', { loading: isBusy('resolve-theirs') }]} type="button" onclick={() => resolveConflict('theirs')} disabled={loading || !conflictReady} aria-busy={isBusy('resolve-theirs')}>
+                  <GitIcon name="fetch" busy={isBusy('resolve-theirs')} />
+                  {fullConflictSideActionLabel('theirs')}
+                </button>
+                <button
+                  class={['btn btn-secondary btn-sm git-action-btn', { loading: isBusy('resolve-manual') }]}
+                  type="button"
+                  onclick={() => resolveConflict('manual', conflictDraft)}
+                  disabled={loading || conflict.binary || !conflictReady}
+                  aria-busy={isBusy('resolve-manual')}
+                >
+                  <GitIcon name="save" busy={isBusy('resolve-manual')} />
+                  Save resolved
+                </button>
+                <button class="btn btn-secondary btn-sm git-action-btn" type="button" onclick={openConflictResolver} disabled={loading || conflict.binary || !conflictReady}>
+                  <GitIcon name="expand" />
+                  Open resolver
+                </button>
               </div>
             </div>
-            <textarea class="git-conflict-editor" bind:value={conflictDraft} spellcheck="false" aria-label="Conflict file content"></textarea>
+            {#if conflict.binary}
+              <EmptyState title="Binary conflict" text="Use ours or theirs, or resolve it in an external editor." className="git-empty" />
+            {:else}
+              <div class="git-conflict-review">
+                <div class="git-conflict-side">
+                  <div class="git-conflict-side-head">
+                    <strong>Ours</strong>
+                    {#if conflict.oursTruncated}<small>truncated</small>{/if}
+                  </div>
+                  {#if !conflictLoaded && !conflictOursLines.length}<BirdLoader label="Loading local version" />{:else}<pre>{conflictOursLines.slice(0, 80).join('\n') || sideFallbackLabel('ours')}</pre>{/if}
+                </div>
+                <div class="git-conflict-side incoming">
+                  <div class="git-conflict-side-head">
+                    <strong>Theirs</strong>
+                    {#if conflict.theirsTruncated}<small>truncated</small>{/if}
+                  </div>
+                  {#if !conflictLoaded && !conflictTheirsLines.length}<BirdLoader label="Loading remote version" />{:else}<pre>{conflictTheirsLines.slice(0, 80).join('\n') || sideFallbackLabel('theirs')}</pre>{/if}
+                </div>
+              </div>
+              <textarea class="git-conflict-editor" bind:value={conflictDraft} spellcheck="false" aria-label="Conflict file content"></textarea>
+            {/if}
           {/if}
-        {/if}
-        {#if diffLoading}
-          <BirdLoader label="Loading diff" />
-        {:else if diff.error}
-          <ErrorState title="Could not load the diff" message={diff.error} />
-        {:else if diff.binary}
-          <EmptyState title="Binary file" className="git-empty" />
-        {:else if diff.diff && hasSplitDiff}
-          <GitDiffView sections={[{ label: 'Staged', rows: stagedDiffRows }, { label: 'Unstaged', rows: unstagedDiffRows }]} ariaLabel="Git diff" />
-        {:else if diff.diff}
-          <GitDiffView sections={[{ label: '', rows: visibleDiffRows }]} ariaLabel="Git diff" />
-        {:else}
-          <EmptyState title={selectedPath ? 'No text diff' : sideTab === 'history' ? 'Select a commit' : 'Select a file'} className="git-empty" />
-        {/if}
+          {#if diffLoading}
+            <BirdLoader label="Loading diff" />
+          {:else if diff.error}
+            <ErrorState title="Could not load the diff" message={diff.error} />
+          {:else if diff.binary}
+            <EmptyState title="Binary file" className="git-empty" />
+          {:else if diff.diff && hasSplitDiff}
+            <GitDiffView
+              sections={[
+                { label: 'Staged', rows: stagedDiffRows },
+                { label: 'Unstaged', rows: unstagedDiffRows },
+              ]}
+              ariaLabel="Git diff"
+            />
+          {:else if diff.diff}
+            <GitDiffView sections={[{ label: '', rows: visibleDiffRows }]} ariaLabel="Git diff" />
+          {:else}
+            <EmptyState title={selectedPath ? 'No text diff' : sideTab === 'history' ? 'Select a commit' : 'Select a file'} className="git-empty" />
+          {/if}
+        </div>
       </div>
-
-    </div>
-  {/if}
-
+    {/if}
   </div>
 
   {#if expandedPanel}
-    <div class="dialog-backdrop git-review-backdrop" role="presentation" onmousedown={(event) => event.target === event.currentTarget && closeExpandedPanel()}>
-      <div class="modal git-review-modal" class:conflict={expandedPanel === 'conflict'} class:output={expandedPanel === 'output'} role="dialog" aria-modal="true" aria-labelledby="git-review-title" tabindex="-1" use:trapFocus onkeydown={(event) => event.key === 'Escape' && closeExpandedPanel()}>
+    <div class="dialog-backdrop git-review-backdrop" role="presentation" onmousedown={event => event.target === event.currentTarget && closeExpandedPanel()}>
+      <div
+        class={['modal git-review-modal', { conflict: expandedPanel === 'conflict', output: expandedPanel === 'output' }]}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="git-review-title"
+        tabindex="-1"
+        {@attach fromAction(trapFocus)}
+        onkeydown={event => event.key === 'Escape' && closeExpandedPanel()}
+      >
         <div class="modal-head dialog-head git-review-head">
           <div>
             {#if expandedPanel === 'diff'}
-              <h2 class="modal-title" id="git-review-title">{selectedCommit ? (selectedCommitInfo?.message || diffTitle) : pathName(diffTitle)}</h2>
-              <p>{selectedCommit ? 'Commit diff' : (pathFolder(diffTitle) || 'Review workspace changes')}</p>
+              <h2 class="modal-title" id="git-review-title">
+                {selectedCommit ? selectedCommitInfo?.message || diffTitle : pathName(diffTitle)}
+              </h2>
+              <p>{selectedCommit ? 'Commit diff' : pathFolder(diffTitle) || 'Review workspace changes'}</p>
             {:else if expandedPanel === 'output'}
               <h2 class="modal-title" id="git-review-title">Git output</h2>
               <p>What Git printed for the last command</p>
             {:else}
               <h2 id="git-review-title">Resolve conflict{selectedPath ? ` · ${pathName(selectedPath)}` : ''}</h2>
-              <p>{selectedPath ? (pathFolder(selectedPath) || selectedPath) : 'Choose a conflicted Kurlo file'}</p>
+              <p>{selectedPath ? pathFolder(selectedPath) || selectedPath : 'Choose a conflicted Kurlo file'}</p>
             {/if}
           </div>
-          <button type="button" class="btn btn-ghost btn-icon dialog-close" onclick={closeExpandedPanel} aria-label={expandedPanel === 'output' ? 'Close Git output' : 'Close review'}><AddCloseIcon /></button>
+          <button type="button" class="btn btn-ghost btn-icon dialog-close" onclick={closeExpandedPanel} aria-label={expandedPanel === 'output' ? 'Close Git output' : 'Close review'}>
+            <AddCloseIcon />
+          </button>
         </div>
         {#if expandedPanel === 'output'}
           <div class="git-review-body">
@@ -1487,7 +1435,14 @@
             {:else if diff.binary}
               <EmptyState title="Binary file" className="git-empty" />
             {:else if diff.diff && hasSplitDiff}
-              <GitDiffView sections={[{ label: 'Staged', rows: stagedDiffRows }, { label: 'Unstaged', rows: unstagedDiffRows }]} expanded ariaLabel="Expanded Git diff" />
+              <GitDiffView
+                sections={[
+                  { label: 'Staged', rows: stagedDiffRows },
+                  { label: 'Unstaged', rows: unstagedDiffRows },
+                ]}
+                expanded
+                ariaLabel="Expanded Git diff"
+              />
             {:else if diff.diff}
               <GitDiffView sections={[{ label: '', rows: visibleDiffRows }]} expanded ariaLabel="Expanded Git diff" />
             {:else}
@@ -1507,7 +1462,7 @@
                   </div>
                   <div class="git-conflict-file-rail-list">
                     {#each conflictedFiles as file (file.path)}
-                      <button class="git-conflict-file-pill" class:active={selectedPath === file.path} type="button" onclick={() => openConflictFile(file.path)}>
+                      <button class={['git-conflict-file-pill', { active: selectedPath === file.path }]} type="button" onclick={() => openConflictFile(file.path)}>
                         <span>{fileStatusLabel(file.status)}</span>
                         <strong>{pathName(file.path)}</strong>
                         {#if pathFolder(file.path)}<small>{pathFolder(file.path)}</small>{/if}
@@ -1525,7 +1480,13 @@
                       <button class="btn btn-secondary btn-icon btn-sm git-action-btn" type="button" onclick={() => jumpConflict(-1)} disabled={!currentConflict || currentConflictIndex === 0} aria-label="Previous conflict hunk">
                         <span aria-hidden="true">&larr;</span>
                       </button>
-                      <span>{currentConflict ? `Hunk ${currentConflictIndex + 1} of ${conflictHunks.length} · lines ${currentConflict.startLine}-${currentConflict.endLine}` : allHunksChosen ? 'Every hunk is chosen · review the result and save it' : 'Unmerged file without inline markers'}</span>
+                      <span>
+                        {currentConflict
+                          ? `Hunk ${currentConflictIndex + 1} of ${conflictHunks.length} · lines ${currentConflict.startLine}-${currentConflict.endLine}`
+                          : allHunksChosen
+                            ? 'Every hunk is chosen · review the result and save it'
+                            : 'Unmerged file without inline markers'}
+                      </span>
                       <button class="btn btn-secondary btn-icon btn-sm git-action-btn" type="button" onclick={() => jumpConflict(1)} disabled={!currentConflict || currentConflictIndex >= conflictHunks.length - 1} aria-label="Next conflict hunk">
                         <span aria-hidden="true">&rarr;</span>
                       </button>
@@ -1539,13 +1500,15 @@
                         {resolverConflictSideActionLabel('theirs')}
                         <span aria-hidden="true">&rarr;</span>
                       </button>
-                      <button class="btn btn-ghost btn-sm git-action-btn" type="button" onclick={() => acceptAllConflicts('ours')} disabled={!conflictHunks.length}>
-                        All ours
-                      </button>
-                      <button class="btn btn-ghost btn-sm git-action-btn" type="button" onclick={() => acceptAllConflicts('theirs')} disabled={!conflictHunks.length}>
-                        All theirs
-                      </button>
-                      <button class="btn btn-secondary btn-sm git-action-btn" class:loading={isBusy('resolve-manual')} type="button" onclick={saveManualResolution} disabled={loading || conflict.binary || !conflictReady || hasInlineConflictMarkers} aria-busy={isBusy('resolve-manual')}>
+                      <button class="btn btn-ghost btn-sm git-action-btn" type="button" onclick={() => acceptAllConflicts('ours')} disabled={!conflictHunks.length}> All ours </button>
+                      <button class="btn btn-ghost btn-sm git-action-btn" type="button" onclick={() => acceptAllConflicts('theirs')} disabled={!conflictHunks.length}> All theirs </button>
+                      <button
+                        class={['btn btn-secondary btn-sm git-action-btn', { loading: isBusy('resolve-manual') }]}
+                        type="button"
+                        onclick={saveManualResolution}
+                        disabled={loading || conflict.binary || !conflictReady || hasInlineConflictMarkers}
+                        aria-busy={isBusy('resolve-manual')}
+                      >
                         <GitIcon name="save" busy={isBusy('resolve-manual')} />
                         Save resolved
                       </button>
@@ -1564,8 +1527,17 @@
                       <div class="git-conflict-pane-head">
                         <strong>Result</strong>
                         <div class="segmented git-conflict-pane-switch" role="group" aria-label="Result editor mode">
-                          <button class="segmented-item" type="button" class:active={!conflictRawMode} onclick={() => (conflictRawMode = false)}>Visual</button>
-                          <button class="segmented-item" type="button" class:active={conflictRawMode} onclick={() => { conflictRawMode = true; queueMicrotask(focusCurrentConflict); }}>Raw markers</button>
+                          <button class={['segmented-item', { active: !conflictRawMode }]} type="button" onclick={() => (conflictRawMode = false)}> Visual </button>
+                          <button
+                            class={['segmented-item', { active: conflictRawMode }]}
+                            type="button"
+                            onclick={() => {
+                              conflictRawMode = true;
+                              queueMicrotask(focusCurrentConflict);
+                            }}
+                          >
+                            Raw markers
+                          </button>
                         </div>
                         <small>{conflictProgressLabel}</small>
                       </div>
@@ -1576,15 +1548,18 @@
                           {#if markerlessConflict}
                             <div class="git-conflict-markerless">
                               <strong>Unmerged without inline markers</strong>
-                              <p>Git still needs a resolution, but this file has no <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> block in the working copy. Pick a full-file side or save the current result.</p>
+                              <p>
+                                Git still needs a resolution, but this file has no <code> &lt;&lt;&lt;&lt;&lt;&lt;&lt; </code> block in the working copy. Pick a full-file side or save the current result.
+                              </p>
                               <div>
                                 <button class="btn btn-secondary btn-sm" type="button" onclick={() => resolveAndClose('ours')}>
-                                  <span aria-hidden="true">&larr;</span> {fullConflictSideActionLabel('ours')}
+                                  <span aria-hidden="true">&larr;</span>
+                                  {fullConflictSideActionLabel('ours')}
                                 </button>
                                 <button class="btn btn-secondary btn-sm" type="button" onclick={() => resolveAndClose('theirs')}>
                                   {fullConflictSideActionLabel('theirs')} <span aria-hidden="true">&rarr;</span>
                                 </button>
-                                <button class="btn btn-secondary btn-sm" type="button" onclick={saveManualResolution}>Save current result</button>
+                                <button class="btn btn-secondary btn-sm" type="button" onclick={saveManualResolution}> Save current result </button>
                               </div>
                             </div>
                           {/if}
@@ -1597,25 +1572,34 @@
                                 </div>
                               {/each}
                             {:else}
-                              <div
-                                class="git-conflict-inline-hunk"
-                                class:active={currentConflict?.index === block.index}
-                                role="group"
-                                aria-label={`Conflict hunk ${block.index + 1}`}
-                              >
+                              <div class={['git-conflict-inline-hunk', { active: currentConflict?.index === block.index }]} role="group" aria-label={`Conflict hunk ${block.index + 1}`}>
                                 <div class="git-conflict-inline-head">
                                   <strong>Conflict {block.index + 1}</strong>
                                   <small>lines {block.startLine}-{block.endLine}</small>
-                                  <button class="btn btn-ghost btn-xs" type="button" onclick={() => selectConflict(block.index)}>Focus</button>
+                                  <button class="btn btn-ghost btn-xs" type="button" onclick={() => selectConflict(block.index)}> Focus </button>
                                 </div>
                                 <div class="git-conflict-inline-choice ours">
-                                  <button class="git-conflict-choice-btn" type="button" onclick={(event) => { event.stopPropagation(); acceptConflict(block.index, 'ours'); }}>
+                                  <button
+                                    class="git-conflict-choice-btn"
+                                    type="button"
+                                    onclick={event => {
+                                      event.stopPropagation();
+                                      acceptConflict(block.index, 'ours');
+                                    }}
+                                  >
                                     <span aria-hidden="true">&larr;</span> Use ours
                                   </button>
                                   <pre>{block.ours.join('\n') || '(empty)'}</pre>
                                 </div>
                                 <div class="git-conflict-inline-choice theirs">
-                                  <button class="git-conflict-choice-btn" type="button" onclick={(event) => { event.stopPropagation(); acceptConflict(block.index, 'theirs'); }}>
+                                  <button
+                                    class="git-conflict-choice-btn"
+                                    type="button"
+                                    onclick={event => {
+                                      event.stopPropagation();
+                                      acceptConflict(block.index, 'theirs');
+                                    }}
+                                  >
                                     Use theirs <span aria-hidden="true">&rarr;</span>
                                   </button>
                                   <pre>{block.theirs.join('\n') || '(empty)'}</pre>

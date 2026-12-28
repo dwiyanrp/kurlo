@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import AddCloseIcon from './AddCloseIcon.svelte';
   import ProviderLogo from './ProviderLogo.svelte';
   import { trapFocus } from '../a11y';
@@ -49,18 +50,29 @@
   }
 </script>
 
-<div class="dialog-backdrop" role="presentation" use:portal onmousedown={(event) => event.target === event.currentTarget && onDismiss()} onkeydown={onKeydown}>
-  <div class="modal secret-add-modal" role="dialog" aria-modal="true" aria-labelledby="secret-add-title" tabindex="-1" use:trapFocus>
+<div class="dialog-backdrop" role="presentation" {@attach fromAction(portal)} onmousedown={event => event.target === event.currentTarget && onDismiss()} onkeydown={onKeydown}>
+  <div class="modal secret-add-modal" role="dialog" aria-modal="true" aria-labelledby="secret-add-title" tabindex="-1" {@attach fromAction(trapFocus)}>
     <div class="modal-head dialog-head">
       <div>
         <h2 class="modal-title" id="secret-add-title">Add a secret provider</h2>
         <p class="secret-modal-sub">Choose where the values live. You link variables to it in an environment.</p>
       </div>
-      <button type="button" class="btn btn-ghost btn-icon dialog-close" onclick={onDismiss} aria-label="Close dialog"><AddCloseIcon /></button>
+      <button type="button" class="btn btn-ghost btn-icon dialog-close" onclick={onDismiss} aria-label="Close dialog">
+        <AddCloseIcon />
+      </button>
     </div>
-    <div class="secret-type-grid" class:more-above={moreAbove} class:more-below={moreBelow} role="radiogroup" aria-label="Provider type" bind:this={grid} onscroll={updateScrollHints}>
+    <div class={['secret-type-grid', { 'more-above': moreAbove, 'more-below': moreBelow }]} role="radiogroup" aria-label="Provider type" bind:this={grid} onscroll={updateScrollHints}>
       {#each SECRET_PROVIDER_TYPES as item (item.type)}
-        <button class="secret-type-tile" class:active={selected === item.type} type="button" role="radio" tabindex={selected === item.type ? 0 : -1} aria-checked={selected === item.type} onclick={() => (selected = item.type)} ondblclick={() => onChoose(item.type)} data-autofocus={item.type === 'vault' ? '' : undefined}>
+        <button
+          class={['secret-type-tile', { active: selected === item.type }]}
+          type="button"
+          role="radio"
+          tabindex={selected === item.type ? 0 : -1}
+          aria-checked={selected === item.type}
+          onclick={() => (selected = item.type)}
+          ondblclick={() => onChoose(item.type)}
+          data-autofocus={item.type === 'vault' ? '' : undefined}
+        >
           <ProviderLogo type={item.type} size="lg" />
           <span class="secret-type-text">
             <span class="secret-type-name">{item.name}</span>

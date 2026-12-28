@@ -3,11 +3,7 @@
   import Select from './Select.svelte';
   import VariableInput from './VariableInput.svelte';
   import AddCloseIcon from './AddCloseIcon.svelte';
-  import {
-    ASSERTION_OPERATORS, ASSERTION_TARGET_SUGGESTIONS, MAX_ASSERTIONS,
-    assertionNeedsValue, assertionOperatorOption, newAssertionRow,
-    type AssertionOperator, type AssertionRow,
-  } from '../assertions';
+  import { ASSERTION_OPERATORS, ASSERTION_TARGET_SUGGESTIONS, MAX_ASSERTIONS, assertionNeedsValue, assertionOperatorOption, newAssertionRow, type AssertionOperator, type AssertionRow } from '../assertions';
 
   const vm = editorVm();
 
@@ -42,7 +38,9 @@
   <div class="script-ref">
     <span class="ref-title">Add</span>
     {#each presets as preset (preset.label)}
-      <button class="btn btn-secondary btn-sm script-snippet" type="button" disabled={full} onclick={() => add(preset.row)}>{preset.label}</button>
+      <button class="btn btn-secondary btn-sm script-snippet" type="button" disabled={full} onclick={() => add(preset.row)}>
+        {preset.label}
+      </button>
     {/each}
   </div>
   {#if vm.assertions.length}
@@ -55,8 +53,10 @@
         <span role="columnheader"><span class="sr-only">Remove</span></span>
       </div>
       {#each vm.assertions as row (row.id)}
-        <div class="assertions-row" role="row" data-testid="assertion-row" class:inactive-row={!row.enabled}>
-          <span role="cell"><input type="checkbox" class="check" bind:checked={row.enabled} aria-label="Enable assertion" /></span>
+        <div class={['assertions-row', { 'inactive-row': !row.enabled }]} role="row" data-testid="assertion-row">
+          <span role="cell">
+            <input type="checkbox" class="check" bind:checked={row.enabled} aria-label="Enable assertion" />
+          </span>
           <span role="cell">
             <VariableInput
               className="field field-bare kv-input"
@@ -73,26 +73,29 @@
           </span>
           <span role="cell">
             {#if assertionNeedsValue(row.operator)}
-              <VariableInput
-                className="field field-bare kv-input"
-                bind:value={row.value}
-                suggestions={vm.variableSuggestions}
-                placeholder={assertionOperatorOption(row.operator)?.placeholder ?? 'Value'}
-                ariaLabel="Expected value"
-              />
+              <VariableInput className="field field-bare kv-input" bind:value={row.value} suggestions={vm.variableSuggestions} placeholder={assertionOperatorOption(row.operator)?.placeholder ?? 'Value'} ariaLabel="Expected value" />
             {:else}
               <span class="assertions-no-value">—</span>
             {/if}
           </span>
-          <span role="cell"><button class="btn btn-ghost btn-icon btn-sm kv-del" type="button" onclick={() => remove(row.id)} aria-label="Remove assertion"><AddCloseIcon /></button></span>
+          <span role="cell">
+            <button class="btn btn-ghost btn-icon btn-sm kv-del" type="button" onclick={() => remove(row.id)} aria-label="Remove assertion">
+              <AddCloseIcon />
+            </button>
+          </span>
         </div>
       {/each}
     </div>
   {:else}
-    <p class="assertions-empty">Check the response without code: pick a target such as <code>status</code>, <code>header.Content-Type</code> or <code>body.data.id</code>, a check, and the expected value. Results appear with the tests.</p>
+    <p class="assertions-empty">
+      Check the response without code: pick a target such as <code>status</code>, <code>header.Content-Type</code> or
+      <code>body.data.id</code>, a check, and the expected value. Results appear with the tests.
+    </p>
   {/if}
   <div class="assertions-actions">
-    <button class="btn btn-secondary btn-sm" type="button" onclick={() => add()} disabled={full}><AddCloseIcon add /> Assertion</button>
+    <button class="btn btn-secondary btn-sm" type="button" onclick={() => add()} disabled={full}>
+      <AddCloseIcon add /> Assertion
+    </button>
     {#if full}<span class="assertions-limit">Up to {MAX_ASSERTIONS} assertions per request.</span>{/if}
   </div>
 </div>

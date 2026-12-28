@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import BirdLoader from './BirdLoader.svelte';
   import Notice from './Notice.svelte';
   import { vm } from '../stores/app.svelte';
@@ -6,12 +7,40 @@
   import BirdSpinner from './BirdSpinner.svelte';
   import Select from './Select.svelte';
   import { trapFocus } from '../a11y';
-  import { inspectApiSpecFolder, inspectApiSpecRepo, openDirectoryDialog, openFileDialog, readApiSpecFile, resolveApiSpecFilePath, sendHttpRequest, type ApiSpecCandidate, type ApiSpecFilePath, type ApiSpecFolderInfo, type ApiSpecRepoInfo } from '../backend';
+  import {
+    inspectApiSpecFolder,
+    inspectApiSpecRepo,
+    openDirectoryDialog,
+    openFileDialog,
+    readApiSpecFile,
+    resolveApiSpecFilePath,
+    sendHttpRequest,
+    type ApiSpecCandidate,
+    type ApiSpecFilePath,
+    type ApiSpecFolderInfo,
+    type ApiSpecRepoInfo,
+  } from '../backend';
   import { addFileDropZone } from '../fileDrop';
   import { detectImportSource } from '../importSource';
   import { emptyAuthConfig, emptyHttpRequest } from '../wire';
   import { untrack } from 'svelte';
-  import { API_SPEC_FOLLOW_LABELS, API_SPEC_FOLLOWS, API_SPEC_KIND_LABELS, apiSpecCandidateGroup, apiSpecId, apiSpecIgnoreList, apiSpecKindField, apiSpecKindOf, apiSpecProtocolLabels, apiSpecProtocolsCallable, apiSpecProtoPaths, apiSpecNameFromPath, apiSpecSourceLabel, withApiSpecIgnore, withApiSpecSource } from '../apiSpecs';
+  import {
+    API_SPEC_FOLLOW_LABELS,
+    API_SPEC_FOLLOWS,
+    API_SPEC_KIND_LABELS,
+    apiSpecCandidateGroup,
+    apiSpecId,
+    apiSpecIgnoreList,
+    apiSpecKindField,
+    apiSpecKindOf,
+    apiSpecProtocolLabels,
+    apiSpecProtocolsCallable,
+    apiSpecProtoPaths,
+    apiSpecNameFromPath,
+    apiSpecSourceLabel,
+    withApiSpecIgnore,
+    withApiSpecSource,
+  } from '../apiSpecs';
   import type { ApiSpec, ApiSpecFollow, ApiSpecKind, ApiSpecSource } from '../types/models';
 
   type Mode = 'git' | 'url' | 'file';
@@ -137,7 +166,7 @@
   const takenPaths = $derived(new Set((apiSpecs?.specs ?? []).filter(spec => spec.source === existingSource?.id).map(spec => spec.path ?? '')));
   const takenFiles = $derived(new Set((apiSpecs?.sources ?? []).map(source => source.file ?? '').filter(Boolean)));
   const folderMode = $derived(mode === 'file' && Boolean(filePath?.isDir));
-  const candidates = $derived(mode === 'git' ? info?.candidates ?? [] : folderMode ? folder?.candidates ?? [] : []);
+  const candidates = $derived(mode === 'git' ? (info?.candidates ?? []) : folderMode ? (folder?.candidates ?? []) : []);
   const ignoredSet = $derived(mode === 'git' ? new Set(ignored) : new Set<string>());
   const filterNeedle = $derived(filter.trim().toLowerCase());
   const kinds = $derived([...new Set(candidates.filter(candidate => candidate.kind !== 'shared').map(candidate => apiSpecKindOf(candidate.kind)))]);
@@ -152,9 +181,17 @@
   const chosen = $derived(selectable.filter(candidate => selected.includes(candidate.path)));
   const shownChosen = $derived(shownSelectable.filter(candidate => selected.includes(candidate.path)));
   const repoChanged = $derived(Boolean(info) && repo.trim() !== inspected);
-  const scanned = $derived(info?.tag ? `tag ${info.tag}` : info?.branch ?? '');
+  const scanned = $derived(info?.tag ? `tag ${info.tag}` : (info?.branch ?? ''));
   const ignoreChanged = $derived(Boolean(existingSource) && apiSpecIgnoreList(existingSource?.ignore).join('\n') !== apiSpecIgnoreList(ignored).join('\n'));
-  const canAdd = $derived(!saving && !refreshing && (mode === 'git' ? Boolean(info && !info.error && !repoChanged && (chosen.length ? follow !== 'tag' || (tag && info.tag === tag) : ignoreChanged)) : folderMode ? Boolean(!folderLoading && folder && !folder.error && chosen.length) : Boolean(address.trim())));
+  const canAdd = $derived(
+    !saving &&
+      !refreshing &&
+      (mode === 'git'
+        ? Boolean(info && !info.error && !repoChanged && (chosen.length ? follow !== 'tag' || (tag && info.tag === tag) : ignoreChanged))
+        : folderMode
+          ? Boolean(!folderLoading && folder && !folder.error && chosen.length)
+          : Boolean(address.trim())),
+  );
 
   function isTaken(candidate: ApiSpecCandidate) {
     return mode === 'git' ? takenPaths.has(candidate.path) : takenFiles.has(candidate.file ?? '');
@@ -188,7 +225,9 @@
         candidate.services ? count(candidate.operations, 'method') : `${count(candidate.messages ?? 0, 'message')}, no services`,
         candidate.refFiles ? `imports ${count(candidate.refFiles, 'file')}` : '',
         candidate.referencedBy ? `imported by ${count(candidate.referencedBy, 'spec')}` : '',
-      ].filter(Boolean).join(' · ');
+      ]
+        .filter(Boolean)
+        .join(' · ');
     }
     if (candidate.kind === 'asyncapi') {
       return [
@@ -198,7 +237,9 @@
         count(candidate.operations, 'operation'),
         candidate.refFiles ? count(candidate.refFiles, '$ref file') : '',
         apiSpecProtocolsCallable(candidate.protocols) ? '' : 'reference only',
-      ].filter(Boolean).join(' · ');
+      ]
+        .filter(Boolean)
+        .join(' · ');
     }
     const webhooks = candidate.webhooks ?? 0;
     const empty = apiSpecCandidateGroup(candidate) === 'empty';
@@ -274,13 +315,15 @@
       const taken: string[] = [...(apiSpecs?.sources ?? []).map(source => source.id), ...(apiSpecs?.specs ?? []).map(spec => spec.id)];
       if (mode === 'git' && info) {
         const paths = apiSpecProtoPaths(protoPaths);
-        const { protoPaths: _paths, ...base } = existingSource ?? {
-          id: apiSpecId(apiSpecSourceLabel({ id: '', name: '', git: repo.trim() }), taken),
-          name: apiSpecSourceLabel({ id: '', name: '', git: repo.trim() }),
-          git: repo.trim(),
-          follow,
-          ...(follow !== 'tag' && branch && branch !== info.defaultBranch ? { branch } : {}),
-        } as ApiSpecSource;
+        const { protoPaths: _paths, ...base } =
+          existingSource ??
+          ({
+            id: apiSpecId(apiSpecSourceLabel({ id: '', name: '', git: repo.trim() }), taken),
+            name: apiSpecSourceLabel({ id: '', name: '', git: repo.trim() }),
+            git: repo.trim(),
+            follow,
+            ...(follow !== 'tag' && branch && branch !== info.defaultBranch ? { branch } : {}),
+          } as ApiSpecSource);
         const source: ApiSpecSource = withApiSpecIgnore({ ...base, ...(paths.length ? { protoPaths: paths } : {}) }, ignored);
         if (!chosen.length) {
           if (await vm.saveWorkspaceApiSpecs(withApiSpecSource(vm.workspaceApiSpecs(), source, []))) vm.closeAddApiSpecs();
@@ -291,7 +334,7 @@
           const specName = candidate.title || apiSpecNameFromPath(candidate.path);
           const id = apiSpecId(apiSpecNameFromPath(candidate.path), taken);
           taken.push(id);
-          const version = (source.follow ?? follow) === 'tag' ? tag : (source.follow ?? follow) === 'version' ? candidate.version ?? '' : '';
+          const version = (source.follow ?? follow) === 'tag' ? tag : (source.follow ?? follow) === 'version' ? (candidate.version ?? '') : '';
           return { id, name: specName, ...apiSpecKindField(candidate.kind), source: source.id, path: candidate.path, ...(version ? { version } : {}) };
         });
         const ok = await vm.addApiSpecSource(source, specs, { createCollections });
@@ -299,7 +342,13 @@
         return;
       }
       if (folderMode) {
-        if (await vm.addApiSpecFiles(chosen.map(candidate => ({ file: candidate.file || candidate.path, name: candidate.title?.trim() || apiSpecNameFromPath(candidate.path), kind: candidate.kind })), { createCollections })) vm.closeAddApiSpecs();
+        if (
+          await vm.addApiSpecFiles(
+            chosen.map(candidate => ({ file: candidate.file || candidate.path, name: candidate.title?.trim() || apiSpecNameFromPath(candidate.path), kind: candidate.kind })),
+            { createCollections },
+          )
+        )
+          vm.closeAddApiSpecs();
         return;
       }
       if (mode === 'file') {
@@ -321,7 +370,20 @@
 
   async function urlSpecKind(source: ApiSpecSource) {
     try {
-      const response = await sendHttpRequest({ ...emptyHttpRequest(), requestId: `api-spec-kind-${Date.now()}`, method: 'GET', url: resolvedFileAddress(source.url ?? ''), auth: emptyAuthConfig(), bodyType: 'none', followRedirects: true, maxRedirects: 10, timeoutMs: 30000, enableSSLVerification: true, encodeUrlAutomatically: true, disableCookieJar: true });
+      const response = await sendHttpRequest({
+        ...emptyHttpRequest(),
+        requestId: `api-spec-kind-${Date.now()}`,
+        method: 'GET',
+        url: resolvedFileAddress(source.url ?? ''),
+        auth: emptyAuthConfig(),
+        bodyType: 'none',
+        followRedirects: true,
+        maxRedirects: 10,
+        timeoutMs: 30000,
+        enableSSLVerification: true,
+        encodeUrlAutomatically: true,
+        disableCookieJar: true,
+      });
       return detectImportSource(source.url ?? '', response.body ?? '') ?? '';
     } catch {
       return '';
@@ -337,7 +399,7 @@
 </script>
 
 {#snippet row(candidate: ApiSpecCandidate)}
-  <div class="apispec-add-candidate" class:disabled={!isSelectable(candidate)}>
+  <div class={['apispec-add-candidate', { disabled: !isSelectable(candidate) }]}>
     <label class="apispec-add-candidate-main">
       <input type="checkbox" class="check" checked={selected.includes(candidate.path) && isSelectable(candidate)} disabled={!isSelectable(candidate)} onchange={() => toggle(candidate.path)} />
       <span class="apispec-add-candidate-text">
@@ -347,20 +409,24 @@
       </span>
     </label>
     {#if canIgnore(candidate)}
-      <button class="btn-link apispec-add-ignore apispec-add-ignore-hover" type="button" aria-label={`Ignore ${candidate.path}`} onclick={() => ignore(candidate.path)}>Ignore</button>
+      <button class="btn-link apispec-add-ignore apispec-add-ignore-hover" type="button" aria-label={`Ignore ${candidate.path}`} onclick={() => ignore(candidate.path)}> Ignore </button>
     {:else if ignoredSet.has(candidate.path)}
-      <button class="btn-link apispec-add-ignore" type="button" aria-label={`Stop ignoring ${candidate.path}`} onclick={() => restore(candidate.path)}>Restore</button>
+      <button class="btn-link apispec-add-ignore" type="button" aria-label={`Stop ignoring ${candidate.path}`} onclick={() => restore(candidate.path)}> Restore </button>
     {/if}
   </div>
 {/snippet}
 
 {#snippet candidateList(heading: string, emptyText: string, truncatedText: string)}
-  <div class="apispec-add-candidates" class:refreshing role="group" aria-label="Specs found" aria-busy={refreshing}>
+  <div class={['apispec-add-candidates', { refreshing }]} role="group" aria-label="Specs found" aria-busy={refreshing}>
     <div class="apispec-add-candidates-head">
-      <span class="apispec-add-candidates-title">{heading}{#if refreshing}<BirdSpinner label={follow === 'tag' ? 'Reading the tag' : 'Reading the branch'} />{/if}</span>
+      <span class="apispec-add-candidates-title">
+        {heading}{#if refreshing}<BirdSpinner label={follow === 'tag' ? 'Reading the tag' : 'Reading the branch'} />{/if}
+      </span>
       <span>{chosen.length} of {selectable.length} selected</span>
       {#if shownSelectable.length}
-        <button class="btn-link apispec-add-toggle" type="button" onclick={toggleShown}>{shownChosen.length ? 'Clear all' : 'Select all'}</button>
+        <button class="btn-link apispec-add-toggle" type="button" onclick={toggleShown}>
+          {shownChosen.length ? 'Clear all' : 'Select all'}
+        </button>
       {/if}
     </div>
     {#if mode === 'git' ? info?.truncated : folder?.truncated}
@@ -368,8 +434,10 @@
     {/if}
     {#if kinds.length > 1}
       <div class="segmented apispec-add-kinds" role="radiogroup" aria-label="Kind">
-        <button class="segmented-item" type="button" role="radio" aria-checked={kindFilter === 'all' || !kinds.includes(kindFilter)} onclick={() => (kindFilter = 'all')}>All</button>
-        {#each kinds as kind (kind)}<button class="segmented-item" type="button" role="radio" aria-checked={kindFilter === kind} onclick={() => (kindFilter = kind)}>{kind === 'asyncapi' ? 'Events' : API_SPEC_KIND_LABELS[kind]}</button>{/each}
+        <button class="segmented-item" type="button" role="radio" aria-checked={kindFilter === 'all' || !kinds.includes(kindFilter)} onclick={() => (kindFilter = 'all')}> All </button>
+        {#each kinds as kind (kind)}<button class="segmented-item" type="button" role="radio" aria-checked={kindFilter === kind} onclick={() => (kindFilter = kind)}>
+            {kind === 'asyncapi' ? 'Events' : API_SPEC_KIND_LABELS[kind]}
+          </button>{/each}
       </div>
     {/if}
     {#if candidates.length >= FILTER_FROM || filter}
@@ -381,12 +449,16 @@
       <p class="apispec-add-hint">No specs match “{filter.trim()}”.</p>
     {/if}
     {#each specRows.slice(0, MAX_ROWS) as candidate (candidate.path)}{@render row(candidate)}{/each}
-    {#if specRows.length > MAX_ROWS}<p class="apispec-add-hint">{specRows.length - MAX_ROWS} more. Filter the list to see them.</p>{/if}
+    {#if specRows.length > MAX_ROWS}<p class="apispec-add-hint">
+        {specRows.length - MAX_ROWS} more. Filter the list to see them.
+      </p>{/if}
     {#each otherRows as candidate (candidate.path)}{@render row(candidate)}{/each}
     {#if emptyRows.length}
       <p class="apispec-add-group">No operations</p>
       {#each emptyRows.slice(0, MAX_ROWS) as candidate (candidate.path)}{@render row(candidate)}{/each}
-      {#if emptyRows.length > MAX_ROWS}<p class="apispec-add-hint">{emptyRows.length - MAX_ROWS} more. Filter the list to see them.</p>{/if}
+      {#if emptyRows.length > MAX_ROWS}<p class="apispec-add-hint">
+          {emptyRows.length - MAX_ROWS} more. Filter the list to see them.
+        </p>{/if}
     {/if}
     {#if ignoredRows.length}
       <p class="apispec-add-group">Ignored <span>· saved in the workspace for the whole team</span></p>
@@ -395,19 +467,23 @@
   </div>
 {/snippet}
 
-<div class="dialog-backdrop" role="presentation" onmousedown={(event) => event.target === event.currentTarget && close()} bind:this={dialogEl} data-file-drop-target>
-  <div class="modal apispec-add" role="dialog" aria-modal="true" aria-labelledby="apispec-add-title" tabindex="-1" use:trapFocus onkeydown={onKeydown}>
+<div class="dialog-backdrop" role="presentation" onmousedown={event => event.target === event.currentTarget && close()} bind:this={dialogEl} data-file-drop-target>
+  <div class="modal apispec-add" role="dialog" aria-modal="true" aria-labelledby="apispec-add-title" tabindex="-1" {@attach fromAction(trapFocus)} onkeydown={onKeydown}>
     <div class="modal-head">
-      <h2 class="modal-title" id="apispec-add-title">{existingSource ? `Add specs from ${existingSource.name}` : 'Add specs'}</h2>
-      <button type="button" class="btn btn-ghost btn-icon" onclick={close} aria-label="Close dialog"><AddCloseIcon /></button>
+      <h2 class="modal-title" id="apispec-add-title">
+        {existingSource ? `Add specs from ${existingSource.name}` : 'Add specs'}
+      </h2>
+      <button type="button" class="btn btn-ghost btn-icon" onclick={close} aria-label="Close dialog">
+        <AddCloseIcon />
+      </button>
     </div>
     <div class="apispec-add-body">
       <p class="apispec-add-lead">Specs are read only. Kurlo fetches them and never pushes; the list is saved in the workspace, so the whole team sees the same specs.</p>
       {#if !existingSource}
         <div class="segmented apispec-add-modes" role="radiogroup" aria-label="Source">
-          <button class="segmented-item" type="button" role="radio" aria-checked={mode === 'git'} onclick={() => setMode('git')}>Git repository</button>
-          <button class="segmented-item" type="button" role="radio" aria-checked={mode === 'url'} onclick={() => setMode('url')}>URL</button>
-          <button class="segmented-item" type="button" role="radio" aria-checked={mode === 'file'} onclick={() => setMode('file')}>File system</button>
+          <button class="segmented-item" type="button" role="radio" aria-checked={mode === 'git'} onclick={() => setMode('git')}> Git repository </button>
+          <button class="segmented-item" type="button" role="radio" aria-checked={mode === 'url'} onclick={() => setMode('url')}> URL </button>
+          <button class="segmented-item" type="button" role="radio" aria-checked={mode === 'file'} onclick={() => setMode('file')}> File system </button>
         </div>
       {/if}
       {#if mode === 'git'}
@@ -419,13 +495,20 @@
               placeholder="ssh://git@bitbucket.example.com/team/contracts.git"
               bind:value={repo}
               readonly={Boolean(existingSource)}
-              onkeydown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void inspect(); } }}
+              onkeydown={event => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  void inspect();
+                }
+              }}
               autocomplete="off"
               autocorrect="off"
               autocapitalize="none"
               spellcheck="false"
             />
-            <button class="btn btn-secondary" type="button" onclick={() => inspect(info && !info.error && !repoChanged ? branch : '')} disabled={!repo.trim() || loading || refreshing}>{info && !info.error && !repoChanged ? 'Fetch again' : 'Find specs'}</button>
+            <button class="btn btn-secondary" type="button" onclick={() => inspect(info && !info.error && !repoChanged ? branch : '')} disabled={!repo.trim() || loading || refreshing}>
+              {info && !info.error && !repoChanged ? 'Fetch again' : 'Find specs'}
+            </button>
           </span>
         </label>
         {#if loading}
@@ -433,7 +516,9 @@
         {:else if info?.error}
           <Notice>{info.error}</Notice>
         {:else if info && repoChanged}
-          <div class="apispec-add-status" role="status">The repository address changed. Click <strong>Find specs</strong> to list the specs in it.</div>
+          <div class="apispec-add-status" role="status">
+            The repository address changed. Click <strong>Find specs</strong> to list the specs in it.
+          </div>
         {:else if info}
           <div class="apispec-add-status apispec-add-ok" role="status">Connected with your git access. Read access is enough.</div>
           <div class="apispec-add-version">
@@ -441,7 +526,9 @@
               <span>Follow</span>
               <div class="segmented" role="radiogroup" aria-label="Follow">
                 {#each API_SPEC_FOLLOWS as option (option)}
-                  <button class="segmented-item" type="button" role="radio" aria-checked={follow === option} disabled={Boolean(existingSource)} onclick={() => setFollow(option)}>{API_SPEC_FOLLOW_LABELS[option]}</button>
+                  <button class="segmented-item" type="button" role="radio" aria-checked={follow === option} disabled={Boolean(existingSource)} onclick={() => setFollow(option)}>
+                    {API_SPEC_FOLLOW_LABELS[option]}
+                  </button>
                 {/each}
               </div>
             </div>
@@ -457,21 +544,50 @@
             {:else}
               <div class="apispec-add-field apispec-add-grow">
                 <span>Branch</span>
-                <Select value={branch} options={info.branches.map(item => ({ value: item, label: item === info?.defaultBranch ? `${item} (default)` : item }))} ariaLabel="Branch" size="md" searchable floating disabled={Boolean(existingSource)} onChange={value => { branch = value; void inspect(value, false); }} />
+                <Select
+                  value={branch}
+                  options={info.branches.map(item => ({ value: item, label: item === info?.defaultBranch ? `${item} (default)` : item }))}
+                  ariaLabel="Branch"
+                  size="md"
+                  searchable
+                  floating
+                  disabled={Boolean(existingSource)}
+                  onChange={value => {
+                    branch = value;
+                    void inspect(value, false);
+                  }}
+                />
               </div>
             {/if}
           </div>
           <p class="apispec-add-hint">
-            {#if follow === 'version'}Each spec is pinned to its own <code>info.version</code>. Kurlo reads versions from the history of each spec file on {branch} and tells you when one goes up.{#if kinds.includes('proto')}{' '}A <code>.proto</code> file is pinned to the commit that last changed it or its imports.{/if}
+            {#if follow === 'version'}Each spec is pinned to its own <code>info.version</code>. Kurlo reads versions from the history of each spec file on {branch} and tells you when one goes up.{#if kinds.includes('proto')}{' '}A
+                <code>.proto</code> file is pinned to the commit that last changed it or its imports.{/if}
             {:else if follow === 'tag'}Specs are pinned to a git tag. Kurlo tells you when a newer tag appears.
             {:else}Specs follow every commit on {branch}.{/if}
           </p>
-          {@render candidateList(`Specs found on ${scanned}`, `No OpenAPI, .proto or AsyncAPI files on this ${info.tag ? 'tag' : 'branch'}.`, 'Kurlo looked at the first 400 YAML and JSON files and 5,000 .proto files only. Specs in the other files are not listed.')}
+          {@render candidateList(
+            `Specs found on ${scanned}`,
+            `No OpenAPI, .proto or AsyncAPI files on this ${info.tag ? 'tag' : 'branch'}.`,
+            'Kurlo looked at the first 400 YAML and JSON files and 5,000 .proto files only. Specs in the other files are not listed.',
+          )}
           {#if kinds.includes('proto')}
             <label class="apispec-add-field">
               <span>Proto import paths</span>
-              <input class="field field-mono" placeholder="Found automatically" aria-label="Proto import paths" bind:value={protoPaths} onchange={() => { if (info && !info.error && !repoChanged) void inspect(branch, false, info.tag ?? ''); }} autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" />
-              <span class="apispec-add-hint">Set folders, separated by commas, only when Kurlo cannot tell which imported file you mean.</span>
+              <input
+                class="field field-mono"
+                placeholder="Found automatically"
+                aria-label="Proto import paths"
+                bind:value={protoPaths}
+                onchange={() => {
+                  if (info && !info.error && !repoChanged) void inspect(branch, false, info.tag ?? '');
+                }}
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+              />
+              <span class="apispec-add-hint"> Set folders, separated by commas, only when Kurlo cannot tell which imported file you mean. </span>
             </label>
           {/if}
         {/if}
@@ -498,7 +614,11 @@
         {#if mode === 'url'}
           <p class="apispec-add-hint">May use {'{{variables}}'} from the active environment.</p>
         {:else}
-          <p class="apispec-add-hint">Choose or drop a file or a folder, or type its path. In a folder Kurlo finds every spec, subfolders included, and adds each one you pick as its own file. A path relative to the workspace folder works on every clone; <code>../</code> may leave it within the same Git repository. May use {'{{variables}}'} from the active environment. Files the spec $refs are read too.</p>
+          <p class="apispec-add-hint">
+            Choose or drop a file or a folder, or type its path. In a folder Kurlo finds every spec, subfolders included, and adds each one you pick as its own file. A path relative to the workspace folder works on every clone; <code>../</code> may
+            leave it within the same Git repository. May use {'{{variables}}'}
+            from the active environment. Files the spec $refs are read too.
+          </p>
           {#if filePath?.unresolved}
             <p class="apispec-add-hint apispec-add-path" data-state="missing">A variable in this path is not set in the active environment.</p>
           {:else if folderMode}
@@ -507,11 +627,17 @@
             {:else if folder?.error}
               <Notice>{folder.error}</Notice>
             {:else if folder}
-              {@render candidateList(`Specs found in ${folder.path}`, 'No OpenAPI, .proto or AsyncAPI files in this folder.', 'The folder is large: Kurlo looked at the first 400 YAML and JSON files and 5,000 .proto files only. Specs in the other files are not listed.')}
+              {@render candidateList(
+                `Specs found in ${folder.path}`,
+                'No OpenAPI, .proto or AsyncAPI files in this folder.',
+                'The folder is large: Kurlo looked at the first 400 YAML and JSON files and 5,000 .proto files only. Specs in the other files are not listed.',
+              )}
             {/if}
           {:else if filePath}
             <p class="apispec-add-hint apispec-add-path" data-state={filePath.exists ? 'found' : 'missing'}>
-              {filePath.exists ? 'Reads ' : 'No file at '}<code>{filePath.path}</code>{#if filePath.relative}{' · saved as '}<code>{filePath.relative}</code>{/if}
+              {filePath.exists ? 'Reads ' : 'No file at '}<code>
+                {filePath.path}
+              </code>{#if filePath.relative}{' · saved as '}<code>{filePath.relative}</code>{/if}
             </p>
           {/if}
         {/if}
@@ -524,7 +650,9 @@
       {/if}
       <label class="apispec-add-check">
         <input type="checkbox" class="check" bind:checked={createCollections} />
-        <span>Create a collection for each spec<span class="apispec-add-hint">A request per operation or gRPC method, with examples from the spec. Leave it off to only read the reference.</span></span>
+        <span>
+          Create a collection for each spec<span class="apispec-add-hint"> A request per operation or gRPC method, with examples from the spec. Leave it off to only read the reference. </span>
+        </span>
       </label>
     </div>
     <div class="modal-foot">

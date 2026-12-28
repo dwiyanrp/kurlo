@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import Notice from './Notice.svelte';
   import { messagePlaceholder } from '../bodyTemplates';
   import CodeEditor from '../CodeEditor.svelte';
@@ -25,8 +26,12 @@
   const formatFlash = new FormatFlash();
 
   const START_OPTIONS = [
-    { value: 'all', label: 'First message' }, { value: 'new', label: 'New messages only' }, { value: 'last', label: 'Last messages' },
-    { value: 'lastPerSubject', label: 'Last per subject' }, { value: 'sequence', label: 'Sequence' }, { value: 'time', label: 'Time' },
+    { value: 'all', label: 'First message' },
+    { value: 'new', label: 'New messages only' },
+    { value: 'last', label: 'Last messages' },
+    { value: 'lastPerSubject', label: 'Last per subject' },
+    { value: 'sequence', label: 'Sequence' },
+    { value: 'time', label: 'Time' },
   ];
   const START_VALUES: Record<string, { label: string; placeholder: string; initial: string }> = {
     last: { label: 'Message count', placeholder: '100', initial: '100' },
@@ -50,7 +55,10 @@
   let sendSubjects = $derived([...new Set([...natsDiscovery.found.endpoints.map(endpoint => endpoint.subject), ...streamSubjects])].filter(subject => !/(^|\.)[*>]($|\.)/.test(subject)));
   let stopOptions = $derived([
     ...(live ? [] : [{ value: 'end', label: 'End of stream' }]),
-    { value: 'records', label: 'Message count' }, { value: 'duration', label: 'Duration' }, { value: 'idle', label: 'Idle time' }, { value: 'match', label: 'Matching message' },
+    { value: 'records', label: 'Message count' },
+    { value: 'duration', label: 'Duration' },
+    { value: 'idle', label: 'Idle time' },
+    { value: 'match', label: 'Matching message' },
   ]);
   let startValue = $derived(START_VALUES[vm.nats.startFrom]);
 
@@ -83,7 +91,10 @@
   }
 
   function suggestName() {
-    return uniqueSavedMessageName(`Message ${vm.nats.savedMessages.length + 1}`, vm.nats.savedMessages.map(({ id, name }) => ({ id, name })));
+    return uniqueSavedMessageName(
+      `Message ${vm.nats.savedMessages.length + 1}`,
+      vm.nats.savedMessages.map(({ id, name }) => ({ id, name })),
+    );
   }
 
   function saveProblem(name: string) {
@@ -120,11 +131,20 @@
 {#snippet importNotice()}
   {#if natsImport.requestId === vm.activeRequestId && (natsImport.error || natsImport.notes.length)}
     <Notice bar kind={natsImport.error ? 'danger' : 'info'} role="status">
-        {#if natsImport.error}<p>{natsImport.error}</p>{:else}
-          <strong>Imported “{natsImport.name}”. Check these settings:</strong>
-          {#each natsImport.notes as note (note)}<p>{note}</p>{/each}
-        {/if}
-      {#snippet actions()}<button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Dismiss" onclick={() => { natsImport.requestId = ''; }}><AddCloseIcon /></button>{/snippet}
+      {#if natsImport.error}<p>{natsImport.error}</p>{:else}
+        <strong>Imported “{natsImport.name}”. Check these settings:</strong>
+        {#each natsImport.notes as note (note)}<p>{note}</p>{/each}
+      {/if}
+      {#snippet actions()}<button
+          class="btn btn-ghost btn-icon btn-sm"
+          type="button"
+          aria-label="Dismiss"
+          onclick={() => {
+            natsImport.requestId = '';
+          }}
+        >
+          <AddCloseIcon />
+        </button>{/snippet}
     </Notice>
   {/if}
 {/snippet}
@@ -140,13 +160,23 @@
     {@render importNotice()}
     <div class="settings-list">
       <NatsContextPicker setting />
-      <SettingRow title="Request timeout" description="How long to wait for the connection and for a reply or an acknowledgement. Subscribe then listens until its stop condition. 0 waits indefinitely." note={vm.collectionSettingDefaultNote('timeoutMs')} noteMuted={!vm.collectionSettingIsInherited('timeoutMs')}>
+      <SettingRow
+        title="Request timeout"
+        description="How long to wait for the connection and for a reply or an acknowledgement. Subscribe then listens until its stop condition. 0 waits indefinitely."
+        note={vm.collectionSettingDefaultNote('timeoutMs')}
+        noteMuted={!vm.collectionSettingIsInherited('timeoutMs')}
+      >
         <span class="setting-inline-number">
           <input class="field setting-number" type="number" min="0" step="1000" bind:value={vm.timeoutMs} oninput={() => vm.markRequestSettingOverride('timeoutMs')} />
           <span>ms</span>
         </span>
       </SettingRow>
-      <SettingRow title="Verify server certificate" description="When the server uses TLS, check its certificate against trusted authorities." note={vm.collectionSettingDefaultNote('enableSSLVerification')} noteMuted={!vm.collectionSettingIsInherited('enableSSLVerification')}>
+      <SettingRow
+        title="Verify server certificate"
+        description="When the server uses TLS, check its certificate against trusted authorities."
+        note={vm.collectionSettingDefaultNote('enableSSLVerification')}
+        noteMuted={!vm.collectionSettingIsInherited('enableSSLVerification')}
+      >
         <Switch bind:checked={vm.enableSSLVerification} onchange={() => vm.markRequestSettingOverride('enableSSLVerification')} />
       </SettingRow>
       <ClientCertSetting description="Present a client certificate when the server requires mutual TLS." />
@@ -154,25 +184,45 @@
         <Switch aria-label="TLS handshake first" bind:checked={vm.nats.handshakeFirst} />
       </SettingRow>
       <SettingRow title="Inbox prefix" description="Subject prefix for replies, when the account may not use _INBOX.">
-        <span class="inbox-prefix"><VariableInput ariaLabel="Inbox prefix" className="field field-md" bind:value={vm.nats.inboxPrefix} suggestions={vm.variableSuggestions} placeholder="_INBOX" /></span>
+        <span class="inbox-prefix">
+          <VariableInput ariaLabel="Inbox prefix" className="field field-md" bind:value={vm.nats.inboxPrefix} suggestions={vm.variableSuggestions} placeholder="_INBOX" />
+        </span>
       </SettingRow>
     </div>
   </div>
 {:else if vm.nats.mode === 'subscribe'}
   <div class="nats-subscribe">
     {@render importNotice()}
-    <div class="segmented source" role="tablist" aria-label="Read from" use:tabListKeyboard>
+    <div class="segmented source" role="tablist" aria-label="Read from" {@attach fromAction(tabListKeyboard)}>
       {#each [['live', 'Live subjects'], ['stream', 'JetStream stream']] as [id, label] (id)}
-        <button class="segmented-item" class:active={(live ? 'live' : 'stream') === id} role="tab" type="button" aria-selected={(live ? 'live' : 'stream') === id} tabindex={(live ? 'live' : 'stream') === id ? 0 : -1} onclick={() => setSource(id)}>{label}</button>
+        <button class={['segmented-item', { active: (live ? 'live' : 'stream') === id }]} role="tab" type="button" aria-selected={(live ? 'live' : 'stream') === id} tabindex={(live ? 'live' : 'stream') === id ? 0 : -1} onclick={() => setSource(id)}>
+          {label}
+        </button>
       {/each}
     </div>
-    <p class="nats-hint">{live ? 'Shows messages published while you are listening.' : 'Reads stored messages. Nothing is acknowledged or removed, and other consumers keep their position.'}</p>
+    <p class="nats-hint">
+      {live ? 'Shows messages published while you are listening.' : 'Reads stored messages. Nothing is acknowledged or removed, and other consumers keep their position.'}
+    </p>
     {#if !live}
       <div class="nats-fields">
-        <label class="wide-field"><span>Stream</span><VariableInput ariaLabel="Stream" pickerOptions={streamNames} pickerLabel="Streams" className="field field-input" bind:value={vm.nats.stream} suggestions={vm.variableSuggestions} placeholder="Stream name" /></label>
-        <div class="field-group"><span>Start from</span><Select ariaLabel="Start from" floating bind:value={vm.nats.startFrom} options={START_OPTIONS} onChange={value => { vm.nats.startValue = START_VALUES[value]?.initial ?? ''; }} /></div>
+        <label class="wide-field">
+          <span>Stream</span><VariableInput ariaLabel="Stream" pickerOptions={streamNames} pickerLabel="Streams" className="field field-input" bind:value={vm.nats.stream} suggestions={vm.variableSuggestions} placeholder="Stream name" />
+        </label>
+        <div class="field-group">
+          <span>Start from</span><Select
+            ariaLabel="Start from"
+            floating
+            bind:value={vm.nats.startFrom}
+            options={START_OPTIONS}
+            onChange={value => {
+              vm.nats.startValue = START_VALUES[value]?.initial ?? '';
+            }}
+          />
+        </div>
         {#if startValue}
-          <label><span>{startValue.label}</span><VariableInput ariaLabel={startValue.label} className="field field-input" bind:value={vm.nats.startValue} suggestions={vm.variableSuggestions} placeholder={startValue.placeholder} /></label>
+          <label>
+            <span>{startValue.label}</span><VariableInput ariaLabel={startValue.label} className="field field-input" bind:value={vm.nats.startValue} suggestions={vm.variableSuggestions} placeholder={startValue.placeholder} />
+          </label>
         {/if}
       </div>
     {/if}
@@ -181,22 +231,48 @@
       {#each vm.nats.subjects as _, index (index)}
         <div class="subject-row">
           <VariableInput ariaLabel={`Subject ${index + 1}`} pickerOptions={listenSubjects} pickerLabel="Subjects on the server" className="field field-input" bind:value={vm.nats.subjects[index]} suggestions={vm.variableSuggestions} />
-          <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label={`Remove subject ${index + 1}`} onclick={() => removeSubject(index)}><AddCloseIcon /></button>
+          <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label={`Remove subject ${index + 1}`} onclick={() => removeSubject(index)}>
+            <AddCloseIcon />
+          </button>
         </div>
       {/each}
-      <form class="subject-row" onsubmit={event => { event.preventDefault(); addSubject(); }} onfocusout={event => { if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) addSubject(); }}>
-        <input autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-label="New subject" class="field field-input" placeholder={live ? 'Add subject, e.g. orders.>' : 'All subjects, or add a filter'} bind:value={newSubject} />
+      <form
+        class="subject-row"
+        onsubmit={event => {
+          event.preventDefault();
+          addSubject();
+        }}
+        onfocusout={event => {
+          if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) addSubject();
+        }}
+      >
+        <input
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          aria-label="New subject"
+          class="field field-input"
+          placeholder={live ? 'Add subject, e.g. orders.>' : 'All subjects, or add a filter'}
+          bind:value={newSubject}
+        />
         <button class="btn btn-secondary btn-sm" type="submit" disabled={!newSubject.trim()}>Add</button>
       </form>
       <p class="nats-hint"><code>*</code> matches one part of a subject and <code>&gt;</code> matches the rest.</p>
     </section>
     <div class="nats-fields">
-      <div class="field-group"><span>Stop after</span><Select ariaLabel="Stop after" floating bind:value={vm.nats.stopAfter} onChange={changeStop} options={stopOptions} /></div>
+      <div class="field-group">
+        <span>Stop after</span><Select ariaLabel="Stop after" floating bind:value={vm.nats.stopAfter} onChange={changeStop} options={stopOptions} />
+      </div>
       {#if vm.nats.stopAfter !== 'end' && vm.nats.stopAfter !== 'match'}
-        <label><span>{vm.nats.stopAfter === 'records' ? 'Messages' : 'Milliseconds'}</span><VariableInput ariaLabel="Stop value" className="field field-input" bind:value={vm.nats.stopValue} suggestions={vm.variableSuggestions} /></label>
+        <label>
+          <span>{vm.nats.stopAfter === 'records' ? 'Messages' : 'Milliseconds'}</span><VariableInput ariaLabel="Stop value" className="field field-input" bind:value={vm.nats.stopValue} suggestions={vm.variableSuggestions} />
+        </label>
       {/if}
       {#if live}
-        <label class="wide-field"><span>Queue group</span><VariableInput ariaLabel="Queue group" className="field field-input" bind:value={vm.nats.queueGroup} suggestions={vm.variableSuggestions} placeholder="None" /></label>
+        <label class="wide-field">
+          <span>Queue group</span><VariableInput ariaLabel="Queue group" className="field field-input" bind:value={vm.nats.queueGroup} suggestions={vm.variableSuggestions} placeholder="None" />
+        </label>
       {/if}
     </div>
     {#if vm.nats.stopAfter === 'match'}<StopMatchFields example="subject" bind:stopField={vm.nats.stopField} bind:stopValue={vm.nats.stopValue} />{/if}
@@ -209,54 +285,196 @@
   <div class="nats-sender">
     {@render importNotice()}
     <div class="nats-fields sender-fields">
-      <label class="wide-field"><span>Subject</span><VariableInput ariaLabel="Subject" pickerOptions={sendSubjects} pickerLabel="Subjects on the server" className="field field-input" bind:value={vm.nats.subject} suggestions={vm.variableSuggestions} placeholder="orders.get" /></label>
+      <label class="wide-field">
+        <span>Subject</span><VariableInput
+          ariaLabel="Subject"
+          pickerOptions={sendSubjects}
+          pickerLabel="Subjects on the server"
+          className="field field-input"
+          bind:value={vm.nats.subject}
+          suggestions={vm.variableSuggestions}
+          placeholder="orders.get"
+        />
+      </label>
       {#if vm.nats.mode === 'publish'}
-        <label><span>Message ID</span><VariableInput ariaLabel="Message ID" className="field field-input" bind:value={vm.nats.messageId} suggestions={vm.variableSuggestions} placeholder="None" /></label>
-        <label class="check-label ack-field"><input class="check" type="checkbox" bind:checked={vm.nats.jetstream} /> Wait for JetStream ack</label>
+        <label>
+          <span>Message ID</span><VariableInput ariaLabel="Message ID" className="field field-input" bind:value={vm.nats.messageId} suggestions={vm.variableSuggestions} placeholder="None" />
+        </label>
+        <label class="check-label ack-field">
+          <input class="check" type="checkbox" bind:checked={vm.nats.jetstream} /> Wait for JetStream ack
+        </label>
       {:else}
-        <div class="field-group"><span>Replies</span><Select ariaLabel="Replies" floating bind:value={vm.nats.replies} options={[{ value: 'first', label: 'First reply' }, { value: 'all', label: 'All replies' }]} /></div>
+        <div class="field-group">
+          <span>Replies</span><Select
+            ariaLabel="Replies"
+            floating
+            bind:value={vm.nats.replies}
+            options={[
+              { value: 'first', label: 'First reply' },
+              { value: 'all', label: 'All replies' },
+            ]}
+          />
+        </div>
         {#if vm.nats.replies === 'all'}
-          <label><span>Collect for, ms</span><VariableInput ariaLabel="Collect replies for" className="field field-input" bind:value={vm.nats.replyWaitMs} suggestions={vm.variableSuggestions} placeholder="1000" /></label>
+          <label>
+            <span>Collect for, ms</span><VariableInput ariaLabel="Collect replies for" className="field field-input" bind:value={vm.nats.replyWaitMs} suggestions={vm.variableSuggestions} placeholder="1000" />
+          </label>
         {/if}
       {/if}
     </div>
     <div class="body-editor-toolbar message-tools">
-      <Select size="sm" floating ariaLabel="Message format" bind:value={vm.nats.format} options={[{ value: 'json', label: 'JSON' }, { value: 'text', label: 'Text' }, { value: 'hex', label: 'Hex' }, { value: 'base64', label: 'Base64' }, { value: 'protobuf', label: 'Protobuf' }]} />
+      <Select
+        size="sm"
+        floating
+        ariaLabel="Message format"
+        bind:value={vm.nats.format}
+        options={[
+          { value: 'json', label: 'JSON' },
+          { value: 'text', label: 'Text' },
+          { value: 'hex', label: 'Hex' },
+          { value: 'base64', label: 'Base64' },
+          { value: 'protobuf', label: 'Protobuf' },
+        ]}
+      />
       <BeautifyButton onbeautify={() => editorRef?.format()} beautified={formatFlash.active} disabled={!jsonMessage} title="Beautify message" />
       <div class="message-actions">
         {#key vm.activeRequestId}
-          <SavedPayloadMenu noun="message" items={vm.nats.savedMessages} summary={savedSummary} {suggestName} {saveProblem}
-            onSave={saveMessage} onLoad={loadMessage} onSend={id => void sendSaved(id)} onRemove={id => { vm.nats.savedMessages = vm.nats.savedMessages.filter(item => item.id !== id); }} canSend={Boolean(vm.url.trim()) && !vm.loading}
-            search={filterSaved} searchFrom={SAVED_MESSAGES_SEARCH_FROM} maxShown={SAVED_MESSAGES_MAX} />
+          <SavedPayloadMenu
+            noun="message"
+            items={vm.nats.savedMessages}
+            summary={savedSummary}
+            {suggestName}
+            {saveProblem}
+            onSave={saveMessage}
+            onLoad={loadMessage}
+            onSend={id => void sendSaved(id)}
+            onRemove={id => {
+              vm.nats.savedMessages = vm.nats.savedMessages.filter(item => item.id !== id);
+            }}
+            canSend={Boolean(vm.url.trim()) && !vm.loading}
+            search={filterSaved}
+            searchFrom={SAVED_MESSAGES_SEARCH_FROM}
+            maxShown={SAVED_MESSAGES_MAX}
+          />
         {/key}
       </div>
     </div>
     {#if vm.nats.format === 'protobuf'}<NatsSchemaFields sending />{/if}
     <div class="message-value">
-      <CodeEditor bind:this={editorRef} viewStateKey={vm.activeRequestId ? `nats-msg:${vm.activeRequestId}` : ''} onformat={formatFlash.show} bind:value={vm.bodyContent} placeholder={messagePlaceholder(jsonMessage ? 'json' : vm.nats.format)} language={jsonMessage ? 'json' : 'text'} fillHeight compact testId="nats-message-editor" ariaLabel="NATS message" variableSuggestions={vm.variableSuggestions} />
+      <CodeEditor
+        bind:this={editorRef}
+        viewStateKey={vm.activeRequestId ? `nats-msg:${vm.activeRequestId}` : ''}
+        onformat={formatFlash.show}
+        bind:value={vm.bodyContent}
+        placeholder={messagePlaceholder(jsonMessage ? 'json' : vm.nats.format)}
+        language={jsonMessage ? 'json' : 'text'}
+        fillHeight
+        compact
+        testId="nats-message-editor"
+        ariaLabel="NATS message"
+        variableSuggestions={vm.variableSuggestions}
+      />
     </div>
   </div>
 {/if}
 
 <style>
-  .nats-sender, .nats-subscribe { width: 100%; height: 100%; min-height: 0; color: var(--text); }
-  .nats-sender { display: flex; flex-direction: column; overflow: auto; }
-  .nats-subscribe { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-3); padding: var(--space-3); overflow: auto; }
-  .nats-subscribe > :global(*) { flex-shrink: 0; }
-  .source { align-self: flex-start; }
-  .nats-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); align-items: start; gap: var(--space-2) var(--space-3); }
-  .sender-fields { padding: var(--space-3); }
-  .nats-fields > label:not(.check-label), .field-group { display: grid; gap: var(--space-1); min-width: 0; }
-  .wide-field { grid-column: span 2; }
-  .nats-fields > label > span, .field-group > span, .nats-label { color: var(--text-2); font-size: var(--text-caption); }
-  .ack-field { align-self: end; min-height: var(--control-lg); }
-  .subjects { display: flex; flex-direction: column; gap: var(--space-1-5); min-width: 0; }
-  .subject-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); }
-  .nats-hint { margin: 0; color: var(--text-3); font-size: var(--text-label); }
-  .nats-hint code { font-family: var(--font-mono); }
-  .nats-warning { color: var(--warning); }
-  .inbox-prefix { width: 14rem; max-width: 100%; }
-  .message-tools { justify-content: flex-start; gap: var(--space-2); }
-  .message-actions { display: flex; align-items: center; gap: var(--space-2); min-width: 0; margin-inline-start: auto; }
-  .message-value { display: flex; flex: 1; flex-direction: column; min-height: 4rem; }
+  .nats-sender,
+  .nats-subscribe {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    color: var(--text);
+  }
+  .nats-sender {
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+  }
+  .nats-subscribe {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    overflow: auto;
+  }
+  .nats-subscribe > :global(*) {
+    flex-shrink: 0;
+  }
+  .source {
+    align-self: flex-start;
+  }
+  .nats-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    align-items: start;
+    gap: var(--space-2) var(--space-3);
+  }
+  .sender-fields {
+    padding: var(--space-3);
+  }
+  .nats-fields > label:not(.check-label),
+  .field-group {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+  .wide-field {
+    grid-column: span 2;
+  }
+  .nats-fields > label > span,
+  .field-group > span,
+  .nats-label {
+    color: var(--text-2);
+    font-size: var(--text-caption);
+  }
+  .ack-field {
+    align-self: end;
+    min-height: var(--control-lg);
+  }
+  .subjects {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1-5);
+    min-width: 0;
+  }
+  .subject-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .nats-hint {
+    margin: 0;
+    color: var(--text-3);
+    font-size: var(--text-label);
+  }
+  .nats-hint code {
+    font-family: var(--font-mono);
+  }
+  .nats-warning {
+    color: var(--warning);
+  }
+  .inbox-prefix {
+    width: 14rem;
+    max-width: 100%;
+  }
+  .message-tools {
+    justify-content: flex-start;
+    gap: var(--space-2);
+  }
+  .message-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    margin-inline-start: auto;
+  }
+  .message-value {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 4rem;
+  }
 </style>

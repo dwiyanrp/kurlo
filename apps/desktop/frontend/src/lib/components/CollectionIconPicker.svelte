@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import { tick } from 'svelte';
   import { trapFocus } from '../a11y';
   import { rowLeftScrollView } from '../floatingMenu';
@@ -95,25 +96,64 @@
   }
 </script>
 
-<div class="menu icon-picker" use:position use:trapFocus={{ restoreFocus: false }} role="dialog" aria-label={collection.folderPath ? 'Folder icon and color' : 'Collection icon and color'} tabindex="-1" onkeydown={onKeydown}>
+<div
+  class="menu icon-picker"
+  {@attach fromAction(position)}
+  {@attach fromAction(trapFocus, () => ({ restoreFocus: false }))}
+  role="dialog"
+  aria-label={collection.folderPath ? 'Folder icon and color' : 'Collection icon and color'}
+  tabindex="-1"
+  onkeydown={onKeydown}
+>
   <div class="picker-head">
     <CollectionIcon {collection} size="1.1875rem" />
     <span>{collection.name}</span>
-    <button class="btn btn-ghost btn-icon btn-xs" type="button" aria-label="Cancel" onclick={() => close()}><AddCloseIcon /></button>
+    <button class="btn btn-ghost btn-icon btn-xs" type="button" aria-label="Cancel" onclick={() => close()}>
+      <AddCloseIcon />
+    </button>
   </div>
   <div class="picker-label">Color</div>
   <div class="colors" role="group" aria-label="Color">
     {#each colors as color (color)}
-      <button class="btn btn-icon swatch" type="button" style:--swatch={collectionIconColors[color]} aria-label={color[0].toUpperCase() + color.slice(1)} aria-pressed={draft.value.color === color} tabindex={draft.value.color === color ? 0 : -1} onclick={() => preview({ ...draft.value, color })}>
-        <span>{#if draft.value.color === color}<CheckIcon />{/if}</span>
+      <button
+        class="btn btn-icon swatch"
+        type="button"
+        style:--swatch={collectionIconColors[color]}
+        aria-label={color[0].toUpperCase() + color.slice(1)}
+        aria-pressed={draft.value.color === color}
+        tabindex={draft.value.color === color ? 0 : -1}
+        onclick={() => preview({ ...draft.value, color })}
+      >
+        <span>
+          {#if draft.value.color === color}<CheckIcon />{/if}
+        </span>
       </button>
     {/each}
   </div>
   <div class="picker-label">Icon</div>
   <div class="icons" role="group" aria-label="Icon">
     {#each icons as icon (icon)}
-      <button class="btn btn-icon" type="button" data-autofocus={draft.value.icon === icon ? '' : undefined} aria-label={icon} aria-pressed={draft.value.icon === icon} tabindex={draft.value.icon === icon ? 0 : -1} onclick={() => preview({ ...draft.value, icon })}>
-        <svg width="1.125rem" height="1.125rem" style:color={draft.value.icon === icon ? collectionIconColors[draft.value.color] : undefined} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <button
+        class="btn btn-icon"
+        type="button"
+        data-autofocus={draft.value.icon === icon ? '' : undefined}
+        aria-label={icon}
+        aria-pressed={draft.value.icon === icon}
+        tabindex={draft.value.icon === icon ? 0 : -1}
+        onclick={() => preview({ ...draft.value, icon })}
+      >
+        <svg
+          width="1.125rem"
+          height="1.125rem"
+          style:color={draft.value.icon === icon ? collectionIconColors[draft.value.color] : undefined}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.85"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
           <path d={collectionIconPaths[icon]} />
         </svg>
       </button>
@@ -121,7 +161,7 @@
   </div>
   {#if error}<div class="error" role="alert">Could not save this icon on this device.</div>{/if}
   <div class="picker-foot">
-    <button class="btn btn-ghost btn-sm" type="button" onclick={() => preview({ ...defaultAppearance })}>Reset to default</button>
+    <button class="btn btn-ghost btn-sm" type="button" onclick={() => preview({ ...defaultAppearance })}> Reset to default </button>
     <button class="btn btn-primary btn-sm" type="button" onclick={() => close(true)}>Done</button>
   </div>
 </div>
@@ -139,7 +179,9 @@
     font-weight: var(--weight-medium);
   }
 
-  .picker-head, .picker-foot, .colors {
+  .picker-head,
+  .picker-foot,
+  .colors {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -156,7 +198,8 @@
     text-overflow: ellipsis;
   }
 
-  .picker-label, .error {
+  .picker-label,
+  .error {
     color: var(--text-2);
     font-size: var(--text-label);
     margin: var(--space-3) 0 var(--space-2);
@@ -176,7 +219,7 @@
     border-radius: var(--radius-full);
   }
 
-  .swatch[aria-pressed=true] {
+  .swatch[aria-pressed='true'] {
     border-color: var(--swatch, var(--text-2));
     background: transparent;
   }
@@ -203,7 +246,7 @@
     color: var(--text-2);
   }
 
-  .icons .btn[aria-pressed=true] {
+  .icons .btn[aria-pressed='true'] {
     background: var(--accent-dim);
     border-color: var(--accent-text);
   }

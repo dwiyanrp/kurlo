@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import AddCloseIcon from './AddCloseIcon.svelte';
   import SecretRefChip from './SecretRefChip.svelte';
   import { flushSync, tick, untrack } from 'svelte';
@@ -164,18 +165,10 @@
   let actionsColumnWidth = $state(36);
   let remPx = $state(16);
   let columnWidth = $derived(COLUMN_MIN_REM * remPx);
-  let rowWindow = $derived(matrixRowWindow(
-    visibleRows.length,
-    scrollTop - headHeight,
-    viewportHeight,
-    rowHeight,
-    ROW_OVERSCAN,
-  ));
+  let rowWindow = $derived(matrixRowWindow(visibleRows.length, scrollTop - headHeight, viewportHeight, rowHeight, ROW_OVERSCAN));
   let renderedRows = $derived(visibleRows.slice(rowWindow.start, rowWindow.end));
   let columnsOverflow = $derived(viewportWidth > 0 && nameColumnWidth + shown.length * columnWidth + actionsColumnWidth > viewportWidth);
-  let columnWindow = $derived(columnsOverflow
-    ? matrixRowWindow(shown.length, scrollLeft - nameColumnWidth, viewportWidth, columnWidth, COLUMN_OVERSCAN)
-    : { start: 0, end: shown.length, before: 0, after: 0 });
+  let columnWindow = $derived(columnsOverflow ? matrixRowWindow(shown.length, scrollLeft - nameColumnWidth, viewportWidth, columnWidth, COLUMN_OVERSCAN) : { start: 0, end: shown.length, before: 0, after: 0 });
   let renderedColumns = $derived(shown.slice(columnWindow.start, columnWindow.end));
   let gridTemplate = $derived(`minmax(12.5rem, 15rem) repeat(${Math.max(1, shown.length)}, ${columnsOverflow ? `${COLUMN_MIN_REM}rem` : `minmax(${COLUMN_MIN_REM}rem, 1fr)`}) 2.25rem`);
   let actionsColumn = $derived(shown.length + 2);
@@ -190,7 +183,11 @@
     const nextLeft = Math.floor(scrollEl.scrollLeft / columnWidth) * columnWidth;
     if (nextTop === scrollTop && nextLeft === scrollLeft) return;
     if (releaseFocusLeavingWindow(nextTop, nextLeft)) {
-      if (!deferredSync) deferredSync = requestAnimationFrame(() => { deferredSync = 0; syncScroll(); });
+      if (!deferredSync)
+        deferredSync = requestAnimationFrame(() => {
+          deferredSync = 0;
+          syncScroll();
+        });
       return;
     }
     scrollTop = nextTop;
@@ -205,9 +202,7 @@
     const rowIndex = key === undefined ? -1 : visibleRows.findIndex(row => row.key === key);
     const columnIndex = environmentId === undefined ? -1 : shown.findIndex(environment => environment.id === environmentId);
     const rows = matrixRowWindow(visibleRows.length, nextTop - headHeight, viewportHeight, rowHeight, ROW_OVERSCAN);
-    const columns = columnsOverflow
-      ? matrixRowWindow(shown.length, nextLeft - nameColumnWidth, viewportWidth, columnWidth, COLUMN_OVERSCAN)
-      : { start: 0, end: shown.length };
+    const columns = columnsOverflow ? matrixRowWindow(shown.length, nextLeft - nameColumnWidth, viewportWidth, columnWidth, COLUMN_OVERSCAN) : { start: 0, end: shown.length };
     const rowGone = rowIndex >= 0 && (rowIndex < rows.start || rowIndex >= rows.end);
     const columnGone = columnIndex >= 0 && (columnIndex < columns.start || columnIndex >= columns.end);
     if (!rowGone && !columnGone) return false;
@@ -293,16 +288,13 @@
     if (visibleRows.length >= 0 && shown.length >= 0) untrack(measureLayout);
   });
 
-
   function inputValue(event: Event): string {
     const target = event.currentTarget;
     return target instanceof HTMLInputElement ? target.value : '';
   }
 
   function toggleReveal(key: string) {
-    revealed = revealed.has(key)
-      ? new Set([...revealed].filter(item => item !== key))
-      : new Set([...revealed, key]);
+    revealed = revealed.has(key) ? new Set([...revealed].filter(item => item !== key)) : new Set([...revealed, key]);
   }
 
   function commitRename(row: MatrixRow, event: Event) {
@@ -353,8 +345,8 @@
 <div class="env-matrix-toolbar">
   <div class="field field-md field-wrap env-matrix-filter">
     <svg width="0.75rem" height="0.75rem" viewBox="0 0 13 13" fill="none" aria-hidden="true">
-      <circle cx="5.8" cy="5.8" r="3.8" stroke="currentColor" stroke-width="1.3"/>
-      <path d="M8.7 8.7l2.7 2.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+      <circle cx="5.8" cy="5.8" r="3.8" stroke="currentColor" stroke-width="1.3" />
+      <path d="M8.7 8.7l2.7 2.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
     </svg>
     <input bind:value={filter} placeholder="Filter variables…" aria-label="Filter variables" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="none" />
   </div>
@@ -362,38 +354,35 @@
     <span class="env-matrix-error" role="alert">{renameError.message}</span>
   {/if}
   <div class="env-matrix-columns" bind:this={columnsRoot} onfocusout={closeColumnsOnFocusOut}>
-    <button
-      class="btn btn-secondary"
-      bind:this={columnsButton}
-      type="button"
-      aria-haspopup="dialog"
-      aria-expanded={columnsOpen}
-      onclick={() => (columnsOpen ? closeColumns() : (columnsOpen = true))}
-    >
+    <button class="btn btn-secondary" bind:this={columnsButton} type="button" aria-haspopup="dialog" aria-expanded={columnsOpen} onclick={() => (columnsOpen ? closeColumns() : (columnsOpen = true))}>
       Environments <span class="env-matrix-columns-count">{shown.length} of {environments.length}</span>
     </button>
     {#if columnsOpen}
-      <div class="menu env-matrix-columns-menu" role="dialog" aria-label="Environments in the matrix" tabindex="-1" onkeydown={onColumnsKeydown} use:fitToWindow>
+      <div class="menu env-matrix-columns-menu" role="dialog" aria-label="Environments in the matrix" tabindex="-1" onkeydown={onColumnsKeydown} {@attach fromAction(fitToWindow)}>
         <div class="field field-md field-wrap env-matrix-columns-search">
           <svg width="0.75rem" height="0.75rem" viewBox="0 0 13 13" fill="none" aria-hidden="true">
-            <circle cx="5.8" cy="5.8" r="3.8" stroke="currentColor" stroke-width="1.3"/>
-            <path d="M8.7 8.7l2.7 2.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+            <circle cx="5.8" cy="5.8" r="3.8" stroke="currentColor" stroke-width="1.3" />
+            <path d="M8.7 8.7l2.7 2.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
           </svg>
-          <input bind:value={columnsQuery} placeholder="Filter environments…" aria-label="Filter environments" spellcheck="false" use:focusOnMount autocomplete="off" autocorrect="off" autocapitalize="none" />
+          <input bind:value={columnsQuery} placeholder="Filter environments…" aria-label="Filter environments" spellcheck="false" {@attach fromAction(focusOnMount)} autocomplete="off" autocorrect="off" autocapitalize="none" />
         </div>
         <div class="env-matrix-columns-list">
           {#each columnChoices as environment (environment.id)}
-            {@const inUse = environment.id === activeEnvironmentId}
+            {const inUse = $derived(environment.id === activeEnvironmentId)}
             <label class="check-label env-matrix-columns-item">
               <input
                 class="check"
                 type="checkbox"
                 checked={shownIds.has(environment.id)}
                 aria-disabled={inUse}
-                onclick={(event) => { if (inUse) event.preventDefault(); }}
+                onclick={event => {
+                  if (inUse) event.preventDefault();
+                }}
                 onchange={() => toggleColumn(environment.id)}
               />
-              <span class="env-matrix-columns-name">{#if environment.color}<span class="env-color-dot" style:--env-color={environmentColorVar(environment)} aria-hidden="true"></span>{/if}{environment.name}</span>
+              <span class="env-matrix-columns-name">
+                {#if environment.color}<span class="env-color-dot" style:--env-color={environmentColorVar(environment)} aria-hidden="true"></span>{/if}{environment.name}
+              </span>
               {#if inUse}<span class="env-matrix-columns-hint">in use</span>{/if}
             </label>
           {:else}
@@ -401,7 +390,7 @@
           {/each}
         </div>
         <div class="env-matrix-columns-actions">
-          <button class="btn btn-ghost btn-sm" type="button" onclick={() => setColumns(environments.map(environment => environment.id))}>Show all</button>
+          <button class="btn btn-ghost btn-sm" type="button" onclick={() => setColumns(environments.map(environment => environment.id))}> Show all </button>
           <button class="btn btn-ghost btn-sm" type="button" onclick={() => setColumns(null)}>Reset</button>
         </div>
       </div>
@@ -409,14 +398,23 @@
   </div>
 </div>
 
-<div class="env-matrix-scroll" bind:this={scrollEl} use:trackMatrixViewport onscroll={onMatrixScroll}>
-  <div class="env-matrix" role="table" aria-label="Variables by environment" aria-rowcount={visibleRows.length + 1} aria-colcount={shown.length + 2} bind:this={gridEl} style={`grid-template-columns: ${gridTemplate}; min-height: ${headHeight + visibleRows.length * rowHeight}px`}>
+<div class="env-matrix-scroll" bind:this={scrollEl} {@attach fromAction(trackMatrixViewport)} onscroll={onMatrixScroll}>
+  <div
+    class="env-matrix"
+    role="table"
+    aria-label="Variables by environment"
+    aria-rowcount={visibleRows.length + 1}
+    aria-colcount={shown.length + 2}
+    bind:this={gridEl}
+    style={`grid-template-columns: ${gridTemplate}; min-height: ${headHeight + visibleRows.length * rowHeight}px`}
+  >
     <div class="env-matrix-row env-matrix-head" role="row">
       <span class="env-matrix-name-head" role="columnheader">Variable</span>
       {#each renderedColumns as environment, columnIndex (environment.id)}
-        <span class="env-matrix-col-head" class:in-use={environment.id === activeEnvironmentId} role="columnheader" style={`grid-column: ${columnWindow.start + columnIndex + 2}`}>
+        <span class={['env-matrix-col-head', { 'in-use': environment.id === activeEnvironmentId }]} role="columnheader" style={`grid-column: ${columnWindow.start + columnIndex + 2}`}>
           <button class="btn btn-ghost btn-sm" type="button" onclick={() => onOpenEnvironment(environment.id)}>
-            {#if environment.id === activeEnvironmentId || environment.color}<span class="env-matrix-dot" class:env-colored={Boolean(environment.color)} class:in-use={environment.id === activeEnvironmentId} style:--env-color={environmentColorVar(environment)} aria-hidden="true"></span>{/if}
+            {#if environment.id === activeEnvironmentId || environment.color}{const __cls0 = $derived(Boolean(environment.color))}
+              <span class={['env-matrix-dot', { 'env-colored': __cls0, 'in-use': environment.id === activeEnvironmentId }]} style:--env-color={environmentColorVar(environment)} aria-hidden="true"></span>{/if}
             <span>{environment.name}</span>
           </button>
           {#if parents.get(environment.id)}
@@ -438,60 +436,59 @@
             value={row.key}
             aria-label={`Name of ${row.key}`}
             spellcheck="false"
-            onblur={(event) => commitRename(row, event)}
+            onblur={event => commitRename(row, event)}
             onkeydown={onNameKeydown}
             autocomplete="off"
             autocorrect="off"
             autocapitalize="none"
           />
           <button
-            class="btn btn-ghost btn-icon btn-sm env-matrix-icon"
-            class:on={row.secret}
+            class={['btn btn-ghost btn-icon btn-sm env-matrix-icon', { on: row.secret }]}
             type="button"
             aria-pressed={row.secret}
             aria-label={row.secret ? `${row.key} is secret — make it a plain variable` : `Make ${row.key} secret`}
             onclick={() => onSetSecret(row.key, !row.secret)}
           >
-            <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+            <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" />
+            </svg>
           </button>
           {#if row.secret}
             <button class="btn btn-ghost btn-icon btn-sm env-matrix-icon" type="button" aria-pressed={revealed.has(row.key)} aria-label={revealed.has(row.key) ? `Hide ${row.key}` : `Show ${row.key}`} onclick={() => toggleReveal(row.key)}>
-              <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />
+              </svg>
             </button>
           {/if}
         </span>
 
         {#each renderedColumns as environment, columnIndex (environment.id)}
-          {@const cell = row.cells[environment.id]}
-          {@const inherited = cell?.enabled ? undefined : inheritedCell(environment.id, row.key)}
-          <span class="env-matrix-cell" class:in-use={environment.id === activeEnvironmentId} role="cell" data-environment-id={environment.id} style={`grid-column: ${columnWindow.start + columnIndex + 2}`}>
+          {const cell = $derived(row.cells[environment.id])}
+          {const inherited = $derived(cell?.enabled ? undefined : inheritedCell(environment.id, row.key))}
+          <span class={['env-matrix-cell', { 'in-use': environment.id === activeEnvironmentId }]} role="cell" data-environment-id={environment.id} style={`grid-column: ${columnWindow.start + columnIndex + 2}`}>
             {#if cell}
               {#if cell.secretRef}
-                <span class="env-matrix-linked" class:disabled={!cell.enabled}>
-                  <SecretRefChip
-                    {workspaceId}
-                    secretRef={cell.secretRef}
-                    tone={chipTone?.(cell.secretRef) ?? 'ok'}
-                    onclick={onEditLink ? (event) => onEditLink(environment.id, cell.index, event) : undefined}
-                  />
+                <span class={['env-matrix-linked', { disabled: !cell.enabled }]}>
+                  <SecretRefChip {workspaceId} secretRef={cell.secretRef} tone={chipTone?.(cell.secretRef) ?? 'ok'} onclick={onEditLink ? event => onEditLink(environment.id, cell.index, event) : undefined} />
                 </span>
               {:else}
                 <input
-                  class="field field-bare field-md env-matrix-value"
-                  class:disabled={!cell.enabled}
+                  class={['field field-bare field-md env-matrix-value', { disabled: !cell.enabled }]}
                   type={row.secret && !revealed.has(row.key) ? 'password' : 'text'}
                   value={cell.value}
                   placeholder="empty"
                   aria-label={`${row.key} in ${environment.name}`}
                   spellcheck="false"
                   autocomplete="off"
-                  oninput={(event) => onSetValue(environment.id, row.key, inputValue(event))}
+                  oninput={event => onSetValue(environment.id, row.key, inputValue(event))}
                   autocorrect="off"
                   autocapitalize="none"
                 />
               {/if}
               {#if (setCounts.get(row.key) ?? 0) > 1}
-                <button class="env-matrix-unset" type="button" aria-label={`Unset ${row.key} in ${environment.name}`} onclick={() => onUnsetValue(environment.id, row.key)}><AddCloseIcon /></button>
+                <button class="env-matrix-unset" type="button" aria-label={`Unset ${row.key} in ${environment.name}`} onclick={() => onUnsetValue(environment.id, row.key)}>
+                  <AddCloseIcon />
+                </button>
               {/if}
             {:else if editingUnset?.environmentId === environment.id && editingUnset.key === row.key}
               <input
@@ -503,36 +500,50 @@
                 data-unset-cell={`${environment.id}:${row.key}`}
                 spellcheck="false"
                 autocomplete="off"
-                oninput={(event) => onUnsetInput(environment.id, row.key, event)}
+                oninput={event => onUnsetInput(environment.id, row.key, event)}
                 onblur={() => (editingUnset = null)}
                 autocorrect="off"
                 autocapitalize="none"
               />
             {:else if inherited}
-              {@const inheritedRef = linkedSecretRef(inherited.row)}
-              <button class="env-matrix-inherited" type="button" data-testid="environment-matrix-inherited" aria-label={`Override ${row.key} in ${environment.name}, now inherited from ${inherited.sourceName}`} onclick={() => startSetting(environment.id, row.key)}>
+              {const inheritedRef = $derived(linkedSecretRef(inherited.row))}
+              <button
+                class="env-matrix-inherited"
+                type="button"
+                data-testid="environment-matrix-inherited"
+                aria-label={`Override ${row.key} in ${environment.name}, now inherited from ${inherited.sourceName}`}
+                onclick={() => startSetting(environment.id, row.key)}
+              >
                 {#if inheritedRef}
-                  <span class="env-matrix-inherited-value">{inheritedRef.provider} · {secretTarget(inheritedRef, secretProviders.workspaceId === workspaceId ? secretProviders.providers.find(item => item.id === inheritedRef.provider) : undefined)}</span>
+                  <span class="env-matrix-inherited-value">
+                    {inheritedRef.provider} · {secretTarget(inheritedRef, secretProviders.workspaceId === workspaceId ? secretProviders.providers.find(item => item.id === inheritedRef.provider) : undefined)}
+                  </span>
                 {:else}
-                  <span class="env-matrix-inherited-value">{row.secret && !revealed.has(row.key) ? '••••••••' : inherited.row.value || 'empty'}</span>
+                  <span class="env-matrix-inherited-value">
+                    {row.secret && !revealed.has(row.key) ? '••••••••' : inherited.row.value || 'empty'}
+                  </span>
                 {/if}
                 <span class="env-matrix-inherited-source">{inherited.sourceName}</span>
               </button>
             {:else}
-              <button class="env-matrix-not-set" type="button" aria-label={`Set ${row.key} in ${environment.name}`} onclick={() => startSetting(environment.id, row.key)}>Not set</button>
+              <button class="env-matrix-not-set" type="button" aria-label={`Set ${row.key} in ${environment.name}`} onclick={() => startSetting(environment.id, row.key)}> Not set </button>
             {/if}
           </span>
         {/each}
 
         <span class="env-matrix-actions" role="cell" style={`grid-column: ${actionsColumn}`}>
           <button class="btn btn-ghost btn-icon btn-sm env-matrix-icon env-matrix-remove" type="button" aria-label={`Delete ${row.key} from every environment`} onclick={() => onRemove(row.key)}>
-            <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none" aria-hidden="true"><path d="M2 3.5h9M5 3.5V2.5h3v1M3.5 3.5l.5 7h5l.5-7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none" aria-hidden="true">
+              <path d="M2 3.5h9M5 3.5V2.5h3v1M3.5 3.5l.5 7h5l.5-7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
           </button>
         </span>
       </div>
     {:else}
       <div class="env-matrix-empty" role="row">
-        <span role="cell">{rows.length ? 'No variable matches.' : 'No variables yet. Add one to every environment at once with + Variable.'}</span>
+        <span role="cell">
+          {rows.length ? 'No variable matches.' : 'No variables yet. Add one to every environment at once with + Variable.'}
+        </span>
       </div>
     {/each}
     {#if rowWindow.after > 0}

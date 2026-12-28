@@ -70,41 +70,51 @@
   {#if root}<span>{root}</span>{/if}
 </div>
 {#if !active || !root || error || vm.graphqlSchemaError}
-  <p class="builder-message" role="status">{error || vm.graphqlSchemaError || (!active ? 'Choose an operation or finish editing the query to use the builder.' : 'This operation has no root type in the loaded schema.')}</p>
+  <p class="builder-message" role="status">
+    {error || vm.graphqlSchemaError || (!active ? 'Choose an operation or finish editing the query to use the builder.' : 'This operation has no root type in the loaded schema.')}
+  </p>
 {/if}
 
 {#snippet tree(typeName: string, parent: Branch[], sets: SelectionSetNode[], prefix: string)}
   {#each branches.get(typeName) ?? [] as branch ('onType' in branch ? 'on:' + branch.onType : branch.name)}
-    {@const fragment = 'onType' in branch}
-    {@const name = fragment ? '... on ' + branch.onType : branch.name}
-    {@const nextType = fragment ? branch.onType : branch.namedType}
-    {@const args = fragment ? [] : branch.args}
-    {@const path = [...parent, branch]}
-    {@const key = prefix + '.' + name}
-    {@const matches = sets.flatMap(set => branchSelections(set, branch))}
-    {@const selected = matches[0]}
-    {@const expandable = args.length > 0 || !!branches.get(nextType)?.length}
-    {@const open = expanded.has(key)}
-    <div class="graphql-explorer-field" class:builder-selected={!!selected}>
+    {const name = $derived('onType' in branch ? '... on ' + branch.onType : branch.name)}
+    {const nextType = $derived('onType' in branch ? branch.onType : branch.namedType)}
+    {const args = $derived('onType' in branch ? [] : branch.args)}
+    {const path = $derived([...parent, branch])}
+    {const key = $derived(prefix + '.' + name)}
+    {const matches = $derived(sets.flatMap(set => branchSelections(set, branch)))}
+    {const selected = $derived(matches[0])}
+    {const expandable = $derived(args.length > 0 || !!branches.get(nextType)?.length)}
+    {const open = $derived(expanded.has(key))}
+    <div class={['graphql-explorer-field', { 'builder-selected': !!selected }]}>
       <div class="graphql-field-main">
         {#if expandable}
           <button class="btn btn-ghost btn-icon btn-xs builder-expand" aria-label={(open ? 'Collapse ' : 'Expand ') + name} aria-expanded={open} type="button" onclick={() => toggle(key)}>
-            <svg class:open width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="m4.5 2.5 3.5 3.5-3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg class={{ open }} width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="m4.5 2.5 3.5 3.5-3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
           </button>
         {:else}
           <span class="builder-spacer"></span>
         {/if}
         <label class="builder-label">
-          <input class="check" type="checkbox" checked={!!selected} disabled={!active} aria-label={name} onchange={e => {
-            const checked = e.currentTarget.checked;
-            if (edit(path)) {
-              if (checked && expandable) expanded.add(key);
-              else expanded.delete(key);
-            } else e.currentTarget.checked = !!selected;
-          }} />
+          <input
+            class="check"
+            type="checkbox"
+            checked={!!selected}
+            disabled={!active}
+            aria-label={name}
+            onchange={e => {
+              const checked = e.currentTarget.checked;
+              if (edit(path)) {
+                if (checked && expandable) expanded.add(key);
+                else expanded.delete(key);
+              } else e.currentTarget.checked = !!selected;
+            }}
+          />
           <span class="graphql-field-name">{name}</span>
         </label>
-        {#if !fragment}<span class="graphql-field-type">{branch.type}</span>{/if}
+        {#if !('onType' in branch)}<span class="graphql-field-type">{branch.type}</span>{/if}
       </div>
       {#if args.length && !open}
         <span class="graphql-field-args">{args.map(a => a.name + ': ' + a.type).join(', ')}</span>
@@ -115,27 +125,46 @@
         {#if selected?.kind === 'Field' && args.length}
           <div class="builder-args">
             {#each args as arg (arg.name)}
-              {@const binding = selected.arguments?.find(a => a.name.value === arg.name)}
-              {@const value = binding ? print(binding.value) : ''}
+              {const binding = $derived(selected.arguments?.find(a => a.name.value === arg.name))}
+              {const value = $derived(binding ? print(binding.value) : '')}
               <div class="builder-arg">
                 <label>
                   <span>{arg.name} <small>{arg.type}</small></span>
-                  <input class="field field-sm field-mono" aria-label={'Argument ' + arg.name} value={value} placeholder="Value or $variable" spellcheck={false} autocomplete="off" autocorrect="off" autocapitalize="none"
+                  <input
+                    class="field field-sm field-mono"
+                    aria-label={'Argument ' + arg.name}
+                    {value}
+                    placeholder="Value or $variable"
+                    spellcheck={false}
+                    autocomplete="off"
+                    autocorrect="off"
+                    autocapitalize="none"
                     onchange={e => {
                       if (e.currentTarget.value !== value && !edit(path, { arg, value: e.currentTarget.value })) e.currentTarget.value = value;
                     }}
-                    onkeydown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} />
+                    onkeydown={e => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        e.currentTarget.blur();
+                      }
+                    }}
+                  />
                 </label>
                 {#if binding?.value.kind === 'Variable'}
-                  <button class="btn btn-secondary btn-sm" aria-label={'Edit variable $' + binding.value.name.value} type="button" onclick={showVariables}>Variables</button>
+                  <button class="btn btn-secondary btn-sm" aria-label={'Edit variable $' + binding.value.name.value} type="button" onclick={showVariables}> Variables </button>
                 {:else}
-                  <button class="btn btn-secondary btn-sm" aria-label={'Use variable for ' + arg.name} type="button" onclick={() => edit(path, { arg })}>Use variable</button>
+                  <button class="btn btn-secondary btn-sm" aria-label={'Use variable for ' + arg.name} type="button" onclick={() => edit(path, { arg })}> Use variable </button>
                 {/if}
               </div>
             {/each}
           </div>
         {/if}
-        {@render tree(nextType, path, matches.flatMap(node => node.selectionSet ? [node.selectionSet] : []), key)}
+        {@render tree(
+          nextType,
+          path,
+          matches.flatMap(node => (node.selectionSet ? [node.selectionSet] : [])),
+          key,
+        )}
       </div>
     {/if}
   {/each}

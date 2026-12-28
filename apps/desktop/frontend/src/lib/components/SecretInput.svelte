@@ -3,23 +3,20 @@
   import { isVariableReferenceOnly, isWorkspaceSecretReference, type VariableSuggestion } from '../variables';
 
   let {
-    value = $bindable(), id, className, placeholder = '', suggestions = [],
-    visible = false, multiline = false, disabled = false, oninput,
-  }: {
-    value?: string;
-    id?: string;
-    className: string;
-    placeholder?: string;
-    suggestions?: VariableSuggestion[];
-    visible?: boolean;
-    multiline?: boolean;
-    disabled?: boolean;
-    oninput?: () => void;
-  } = $props();
+    value = $bindable(),
+    id,
+    className,
+    placeholder = '',
+    suggestions = [],
+    visible = false,
+    multiline = false,
+    disabled = false,
+    oninput,
+  }: { value?: string; id?: string; className: string; placeholder?: string; suggestions?: VariableSuggestion[]; visible?: boolean; multiline?: boolean; disabled?: boolean; oninput?: () => void } = $props();
 
   let missing = $derived(isWorkspaceSecretReference(value));
   let hint = $derived(missing ? 'Secret unavailable on this device' : placeholder);
-  let displayValue = $derived(missing ? '' : value ?? '');
+  let displayValue = $derived(missing ? '' : (value ?? ''));
   let field: HTMLDivElement;
 
   function edit(next: string) {
@@ -33,15 +30,14 @@
   }
 </script>
 
-<div class="secret-input" class:missing bind:this={field}>
+<div class={['secret-input', { missing }]} bind:this={field}>
   {#if multiline}
     <textarea {id} class={className} bind:value={() => displayValue, edit} placeholder={hint} {disabled} spellcheck="false" {oninput}></textarea>
   {:else}
-    <VariableInput {id} {className} bind:value={() => displayValue, edit} placeholder={hint} {suggestions}
-      type={visible || isVariableReferenceOnly(displayValue) ? 'text' : 'password'} {disabled} {oninput} />
+    <VariableInput {id} {className} bind:value={() => displayValue, edit} placeholder={hint} {suggestions} type={visible || isVariableReferenceOnly(displayValue) ? 'text' : 'password'} {disabled} {oninput} />
   {/if}
   {#if missing}
-    <button type="button" class="btn btn-secondary btn-xs" {disabled} onclick={clear} aria-label="Clear missing secret reference">Clear</button>
+    <button type="button" class="btn btn-secondary btn-xs" {disabled} onclick={clear} aria-label="Clear missing secret reference"> Clear </button>
   {/if}
 </div>
 

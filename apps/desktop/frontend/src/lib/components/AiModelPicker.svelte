@@ -38,9 +38,7 @@
   });
   const models = $derived(url === vm.url && provider === vm.aiProvider ? vm.aiModelOptions() : []);
   const filter = $derived(modelName.trim().toLowerCase());
-  const visibleModels = $derived(
-    filter && !models.includes(modelName.trim()) ? models.filter(model => model.toLowerCase().includes(filter)) : models,
-  );
+  const visibleModels = $derived(filter && !models.includes(modelName.trim()) ? models.filter(model => model.toLowerCase().includes(filter)) : models);
 
   $effect(() => {
     if (!open || !modelName || !models.includes(modelName)) return;
@@ -117,18 +115,11 @@
 <svelte:document onpointerdowncapture={closeOnOutsidePointerDown} />
 
 <div inert={!!fileDraft && !fileDraft.ready} class="grpc-method-wrap ai-model-wrap" bind:this={wrapEl} onfocusout={closeOnFocusOut}>
-  <button
-    class="field field-xl select-trigger grpc-method-trigger"
-    class:open
-    type="button"
-    bind:this={triggerEl}
-    aria-label="Provider and model"
-    aria-haspopup="dialog"
-    aria-expanded={open}
-    onclick={toggle}
-  >
+  <button class={['field field-xl select-trigger grpc-method-trigger', { open }]} type="button" bind:this={triggerEl} aria-label="Provider and model" aria-haspopup="dialog" aria-expanded={open} onclick={toggle}>
     <span class="ai-model-provider">{preset.label}</span>
-    <span class="grpc-method-label" class:ai-model-empty={!shownModel}>{shownModel || (usesConnection ? 'Choose a model in Settings → AI' : 'Choose a model')}</span>
+    <span class={['grpc-method-label', { 'ai-model-empty': !shownModel }]}>
+      {shownModel || (usesConnection ? 'Choose a model in Settings → AI' : 'Choose a model')}
+    </span>
     <Chevron />
   </button>
 
@@ -137,14 +128,9 @@
       <span class="field-label">Provider</span>
       <div class="ai-provider-grid" role="radiogroup" aria-label="Provider">
         {#each AI_PRESETS as entry (entry.id)}
-          <button
-            class="btn btn-secondary btn-sm ai-provider-option"
-            class:active={preset.id === entry.id}
-            role="radio"
-            aria-checked={preset.id === entry.id}
-            type="button"
-            onclick={() => choosePreset(entry.id)}
-          ><AiProviderIcon kind={entry.id} />{entry.label}</button>
+          <button class={['btn btn-secondary btn-sm ai-provider-option', { active: preset.id === entry.id }]} role="radio" aria-checked={preset.id === entry.id} type="button" onclick={() => choosePreset(entry.id)}>
+            <AiProviderIcon kind={entry.id} />{entry.label}
+          </button>
         {/each}
       </div>
 
@@ -157,63 +143,64 @@
             <span class="ai-model-connection-name">No AI connection yet</span>
           {/if}
           <p class="ai-model-hint">The request uses the default connection and its model. Change both in Settings → AI.</p>
-          <button class="btn btn-secondary btn-sm" type="button" onclick={() => { open = false; aiConnectionsStore.reveal = 'models'; vm.openSettings('ai'); }}>Open Settings → AI</button>
+          <button
+            class="btn btn-secondary btn-sm"
+            type="button"
+            onclick={() => {
+              open = false;
+              aiConnectionsStore.reveal = 'models';
+              vm.openSettings('ai');
+            }}
+          >
+            Open Settings → AI
+          </button>
         </div>
       {:else}
-      <label class="field-label" for="ai-model-input">Model</label>
-      <input
-        id="ai-model-input"
-        class="field field-mono"
-        bind:this={modelInput}
-        bind:value={() => modelName, setModel}
-        placeholder={`e.g. ${preset.modelExample}`}
-        autocomplete="off"
-        spellcheck="false"
-        autocorrect="off"
-        autocapitalize="none"
-      />
-      <p class="ai-model-hint">The model's name at {preset.id === 'custom' ? 'your server' : preset.label}. Pick one from the list or type it.</p>
+        <label class="field-label" for="ai-model-input">Model</label>
+        <input id="ai-model-input" class="field field-mono" bind:this={modelInput} bind:value={() => modelName, setModel} placeholder={`e.g. ${preset.modelExample}`} autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" />
+        <p class="ai-model-hint">
+          The model's name at {preset.id === 'custom' ? 'your server' : preset.label}. Pick one from the list or type it.
+        </p>
 
-      {#if canLoadModels && vm.aiModelsLoading}
-        <BirdLoader label="Loading the provider's models" />
-      {:else if canLoadModels && vm.aiModelsError}
-        <div class="ai-model-problem" role="alert">
-          <svg class="ai-model-problem-icon" width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M8 1.75l6.5 11.5h-13L8 1.75z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
-            <path d="M8 6.25v3.25M8 11.5v.25" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-          </svg>
-          <div class="ai-model-problem-body">
-            <strong class="ai-model-problem-title">{vm.aiModelsError.title}</strong>
-            {#if vm.aiModelsError.status || vm.aiModelsError.detail}
-              <span class="ai-model-problem-detail">{#if vm.aiModelsError.status}<span class="ai-model-problem-status">{vm.aiModelsError.status}</span>{/if}{vm.aiModelsError.detail}</span>
-            {/if}
-            {#if vm.aiModelsError.hint}<span class="ai-model-problem-hint">{vm.aiModelsError.hint}</span>{/if}
+        {#if canLoadModels && vm.aiModelsLoading}
+          <BirdLoader label="Loading the provider's models" />
+        {:else if canLoadModels && vm.aiModelsError}
+          <div class="ai-model-problem" role="alert">
+            <svg class="ai-model-problem-icon" width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8 1.75l6.5 11.5h-13L8 1.75z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
+              <path d="M8 6.25v3.25M8 11.5v.25" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+            </svg>
+            <div class="ai-model-problem-body">
+              <strong class="ai-model-problem-title">{vm.aiModelsError.title}</strong>
+              {#if vm.aiModelsError.status || vm.aiModelsError.detail}
+                <span class="ai-model-problem-detail">
+                  {#if vm.aiModelsError.status}<span class="ai-model-problem-status">
+                      {vm.aiModelsError.status}
+                    </span>{/if}{vm.aiModelsError.detail}
+                </span>
+              {/if}
+              {#if vm.aiModelsError.hint}<span class="ai-model-problem-hint">{vm.aiModelsError.hint}</span>{/if}
+            </div>
+            <button class="btn btn-secondary btn-xs ai-model-problem-retry" type="button" onclick={() => vm.loadAiModels()}> Try again </button>
           </div>
-          <button class="btn btn-secondary btn-xs ai-model-problem-retry" type="button" onclick={() => vm.loadAiModels()}>Try again</button>
-        </div>
-      {:else if visibleModels.length}
-        <div class="grpc-method-options ai-model-options" role="listbox" aria-label="Models">
-          {#each visibleModels as model (model)}
-            <button
-              class="grpc-method-option"
-              class:active={modelName === model}
-              role="option"
-              aria-selected={modelName === model}
-              type="button"
-              onclick={() => choose(model)}
-            >
-              <span class="method-check">{#if modelName === model}<CheckIcon />{/if}</span>
-              <span class="grpc-option-main"><strong>{model}</strong></span>
-            </button>
-          {/each}
-        </div>
-      {:else if models.length}
-        <div class="grpc-method-empty">No model in the list matches. The name you typed is sent as is.</div>
-      {:else if !canLoadModels}
-        <p class="ai-model-hint">Save your YAML edits to load models from this provider.</p>
-      {:else}
-        <button class="btn btn-ghost btn-sm ai-model-retry" type="button" onclick={() => vm.loadAiModels()}>Load the provider's models</button>
-      {/if}
+        {:else if visibleModels.length}
+          <div class="grpc-method-options ai-model-options" role="listbox" aria-label="Models">
+            {#each visibleModels as model (model)}
+              <button class={['grpc-method-option', { active: modelName === model }]} role="option" aria-selected={modelName === model} type="button" onclick={() => choose(model)}>
+                <span class="method-check">
+                  {#if modelName === model}<CheckIcon />{/if}
+                </span>
+                <span class="grpc-option-main"><strong>{model}</strong></span>
+              </button>
+            {/each}
+          </div>
+        {:else if models.length}
+          <div class="grpc-method-empty">No model in the list matches. The name you typed is sent as is.</div>
+        {:else if !canLoadModels}
+          <p class="ai-model-hint">Save your YAML edits to load models from this provider.</p>
+        {:else}
+          <button class="btn btn-ghost btn-sm ai-model-retry" type="button" onclick={() => vm.loadAiModels()}> Load the provider's models </button>
+        {/if}
       {/if}
     </div>
   {/if}
@@ -226,8 +213,16 @@
     align-items: flex-start;
     gap: var(--space-1-5);
   }
-  .ai-model-connection-name { font-weight: var(--weight-medium); color: var(--text); }
-  .ai-model-connection-model { font-family: var(--font-mono); font-size: var(--text-code); color: var(--text-2); word-break: break-all; }
+  .ai-model-connection-name {
+    font-weight: var(--weight-medium);
+    color: var(--text);
+  }
+  .ai-model-connection-model {
+    font-family: var(--font-mono);
+    font-size: var(--text-code);
+    color: var(--text-2);
+    word-break: break-all;
+  }
   .ai-model-wrap :global(.grpc-method-label) {
     flex: 1 1 auto;
     justify-self: stretch;

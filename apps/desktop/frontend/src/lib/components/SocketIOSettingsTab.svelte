@@ -23,7 +23,7 @@
     </div>
     <div class="settings-actions">
       <button class="btn btn-ghost" type="button" onclick={vm.resetRequestSettings}>Reset</button>
-      <button class="btn btn-secondary" class:feedback-ok={vm.settingsSaved} type="button" onclick={vm.saveRequestSettings}>
+      <button class={['btn btn-secondary', { 'feedback-ok': vm.settingsSaved }]} type="button" onclick={vm.saveRequestSettings}>
         {vm.settingsSaved ? 'Saved as default' : 'Save as default'}
       </button>
     </div>
@@ -41,11 +41,31 @@
     </SettingRow>
 
     <SettingRow title="Handshake path" description="Set the server path that should be used during the handshake request.">
-      <input class="field setting-number sio-text-input" type="text" bind:value={vm.sioPath} placeholder="/socket.io" spellcheck="false" oninput={() => vm.markRequestSettingOverride('sioPath')} autocomplete="off" autocorrect="off" autocapitalize="none" />
+      <input
+        class="field setting-number sio-text-input"
+        type="text"
+        bind:value={vm.sioPath}
+        placeholder="/socket.io"
+        spellcheck="false"
+        oninput={() => vm.markRequestSettingOverride('sioPath')}
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="none"
+      />
     </SettingRow>
 
     <SettingRow title="Namespace" description="The Socket.IO namespace to connect to.">
-      <input class="field setting-number sio-text-input" type="text" bind:value={vm.sioNamespace} placeholder="/" spellcheck="false" oninput={() => vm.markRequestSettingOverride('sioNamespace')} autocomplete="off" autocorrect="off" autocapitalize="none" />
+      <input
+        class="field setting-number sio-text-input"
+        type="text"
+        bind:value={vm.sioNamespace}
+        placeholder="/"
+        spellcheck="false"
+        oninput={() => vm.markRequestSettingOverride('sioNamespace')}
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="none"
+      />
     </SettingRow>
 
     <SettingRow title="Handshake request timeout" description="Set how long the handshake request should wait before timing out in milliseconds. To never time out, set to 0.">

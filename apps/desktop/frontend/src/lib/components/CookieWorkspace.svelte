@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import Notice from './Notice.svelte';
   import ShowMore from './ShowMore.svelte';
   import CookieDomainList from './CookieDomainList.svelte';
@@ -88,10 +89,7 @@
   let jarEmpty = $derived(!allDomainGroups.length);
   let syncDomains = $derived(sync.domains ?? []);
   let syncLog = $derived([...(sync.log ?? [])].reverse().slice(0, 6));
-  let openRequestDomainListed = $derived(
-    !openRequestDomain
-    || syncDomains.some(listed => openRequestDomain === listed || openRequestDomain.endsWith(`.${listed}`)),
-  );
+  let openRequestDomainListed = $derived(!openRequestDomain || syncDomains.some(listed => openRequestDomain === listed || openRequestDomain.endsWith(`.${listed}`)));
   let syncPending = $derived(sync.pending?.id ? sync.pending : null);
   let syncState = $derived(cookieSyncState(sync));
   let extensionOutdated = $derived(Boolean(sync.connected && sync.extensionVersion && appVersion && versionOlder(sync.extensionVersion, appVersion)));
@@ -111,7 +109,10 @@
   });
 
   $effect(() => {
-    if (cookieView.section === 'sync' && !appVersion) void getAppInfo().then(info => { appVersion = info.version; });
+    if (cookieView.section === 'sync' && !appVersion)
+      void getAppInfo().then(info => {
+        appVersion = info.version;
+      });
   });
 
   $effect(() => {
@@ -141,13 +142,17 @@
 
   function cookieSyncDetail(): string {
     switch (syncState) {
-      case 'off': return 'Turn it on to let a browser extension push its cookies into this workspace.';
-      case 'pending': return 'Check the code below matches the one in the extension, then let it in.';
+      case 'off':
+        return 'Turn it on to let a browser extension push its cookies into this workspace.';
+      case 'pending':
+        return 'Check the code below matches the one in the extension, then let it in.';
       case 'live':
         if (sync.lastSyncAt) return `${cookieCountLabel(sync.lastSyncCount ?? 0)} synced ${relativeTime(sync.lastSyncAt)}.`;
         return 'Live — cookie changes arrive as they happen.';
-      case 'offline': return 'The browser will reconnect on its own when it is open again.';
-      default: return `Listening on ${sync.url} — install the extension and press Connect in it.`;
+      case 'offline':
+        return 'The browser will reconnect on its own when it is open again.';
+      default:
+        return `Listening on ${sync.url} — install the extension and press Connect in it.`;
     }
   }
 
@@ -329,7 +334,7 @@
 
   async function clearAll() {
     const count = cookies.length;
-    if (!await vm.openConfirmDialog('Clear all cookies', `Delete all ${count} ${count === 1 ? 'cookie' : 'cookies'} in this workspace? This cannot be undone.`, 'Clear all', true)) return;
+    if (!(await vm.openConfirmDialog('Clear all cookies', `Delete all ${count} ${count === 1 ? 'cookie' : 'cookies'} in this workspace? This cannot be undone.`, 'Clear all', true))) return;
     await vm.clearCookieJar();
     cookieView.manualDomains = [];
     cookieView.domain = '';
@@ -372,7 +377,17 @@
     {#if cookieView.section === 'sync'}
       <PageHeader title="Browser sync" subtitle={`${cookieSyncHeadline(sync)} · ${cookieSyncDetail()}`}>
         {#snippet actions()}
-          <Switch standalone className="cookie-sync-toggle" aria-label="Cookie sync" checked={sync.running} disabled={syncBusy} onchange={(event) => { event.currentTarget.checked = sync.running; void vm.toggleCookieSync(); }} />
+          <Switch
+            standalone
+            className="cookie-sync-toggle"
+            aria-label="Cookie sync"
+            checked={sync.running}
+            disabled={syncBusy}
+            onchange={event => {
+              event.currentTarget.checked = sync.running;
+              void vm.toggleCookieSync();
+            }}
+          />
         {/snippet}
       </PageHeader>
 
@@ -394,8 +409,8 @@
             </div>
             <span class="cookie-sync-approval-code">{syncPending.code}</span>
             <div class="cookie-sync-approval-actions">
-              <button class="btn btn-secondary" type="button" onclick={() => vm.denyCookieSyncBrowser()} disabled={syncBusy}>Deny</button>
-              <button class="btn btn-primary" type="button" onclick={() => vm.approveCookieSyncBrowser()} disabled={syncBusy}>Allow</button>
+              <button class="btn btn-secondary" type="button" onclick={() => vm.denyCookieSyncBrowser()} disabled={syncBusy}> Deny </button>
+              <button class="btn btn-primary" type="button" onclick={() => vm.approveCookieSyncBrowser()} disabled={syncBusy}> Allow </button>
             </div>
           </section>
         {/if}
@@ -404,10 +419,12 @@
           <section class="cookie-sync-approval cookie-sync-outdated" role="status">
             <div class="cookie-sync-approval-copy">
               <strong>The extension is older than Kurlo</strong>
-              <span>{sync.browser || 'The browser'} runs extension {sync.extensionVersion}, Kurlo is {appVersion}. Refresh its files, then press Reload on Kurlo Cookie Sync in the browser's extensions page.</span>
+              <span>
+                {sync.browser || 'The browser'} runs extension {sync.extensionVersion}, Kurlo is {appVersion}. Refresh its files, then press Reload on Kurlo Cookie Sync in the browser's extensions page.
+              </span>
             </div>
             <div class="cookie-sync-approval-actions">
-              <button class="btn btn-secondary" type="button" onclick={() => setUpExtension(sync.browser?.toLowerCase().includes('firefox') ? 'firefox' : 'chromium')} disabled={extensionBusy}>Refresh files</button>
+              <button class="btn btn-secondary" type="button" onclick={() => setUpExtension(sync.browser?.toLowerCase().includes('firefox') ? 'firefox' : 'chromium')} disabled={extensionBusy}> Refresh files </button>
             </div>
           </section>
         {/if}
@@ -417,24 +434,27 @@
           <div class="settings-group">
             <div class="settings-row cookie-sync-domains">
               <div class="cookie-sync-row">
-                <input class="field"
+                <input
+                  class="field"
                   bind:value={syncDomainInput}
                   placeholder="example.com"
                   spellcheck="false"
                   aria-label="Domain to share"
-                  onkeydown={(event) => event.key === 'Enter' && addSyncDomain()}
+                  onkeydown={event => event.key === 'Enter' && addSyncDomain()}
                   autocomplete="off"
                   autocorrect="off"
                   autocapitalize="none"
                 />
-                <button class="btn btn-secondary" type="button" onclick={addSyncDomain} disabled={syncBusy}>Add domain</button>
+                <button class="btn btn-secondary" type="button" onclick={addSyncDomain} disabled={syncBusy}> Add domain </button>
               </div>
               {#if syncDomains.length || (openRequestDomain && !openRequestDomainListed)}
                 <div class="cookie-sync-chips">
                   {#each syncDomains as domain (domain)}
-                    <span class="cookie-sync-chip" class:unreadable={syncUnreadable.includes(domain)}>
+                    <span class={['cookie-sync-chip', { unreadable: syncUnreadable.includes(domain) }]}>
                       {domain}
-                      <button class="btn btn-ghost btn-icon btn-xs" type="button" aria-label="Stop syncing {domain}" onclick={() => vm.removeCookieSyncDomain(domain)} disabled={syncBusy}><AddCloseIcon /></button>
+                      <button class="btn btn-ghost btn-icon btn-xs" type="button" aria-label="Stop syncing {domain}" onclick={() => vm.removeCookieSyncDomain(domain)} disabled={syncBusy}>
+                        <AddCloseIcon />
+                      </button>
                     </span>
                   {/each}
                   {#if openRequestDomain && !openRequestDomainListed}
@@ -446,8 +466,7 @@
               {/if}
               {#if syncUnreadable.length}
                 <p class="cookie-sync-hint cookie-sync-warning">
-                  {sync.browser || 'The browser'} is not allowed to read {syncUnreadable.join(', ')} — open the extension
-                  and press <em>Grant domain access</em>.
+                  {sync.browser || 'The browser'} is not allowed to read {syncUnreadable.join(', ')} — open the extension and press <em>Grant domain access</em>.
                 </p>
               {:else if !syncDomains.length}
                 <p class="cookie-sync-hint">Nothing is shared yet — the extension can only read the domains listed here.</p>
@@ -466,11 +485,13 @@
               <div class="settings-row">
                 <div class="settings-row-text">
                   <span class="settings-row-title">Install the extension</span>
-                  <span class="settings-row-desc">Kurlo ships it. Pick a browser and it puts the files in a folder you can load.</span>
+                  <span class="settings-row-desc"> Kurlo ships it. Pick a browser and it puts the files in a folder you can load. </span>
                 </div>
                 <div class="settings-row-control">
-                  <button class="btn btn-secondary" class:btn-primary={extensionSetup?.browser === 'chromium' && !extensionSetup.error} type="button" onclick={() => setUpExtension('chromium')} disabled={extensionBusy}>Chrome, Edge, Brave</button>
-                  <button class="btn btn-secondary" class:btn-primary={extensionSetup?.browser === 'firefox' && !extensionSetup.error} type="button" onclick={() => setUpExtension('firefox')} disabled={extensionBusy}>Firefox</button>
+                  <button class={['btn btn-secondary', { 'btn-primary': extensionSetup?.browser === 'chromium' && !extensionSetup.error }]} type="button" onclick={() => setUpExtension('chromium')} disabled={extensionBusy}>
+                    Chrome, Edge, Brave
+                  </button>
+                  <button class={['btn btn-secondary', { 'btn-primary': extensionSetup?.browser === 'firefox' && !extensionSetup.error }]} type="button" onclick={() => setUpExtension('firefox')} disabled={extensionBusy}> Firefox </button>
                 </div>
               </div>
               {#if extensionSetup && !extensionSetup.error}
@@ -478,17 +499,24 @@
                   <ol class="cookie-sync-steps">
                     <li>
                       Open <code>{extensionPage}</code> in the browser
-                      <button class="btn-link cookie-sync-link" type="button" onclick={copyExtensionPage}>{extensionPageCopied ? 'Copied' : 'Copy'}</button>
+                      <button class="btn-link cookie-sync-link" type="button" onclick={copyExtensionPage}>
+                        {extensionPageCopied ? 'Copied' : 'Copy'}
+                      </button>
                     </li>
                     {#if extensionSetup.browser === 'firefox'}
-                      <li>Press <strong>Load Temporary Add-on</strong> and pick <code>manifest.json</code> in the folder Kurlo just opened.</li>
+                      <li>
+                        Press <strong>Load Temporary Add-on</strong> and pick <code>manifest.json</code> in the folder Kurlo just opened.
+                      </li>
                     {:else}
-                      <li>Turn on <strong>Developer mode</strong>, press <strong>Load unpacked</strong> and pick the folder Kurlo just opened.</li>
+                      <li>
+                        Turn on <strong>Developer mode</strong>, press <strong>Load unpacked</strong> and pick the folder Kurlo just opened.
+                      </li>
                     {/if}
                     <li>Open the extension and press <strong>Connect</strong>.</li>
                   </ol>
                   <p class="cookie-sync-hint">
-                    Version {extensionSetup.version} in <code class="cookie-sync-path">{extensionSetup.path}</code>. Kurlo keeps this folder in step with the app, so after an update the browser picks up the new version the next time it starts, or when you press Reload.
+                    Version {extensionSetup.version} in <code class="cookie-sync-path">{extensionSetup.path}</code>. Kurlo keeps this folder in step with the app, so after an update the browser picks up the new version the next time it starts, or
+                    when you press Reload.
                   </p>
                 </div>
               {/if}
@@ -504,25 +532,29 @@
                 <div class="settings-row">
                   <div class="settings-row-text">
                     <span class="settings-row-title">{sync.browser || 'A browser'}</span>
-                    <span class="settings-row-desc">Holds a key to this jar{sync.extensionVersion ? ` · extension ${sync.extensionVersion}` : ''}.</span>
+                    <span class="settings-row-desc">
+                      Holds a key to this jar{sync.extensionVersion ? ` · extension ${sync.extensionVersion}` : ''}.
+                    </span>
                   </div>
                   <div class="settings-row-control">
-                    <button class="btn btn-secondary" type="button" onclick={() => vm.revokeCookieSyncBrowser()} disabled={syncBusy}>Disconnect</button>
+                    <button class="btn btn-secondary" type="button" onclick={() => vm.revokeCookieSyncBrowser()} disabled={syncBusy}> Disconnect </button>
                   </div>
                 </div>
               {/if}
               <div class="settings-row">
                 <div class="settings-row-text">
                   <span class="settings-row-title">Pair manually</span>
-                  <span class="settings-row-desc">Only needed when the extension cannot find Kurlo by itself — a non-default port, say. The code carries the port and a secret, so treat it like a password.</span>
+                  <span class="settings-row-desc"> Only needed when the extension cannot find Kurlo by itself — a non-default port, say. The code carries the port and a secret, so treat it like a password. </span>
                 </div>
                 <div class="settings-row-control">
                   {#if pairingCodeShown}
                     <code class="cookie-sync-code">{sync.pairingCode}</code>
-                    <button class="btn btn-secondary" type="button" onclick={() => vm.copyCookieSyncPairingCode()}>{vm.cookieSyncCodeCopied ? 'Copied' : 'Copy'}</button>
+                    <button class="btn btn-secondary" type="button" onclick={() => vm.copyCookieSyncPairingCode()}>
+                      {vm.cookieSyncCodeCopied ? 'Copied' : 'Copy'}
+                    </button>
                     <button class="btn btn-ghost" type="button" onclick={() => (pairingCodeShown = false)}>Hide</button>
                   {:else}
-                    <button class="btn btn-secondary" type="button" onclick={() => (pairingCodeShown = true)}>Show code</button>
+                    <button class="btn btn-secondary" type="button" onclick={() => (pairingCodeShown = true)}> Show code </button>
                   {/if}
                 </div>
               </div>
@@ -539,7 +571,7 @@
                     min="1024"
                     max="65535"
                     value={sync.port || 3199}
-                    oninput={(event) => (vm.cookieSyncPort = Number((event.currentTarget as HTMLInputElement).value))}
+                    oninput={event => (vm.cookieSyncPort = Number((event.currentTarget as HTMLInputElement).value))}
                     aria-label="Cookie sync port"
                   />
                 </div>
@@ -565,9 +597,8 @@
         {/if}
 
         <p class="cookie-sync-hint cookie-sync-footnote">
-          A sync replaces whatever this jar held for those domains, so signing out in the browser clears the cookie
-          here too.
-          <button class="btn-link cookie-sync-link" type="button" onclick={() => openExternalURL(COOKIE_SYNC_GUIDE_URL)}>How to install the extension</button>
+          A sync replaces whatever this jar held for those domains, so signing out in the browser clears the cookie here too.
+          <button class="btn-link cookie-sync-link" type="button" onclick={() => openExternalURL(COOKIE_SYNC_GUIDE_URL)}> How to install the extension </button>
         </p>
       </div>
     {:else if loading && jarEmpty}
@@ -580,9 +611,17 @@
         {/if}
         <div class="cookie-empty-actions">
           {#if openRequestDomain}
-            <button class="btn btn-primary" type="button" onclick={() => addDomain(openRequestDomain)}><AddCloseIcon add /> Add cookie for {openRequestDomain}</button>
+            <button class="btn btn-primary" type="button" onclick={() => addDomain(openRequestDomain)}>
+              <AddCloseIcon add /> Add cookie for {openRequestDomain}
+            </button>
           {/if}
-          <form class="cookie-empty-domain" onsubmit={(event) => { event.preventDefault(); addDomain(emptyDomainInput); }}>
+          <form
+            class="cookie-empty-domain"
+            onsubmit={event => {
+              event.preventDefault();
+              addDomain(emptyDomainInput);
+            }}
+          >
             <input class="field field-md" bind:value={emptyDomainInput} placeholder="example.com" spellcheck="false" aria-label="Cookie domain" autocomplete="off" autocorrect="off" autocapitalize="none" />
             <button class="btn btn-secondary" type="submit">Add cookie</button>
           </form>
@@ -592,18 +631,26 @@
     {:else}
       <PageHeader title={currentGroup.domain} subtitle={domainSummary}>
         {#snippet actions()}
-            <button class="btn btn-primary" type="button" onclick={() => addCookie(currentGroup.domain)}><AddCloseIcon add /> Add cookie</button>
-            <div class="env-more" bind:this={moreMenuRoot} onfocusout={closeMoreMenuOnFocusOut}>
-              <button class="btn btn-ghost btn-icon env-more-btn" bind:this={moreMenuButton} type="button" aria-label="More cookie actions" aria-haspopup="menu" aria-expanded={moreMenuOpen} onclick={() => (moreMenuOpen = !moreMenuOpen)}>•••</button>
-              {#if moreMenuOpen}
-                <div class="menu request-menu env-more-menu" role="menu">
-                  <button class="menu-item" type="button" role="menuitem" onclick={() => runMenuAction(() => vm.refreshCookieJar())} disabled={loading}><MenuIcon name="restore" />Reload from disk</button>
-                  <div class="menu-separator" role="separator"></div>
-                  <button class="menu-item danger" type="button" role="menuitem" onclick={() => runMenuAction(() => deleteDomain(currentGroup.domain))} disabled={saving}><MenuIcon name="trash" />Delete {currentGroup.domain}</button>
-                  <button class="menu-item danger" type="button" role="menuitem" onclick={() => runMenuAction(clearAll)} disabled={saving}><MenuIcon name="trash" />Clear all cookies</button>
-                </div>
-              {/if}
-            </div>
+          <button class="btn btn-primary" type="button" onclick={() => addCookie(currentGroup.domain)}>
+            <AddCloseIcon add /> Add cookie
+          </button>
+          <div class="env-more" bind:this={moreMenuRoot} onfocusout={closeMoreMenuOnFocusOut}>
+            <button class="btn btn-ghost btn-icon env-more-btn" bind:this={moreMenuButton} type="button" aria-label="More cookie actions" aria-haspopup="menu" aria-expanded={moreMenuOpen} onclick={() => (moreMenuOpen = !moreMenuOpen)}> ••• </button>
+            {#if moreMenuOpen}
+              <div class="menu request-menu env-more-menu" role="menu">
+                <button class="menu-item" type="button" role="menuitem" onclick={() => runMenuAction(() => vm.refreshCookieJar())} disabled={loading}>
+                  <MenuIcon name="restore" />Reload from disk
+                </button>
+                <div class="menu-separator" role="separator"></div>
+                <button class="menu-item danger" type="button" role="menuitem" onclick={() => runMenuAction(() => deleteDomain(currentGroup.domain))} disabled={saving}>
+                  <MenuIcon name="trash" />Delete {currentGroup.domain}
+                </button>
+                <button class="menu-item danger" type="button" role="menuitem" onclick={() => runMenuAction(clearAll)} disabled={saving}>
+                  <MenuIcon name="trash" />Clear all cookies
+                </button>
+              </div>
+            {/if}
+          </div>
         {/snippet}
       </PageHeader>
 
@@ -623,9 +670,10 @@
               <span role="columnheader"><span class="sr-only">Actions</span></span>
             </div>
             {#each currentCookies as cookie (cookieKey(cookie))}
-              {@const missing = cookieValueIsMissingSecret(cookie.value)}
-              {@const expired = cookieIsExpired(cookie, now())}
-              <div class="cookie-row" class:selected={cookieKey(cookie) === selectedKey} class:expired role="row">
+              {const missing = $derived(cookieValueIsMissingSecret(cookie.value))}
+              {const expired = $derived(cookieIsExpired(cookie, now()))}
+              {const __cls0 = $derived(cookieKey(cookie) === selectedKey)}
+              <div class={['cookie-row', { selected: __cls0, expired }]} role="row">
                 <button class="cookie-row-main" type="button" onclick={() => selectCookie(cookie)} aria-label="Edit cookie {cookie.name}">
                   <span class="cookie-cell cookie-cell-name" role="cell">{cookie.name}</span>
                   <span class="cookie-cell cookie-cell-value" role="cell">
@@ -648,12 +696,16 @@
                   <span class="cookie-cell cookie-cell-flags" role="cell">
                     {#if cookie.httpOnly}<span class="tag">HttpOnly</span>{/if}
                     {#if cookie.secure}<span class="tag">Secure</span>{/if}
-                    {#if cookie.sameSite}<span class="tag">{cookie.sameSite[0].toUpperCase()}{cookie.sameSite.slice(1)}</span>{/if}
+                    {#if cookie.sameSite}<span class="tag">
+                        {cookie.sameSite[0].toUpperCase()}{cookie.sameSite.slice(1)}
+                      </span>{/if}
                     {#if !cookie.hostOnly}<span class="tag">Subdomains</span>{/if}
                   </span>
                 </button>
                 <span class="cookie-row-actions" role="cell">
-                  <button class="btn btn-ghost btn-icon btn-xs" type="button" aria-label="Delete cookie {cookie.name}" onclick={() => deleteCookie(cookie)} disabled={saving}><AddCloseIcon /></button>
+                  <button class="btn btn-ghost btn-icon btn-xs" type="button" aria-label="Delete cookie {cookie.name}" onclick={() => deleteCookie(cookie)} disabled={saving}>
+                    <AddCloseIcon />
+                  </button>
                 </span>
               </div>
             {/each}
@@ -662,19 +714,29 @@
         </div>
       {:else if !editorOpen}
         <EmptyState title={`No cookies for ${currentGroup.domain}`} text="Add one by hand, or send a request to this domain." className="cookie-domain-empty">
-          <button class="btn btn-secondary" type="button" onclick={() => addCookie(currentGroup.domain)}><AddCloseIcon add /> Add cookie</button>
+          <button class="btn btn-secondary" type="button" onclick={() => addCookie(currentGroup.domain)}>
+            <AddCloseIcon add /> Add cookie
+          </button>
         </EmptyState>
       {/if}
 
       {#if editorOpen}
-        <form class="cookie-editor" aria-label="Cookie editor" onsubmit={(event) => { event.preventDefault(); void saveCookie(); }} use:editorKeys>
+        <form
+          class="cookie-editor"
+          aria-label="Cookie editor"
+          onsubmit={event => {
+            event.preventDefault();
+            void saveCookie();
+          }}
+          {@attach fromAction(editorKeys)}
+        >
           <div class="cookie-editor-head">
             <strong class="cookie-editor-title">{selectedCookie ? selectedCookie.name : 'New cookie'}</strong>
             <span class="cookie-editor-domain">on {editorDomain}</span>
             <span class="cookie-head-spacer"></span>
             <div class="segmented" role="group" aria-label="Editor mode">
-              <button class="segmented-item" type="button" aria-pressed={editorMode === 'fields'} onclick={() => switchEditorMode('fields')}>Fields</button>
-              <button class="segmented-item" type="button" aria-pressed={editorMode === 'raw'} onclick={() => switchEditorMode('raw')}>Raw</button>
+              <button class="segmented-item" type="button" aria-pressed={editorMode === 'fields'} onclick={() => switchEditorMode('fields')}> Fields </button>
+              <button class="segmented-item" type="button" aria-pressed={editorMode === 'raw'} onclick={() => switchEditorMode('raw')}> Raw </button>
             </div>
           </div>
 
@@ -683,12 +745,12 @@
           {/if}
 
           {#if editorMode === 'raw'}
-            <textarea class="field field-area field-mono cookie-raw" bind:value={rawCookieText} spellcheck="false" aria-label="Raw cookie" use:focusOnMount></textarea>
+            <textarea class="field field-area field-mono cookie-raw" bind:value={rawCookieText} spellcheck="false" aria-label="Raw cookie" {@attach fromAction(focusOnMount)}></textarea>
           {:else}
             <div class="cookie-form-grid">
               <label class="cookie-form-field">
                 <span>Name</span>
-                <input class="field field-mono" bind:value={form.name} spellcheck="false" use:focusOnMount autocomplete="off" autocorrect="off" autocapitalize="none" />
+                <input class="field field-mono" bind:value={form.name} spellcheck="false" {@attach fromAction(focusOnMount)} autocomplete="off" autocorrect="off" autocapitalize="none" />
               </label>
               <label class="cookie-form-field cookie-form-wide">
                 <span>Value</span>
@@ -708,9 +770,15 @@
               </div>
             </div>
             <div class="cookie-form-checks">
-              <label class="check-label"><input class="check" type="checkbox" bind:checked={form.httpOnly} /> HttpOnly</label>
-              <label class="check-label"><input class="check" type="checkbox" bind:checked={form.secure} /> Secure</label>
-              <label class="check-label"><input class="check" type="checkbox" bind:checked={form.subdomains} /> Include subdomains</label>
+              <label class="check-label">
+                <input class="check" type="checkbox" bind:checked={form.httpOnly} /> HttpOnly
+              </label>
+              <label class="check-label">
+                <input class="check" type="checkbox" bind:checked={form.secure} /> Secure
+              </label>
+              <label class="check-label">
+                <input class="check" type="checkbox" bind:checked={form.subdomains} /> Include subdomains
+              </label>
               <span class="cookie-form-hint">Leave Expires empty for a session cookie.</span>
             </div>
           {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import BirdLoader from './BirdLoader.svelte';
   import AddCloseIcon from './AddCloseIcon.svelte';
   import CodeEditor from '../CodeEditor.svelte';
@@ -36,31 +37,25 @@
 </script>
 
 <div class="dialog-backdrop" role="presentation">
-  <div class="modal yaml-editor-modal" role="dialog" aria-modal="true" aria-labelledby="yaml-editor-title" tabindex="-1" use:trapFocus {onkeydown}>
+  <div class="modal yaml-editor-modal" role="dialog" aria-modal="true" aria-labelledby="yaml-editor-title" tabindex="-1" {@attach fromAction(trapFocus)} {onkeydown}>
     <div class="modal-head modal-header">
       <div class="yaml-editor-title">
         <span class="modal-title" id="yaml-editor-title">{fileName || 'Edit YAML'}</span>
         {#if folder}<small>{folder}</small>{/if}
       </div>
-      <button class="btn btn-ghost btn-icon modal-close" type="button" onclick={vm.closeWorkspaceYAMLEditor} aria-label="Close"><AddCloseIcon /></button>
+      <button class="btn btn-ghost btn-icon modal-close" type="button" onclick={vm.closeWorkspaceYAMLEditor} aria-label="Close">
+        <AddCloseIcon />
+      </button>
     </div>
     <div class="yaml-editor-body">
       {#if vm.yamlEditorLoading}
         <BirdLoader label="Loading YAML" />
       {:else}
-        <CodeEditor
-          bind:value={vm.yamlEditorContent}
-          language="yaml"
-          fillHeight
-          readonly={vm.yamlEditorSaving}
-          ariaLabel={`YAML of ${vm.yamlEditorPath}`}
-          testId="yaml-editor"
-          {validate}
-        />
+        <CodeEditor bind:value={vm.yamlEditorContent} language="yaml" fillHeight readonly={vm.yamlEditorSaving} ariaLabel={`YAML of ${vm.yamlEditorPath}`} testId="yaml-editor" {validate} />
       {/if}
     </div>
     <div class="modal-foot modal-footer yaml-editor-foot">
-      <div class="yaml-editor-status" class:error={Boolean(statusError)} role="status" aria-live="polite">
+      <div class={['yaml-editor-status', { error: Boolean(statusError) }]} role="status" aria-live="polite">
         {#if statusError}
           <span class="yaml-editor-dot" aria-hidden="true"></span>
           <span>{statusError}</span>
@@ -69,7 +64,7 @@
           <span>No problems found</span>
         {/if}
       </div>
-      <button class="btn btn-secondary btn-lg" type="button" onclick={vm.closeWorkspaceYAMLEditor} disabled={vm.yamlEditorSaving}>Cancel</button>
+      <button class="btn btn-secondary btn-lg" type="button" onclick={vm.closeWorkspaceYAMLEditor} disabled={vm.yamlEditorSaving}> Cancel </button>
       <button class="btn btn-primary btn-lg" type="button" onclick={vm.saveWorkspaceYAMLEditor} disabled={vm.yamlEditorLoading || vm.yamlEditorSaving}>
         {vm.yamlEditorSaving ? 'Saving…' : 'Save YAML'}
       </button>

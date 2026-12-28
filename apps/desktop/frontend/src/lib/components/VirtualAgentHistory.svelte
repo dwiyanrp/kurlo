@@ -1,4 +1,5 @@
 <script lang="ts" generics="T extends { id: string }">
+  import { fromAction } from 'svelte/attachments';
   import { untrack, type Snippet } from 'svelte';
   import { SvelteMap } from 'svelte/reactivity';
   import { virtualOffsets, virtualIndex, virtualRange } from '../agentHistory';
@@ -8,7 +9,12 @@
   let top = $state(0);
   let height = $state(600);
   const heights = new SvelteMap<string, number>();
-  const offsets = $derived(virtualOffsets(items.map(item => item.id), heights));
+  const offsets = $derived(
+    virtualOffsets(
+      items.map(item => item.id),
+      heights,
+    ),
+  );
   const range = $derived(virtualRange(offsets, top, height));
   let anchor: { id: string; y: number } | null = null;
   let observedScrollTop = 0;
@@ -19,13 +25,17 @@
 
   $effect(() => {
     if (settled || !items.length) return;
-    const frame = requestAnimationFrame(() => { settled = true; });
+    const frame = requestAnimationFrame(() => {
+      settled = true;
+    });
     return () => cancelAnimationFrame(frame);
   });
 
   $effect(() => {
     const ids = new Set(items.map(item => item.id));
-    untrack(() => { for (const id of heights.keys()) if (!ids.has(id)) heights.delete(id); });
+    untrack(() => {
+      for (const id of heights.keys()) if (!ids.has(id)) heights.delete(id);
+    });
   });
 
   function listTop() {
@@ -63,7 +73,13 @@
     });
     observer.observe(node);
     if (!settled) record();
-    return { destroy() { alive = false; cancelAnimationFrame(frame); observer.disconnect(); } };
+    return {
+      destroy() {
+        alive = false;
+        cancelAnimationFrame(frame);
+        observer.disconnect();
+      },
+    };
   }
 
   $effect(() => {
@@ -100,7 +116,11 @@
     };
     target.addEventListener('scroll', scroll, { passive: true });
     untrack(viewport);
-    return () => { observer.disconnect(); children.disconnect(); target.removeEventListener('scroll', scroll); };
+    return () => {
+      observer.disconnect();
+      children.disconnect();
+      target.removeEventListener('scroll', scroll);
+    };
   });
 
   $effect(() => {
@@ -127,13 +147,23 @@
 
 <div class="virtual-agent-history" bind:this={list} style:height={`${offsets.at(-1) ?? 0}px`}>
   {#each items.slice(range.start, range.end) as item, index (item.id)}
-    <div class="virtual-agent-row" style:top={`${offsets[range.start + index] ?? 0}px`} use:measure={item.id} data-turn-id={item.id}>
+    <div class="virtual-agent-row" style:top={`${offsets[range.start + index] ?? 0}px`} {@attach fromAction(measure, () => item.id)} data-turn-id={item.id}>
       {@render children(item)}
     </div>
   {/each}
 </div>
 
 <style>
-  .virtual-agent-history { position: relative; flex: 0 0 auto; min-width: 0; overflow-anchor: none; }
-  .virtual-agent-row { position: absolute; left: 0; right: 0; padding-bottom: calc(var(--space-4) + var(--space-5)); }
+  .virtual-agent-history {
+    position: relative;
+    flex: 0 0 auto;
+    min-width: 0;
+    overflow-anchor: none;
+  }
+  .virtual-agent-row {
+    position: absolute;
+    left: 0;
+    right: 0;
+    padding-bottom: calc(var(--space-4) + var(--space-5));
+  }
 </style>

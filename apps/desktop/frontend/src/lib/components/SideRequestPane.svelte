@@ -7,11 +7,7 @@
   import { requestTabLabel } from '../utils';
   import RequestPane from './RequestPane.svelte';
 
-  let { request, requestTabNumbers, onLeft }: {
-    request: SavedRequest;
-    requestTabNumbers: Map<string, number>;
-    onLeft: boolean;
-  } = $props();
+  let { request, requestTabNumbers, onLeft }: { request: SavedRequest; requestTabNumbers: Map<string, number>; onLeft: boolean } = $props();
 
   let content: HTMLDivElement | undefined;
 
@@ -25,7 +21,7 @@
     const scale = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 20 : 1;
     const left = event.deltaX * scale;
     const top = event.deltaY * scale;
-    const under = [...content?.querySelectorAll<HTMLElement>('*') ?? []].reverse();
+    const under = [...(content?.querySelectorAll<HTMLElement>('*') ?? [])].reverse();
     for (const element of under) {
       if (element.scrollHeight <= element.clientHeight && element.scrollWidth <= element.clientWidth) continue;
       const box = element.getBoundingClientRect();
@@ -37,13 +33,15 @@
   }
 </script>
 
-<section class="side-request-pane" class:on-left={onLeft} aria-label="Side request">
+<section class={['side-request-pane', { 'on-left': onLeft }]} aria-label="Side request">
   <div class="side-request-content" bind:this={content} inert>
     <RequestPane {requestTabNumbers} />
   </div>
   <button class="side-request-open" type="button" aria-label={`Edit ${requestTabLabel(request)}`} onclick={() => vm.switchRequest(request.id)} onwheel={scrollContent}></button>
   <button class="btn btn-ghost btn-icon btn-sm side-request-close" type="button" aria-label="Close split view" onclick={vm.closeSideRequest}>
-    <svg width="0.625rem" height="0.625rem" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+    <svg width="0.625rem" height="0.625rem" viewBox="0 0 10 10" fill="none" aria-hidden="true">
+      <path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+    </svg>
   </button>
 </section>
 

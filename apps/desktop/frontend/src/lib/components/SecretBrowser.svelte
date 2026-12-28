@@ -4,17 +4,7 @@
   import { browseSecretProvider } from '../secretProvidersBackend';
   import type { SecretBrowseEntry, SecretBrowseResult } from '../wire';
 
-  let {
-    workspaceId,
-    providerId,
-    providerName,
-    onPick,
-  }: {
-    workspaceId: string;
-    providerId: string;
-    providerName: string;
-    onPick: (entry: SecretBrowseEntry) => void;
-  } = $props();
+  let { workspaceId, providerId, providerName, onPick }: { workspaceId: string; providerId: string; providerName: string; onPick: (entry: SecretBrowseEntry) => void } = $props();
 
   type Crumb = { label: string; prefix: string };
 
@@ -93,18 +83,24 @@
         {/if}
       {/each}
     </nav>
-    <button class="btn btn-ghost btn-icon btn-sm" type="button" onclick={() => load(prefix, true)} disabled={loading} aria-label="Reload list"><MenuIcon name="refresh" /></button>
+    <button class="btn btn-ghost btn-icon btn-sm" type="button" onclick={() => load(prefix, true)} disabled={loading} aria-label="Reload list">
+      <MenuIcon name="refresh" />
+    </button>
   </div>
   {#if (result?.entries.length ?? 0) > 8}
-    <input class="field secret-browser-filter" value={filter} placeholder="Filter secrets…" aria-label="Filter secrets" oninput={(event) => (filter = inputValue(event))} autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" />
+    <input class="field secret-browser-filter" value={filter} placeholder="Filter secrets…" aria-label="Filter secrets" oninput={event => (filter = inputValue(event))} autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" />
   {/if}
   <div class="secret-browser-list">
     {#if loading}
       <BirdLoader label="Loading secrets" />
     {:else if result && !result.ok}
-      <div class="secret-browser-empty error" role="status"><MenuIcon name="warning" /><span>{result.message}</span></div>
+      <div class="secret-browser-empty error" role="status">
+        <MenuIcon name="warning" /><span>{result.message}</span>
+      </div>
     {:else if !visible.length}
-      <div class="secret-browser-empty">{filter ? 'Nothing matches the filter.' : 'Nothing here, or no access to list it.'}</div>
+      <div class="secret-browser-empty">
+        {filter ? 'Nothing matches the filter.' : 'Nothing here, or no access to list it.'}
+      </div>
     {:else}
       {#each visible as entry (`${entry.path ?? ''}#${entry.field ?? ''}#${entry.browse ?? ''}#${entry.name}`)}
         <div class="secret-browser-row">
@@ -114,7 +110,7 @@
             {#if entry.detail}<span class="secret-browser-detail">{entry.detail}</span>{/if}
           </button>
           {#if entry.path && entry.browse}
-            <button class="btn btn-ghost btn-sm secret-browser-open" type="button" onclick={() => open(entry)} aria-label={`Open ${entry.name}`}>Open</button>
+            <button class="btn btn-ghost btn-sm secret-browser-open" type="button" onclick={() => open(entry)} aria-label={`Open ${entry.name}`}> Open </button>
           {/if}
         </div>
       {/each}

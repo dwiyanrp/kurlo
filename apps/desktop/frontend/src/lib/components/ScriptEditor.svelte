@@ -19,24 +19,22 @@
     return editor?.insertSnippet(code) ?? false;
   }
 
-  let { value = $bindable(''), tests = false, collection, requestVariables = [], placeholder, testId, ariaLabel, viewStateKey = '', onformat }: {
-    value?: string;
-    tests?: boolean;
-    collection?: Collection;
-    requestVariables?: KVRow[];
-    placeholder: string;
-    testId?: string;
-    ariaLabel: string;
-    viewStateKey?: string;
-    onformat?: () => void;
-  } = $props();
+  let {
+    value = $bindable(''),
+    tests = false,
+    collection,
+    requestVariables = [],
+    placeholder,
+    testId,
+    ariaLabel,
+    viewStateKey = '',
+    onformat,
+  }: { value?: string; tests?: boolean; collection?: Collection; requestVariables?: KVRow[]; placeholder: string; testId?: string; ariaLabel: string; viewStateKey?: string; onformat?: () => void } = $props();
 
   $effect(() => {
     const target = vm.postmanTarget;
     if (!target?.phase || !target.line || !target.signature || tests !== (target.phase === 'tests')) return;
-    const key = target.kind === 'request'
-      ? `request:${target.id}:${target.phase}`
-      : `settings:${target.id}\u001f${(target.folderPath ?? []).join('\u001f')}:${tests ? 'tests' : 'script'}`;
+    const key = target.kind === 'request' ? `request:${target.id}:${target.phase}` : `settings:${target.id}\u001f${(target.folderPath ?? []).join('\u001f')}:${tests ? 'tests' : 'script'}`;
     if (key !== viewStateKey) return;
     const { phase, line, signature } = target;
     void tick().then(() => {
@@ -54,16 +52,31 @@
   const requestTargets = () => collectionRequests.map(request => ({ id: request.id, name: request.name, folderPath: request.folderPath ?? [] }));
   function names(scope: ScriptScope) {
     switch (scope) {
-      case 'environment': return environment;
-      case 'collectionVariables': return collectionVariables;
-      case 'globals': return globals;
-      case 'requests': return requests;
-      case 'variables': return variables;
+      case 'environment':
+        return environment;
+      case 'collectionVariables':
+        return collectionVariables;
+      case 'globals':
+        return globals;
+      case 'requests':
+        return requests;
+      case 'variables':
+        return variables;
     }
   }
 </script>
 
-<CodeEditor bind:this={editor} bind:value language="javascript" fillHeight {placeholder} {testId} {ariaLabel} {viewStateKey} {onformat}
+<CodeEditor
+  bind:this={editor}
+  bind:value
+  language="javascript"
+  fillHeight
+  {placeholder}
+  {testId}
+  {ariaLabel}
+  {viewStateKey}
+  {onformat}
   highlightWordAtCursor
   editorExtensions={[editorSearch, scriptDefinitions]}
-  completionSource={context => completeScript(context, { tests, names, requestTargets })} />
+  completionSource={context => completeScript(context, { tests, names, requestTargets })}
+/>

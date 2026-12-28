@@ -26,7 +26,7 @@
   }
 
   function describe(name: string) {
-    const subject = sending ? vm.nats.subject : vm.nats.subjects[0] ?? '';
+    const subject = sending ? vm.nats.subject : (vm.nats.subjects[0] ?? '');
     return describeSchemaFile(file, name, resolveFilePathTemplate(subject, vm.variableSuggestions).path);
   }
 
@@ -68,7 +68,7 @@
         error = 'Choose the message type first.';
         return;
       }
-      if (vm.bodyContent.trim() && !await vm.openConfirmDialog('Replace the message?', 'The example takes the place of the current message.', 'Replace')) return;
+      if (vm.bodyContent.trim() && !(await vm.openConfirmDialog('Replace the message?', 'The example takes the place of the current message.', 'Replace'))) return;
       if (vm.activeRequestId !== requestId) return;
       error = '';
       vm.bodyContent = prettyJson(example);
@@ -78,19 +78,23 @@
   }
 </script>
 
-<div class="schema-fields" class:sending role="group" aria-label="Protobuf schema">
+<div class={['schema-fields', { sending }]} role="group" aria-label="Protobuf schema">
   <div class="schema-field schema-file">
     <span>{sending ? 'Schema' : 'Decode Protobuf with'}</span>
     <SchemaPathField kinds={['proto', 'asyncapi']} value={path} onchange={setPath} ariaLabel="Protobuf schema file" dialogTitle="Choose a .proto file" placeholder="Link .proto file" suggestions={vm.variableSuggestions} />
   </div>
   {#if path.trim() && typed}
-    <div class="schema-field"><span>Message type</span><Select size="md" floating ariaLabel="Message type" bind:value={vm.nats.schemaMessage} options={messageOptions} onChange={() => (error = '')} /></div>
+    <div class="schema-field">
+      <span>Message type</span><Select size="md" floating ariaLabel="Message type" bind:value={vm.nats.schemaMessage} options={messageOptions} onChange={() => (error = '')} />
+    </div>
   {/if}
   {#if sending && vm.nats.mode !== 'publish' && path.trim() && (messages.length || vm.nats.replyMessage)}
-    <div class="schema-field"><span>Reply type</span><Select size="md" floating ariaLabel="Reply type" bind:value={vm.nats.replyMessage} options={replyOptions} /></div>
+    <div class="schema-field">
+      <span>Reply type</span><Select size="md" floating ariaLabel="Reply type" bind:value={vm.nats.replyMessage} options={replyOptions} />
+    </div>
   {/if}
   {#if sending}
-    <button type="button" class="btn btn-ghost btn-sm" disabled={!file || wrongType} onclick={insertExample}>Insert example</button>
+    <button type="button" class="btn btn-ghost btn-sm" disabled={!file || wrongType} onclick={insertExample}> Insert example </button>
   {/if}
   {#if wrongType}
     <p class="schema-problem" role="status">Choose a .proto file.</p>

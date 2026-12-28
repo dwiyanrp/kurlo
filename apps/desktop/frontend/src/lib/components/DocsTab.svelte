@@ -18,20 +18,22 @@
     if (previewEl) previewEl.scrollTop = 0;
   });
 
-  const reference = $derived(docsReference({
-    requestType: vm.requestType,
-    method: vm.method,
-    url: vm.url,
-    params: vm.params,
-    pathParams: vm.pathParams,
-    headers: vm.reqHeaders,
-    bodyType: vm.bodyType,
-    rawBodyType: vm.rawBodyType,
-    bodyContent: vm.bodyContent,
-    formRows: vm.formRows,
-    graphqlQuery: vm.graphqlQuery,
-    authType: vm.authType,
-  }));
+  const reference = $derived(
+    docsReference({
+      requestType: vm.requestType,
+      method: vm.method,
+      url: vm.url,
+      params: vm.params,
+      pathParams: vm.pathParams,
+      headers: vm.reqHeaders,
+      bodyType: vm.bodyType,
+      rawBodyType: vm.rawBodyType,
+      bodyContent: vm.bodyContent,
+      formRows: vm.formRows,
+      graphqlQuery: vm.graphqlQuery,
+      authType: vm.authType,
+    }),
+  );
 
   async function edit() {
     editing = true;
@@ -64,11 +66,11 @@
   {/if}
 {/snippet}
 
-<div class="docs-tab" class:docs-editing={editing}>
+<div class={['docs-tab', { 'docs-editing': editing }]}>
   <div class="docs-toolbar">
     <div class="segmented" role="radiogroup" aria-label="Docs view">
-      <button class="segmented-item" type="button" role="radio" aria-checked={!editing} class:active={!editing} onclick={() => (editing = false)}>Preview</button>
-      <button class="segmented-item" type="button" role="radio" aria-checked={editing} class:active={editing} onclick={edit}>Edit</button>
+      <button class={['segmented-item', { active: !editing }]} type="button" role="radio" aria-checked={!editing} onclick={() => (editing = false)}> Preview </button>
+      <button class={['segmented-item', { active: editing }]} type="button" role="radio" aria-checked={editing} onclick={edit}> Edit </button>
     </div>
     <span class="docs-hint">Markdown: # headings, **bold**, `code`, lists, tables, [links](https://…), images.</span>
   </div>
@@ -82,8 +84,7 @@
         onkeydown={onKeydown}
         aria-label="Docs"
         placeholder={'# What this request does\n\nWhen to call it, what it needs, example responses, edge cases, links.'}
-        spellcheck="false"
-      ></textarea>
+        spellcheck="false"></textarea>
     {/if}
 
     <div class="docs-preview" aria-label="Docs preview" bind:this={previewEl}>

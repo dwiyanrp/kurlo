@@ -9,17 +9,7 @@
 
   const vm = editorVm();
 
-  let {
-    preRequestResult,
-    testResult,
-    stateKey = '',
-    scrollEl = null,
-  }: {
-    preRequestResult: ScriptOutput;
-    testResult: ScriptOutput;
-    stateKey?: string;
-    scrollEl?: HTMLElement | null;
-  } = $props();
+  let { preRequestResult, testResult, stateKey = '', scrollEl = null }: { preRequestResult: ScriptOutput; testResult: ScriptOutput; stateKey?: string; scrollEl?: HTMLElement | null } = $props();
 
   let localFilter = $state('');
   const filter = $derived(stateKey ? vm.scriptResultsFilter(stateKey) : localFilter);
@@ -54,15 +44,7 @@
   function section(title: string, result: ScriptOutput) {
     const tests = result?.tests ?? [];
     const logs = result?.logs ?? [];
-    return {
-      title,
-      error: result?.error ?? '',
-      tests,
-      logs,
-      visibleTests: tests.filter(test => scriptTestMatches(test, filter)),
-      visibleLogs: logs.filter(line => scriptLogMatches(line, filter)),
-      summary: testSummaryFor(tests),
-    };
+    return { title, error: result?.error ?? '', tests, logs, visibleTests: tests.filter(test => scriptTestMatches(test, filter)), visibleLogs: logs.filter(line => scriptLogMatches(line, filter)), summary: testSummaryFor(tests) };
   }
 
   const preRequest = $derived(section('Pre-request', preRequestResult));
@@ -80,12 +62,7 @@
   }
 
   async function copyOutput() {
-    const text = scriptOutputText([preRequest, tests].map(part => ({
-      title: part.title,
-      error: errorVisible(part) ? part.error : '',
-      tests: part.visibleTests,
-      logs: part.visibleLogs,
-    })));
+    const text = scriptOutputText([preRequest, tests].map(part => ({ title: part.title, error: errorVisible(part) ? part.error : '', tests: part.visibleTests, logs: part.visibleLogs })));
     await clipboardCopy(text);
     copied = true;
     if (copiedTimer) clearTimeout(copiedTimer);
@@ -98,12 +75,16 @@
 </script>
 
 {#snippet testRow(t: ScriptTestLine)}
-  <div class="test-row" class:pass={t.passed} class:fail={!t.passed}>
+  <div class={['test-row', { pass: t.passed, fail: !t.passed }]}>
     <span class="test-icon">
       {#if t.passed}
-        <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="5.5" stroke="currentColor" stroke-width="1.3"/><path d="M4 6.5l2 2 3-3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none">
+          <circle cx="6.5" cy="6.5" r="5.5" stroke="currentColor" stroke-width="1.3" /><path d="M4 6.5l2 2 3-3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
       {:else}
-        <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="5.5" stroke="currentColor" stroke-width="1.3"/><path d="M4.5 4.5l4 4M8.5 4.5l-4 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none">
+          <circle cx="6.5" cy="6.5" r="5.5" stroke="currentColor" stroke-width="1.3" /><path d="M4.5 4.5l4 4M8.5 4.5l-4 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+        </svg>
       {/if}
     </span>
     <span class="test-name">{t.name}</span>
@@ -115,7 +96,7 @@
   <div class="script-results-toolbar">
     <div class="field field-sm field-wrap script-results-filter">
       <svg width="0.75rem" height="0.75rem" viewBox="0 0 13 13" fill="none" aria-hidden="true">
-        <path d="M1.75 2.25h9.5L7.5 6.75v3.5l-2 1v-4.5L1.75 2.25z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/>
+        <path d="M1.75 2.25h9.5L7.5 6.75v3.5l-2 1v-4.5L1.75 2.25z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" />
       </svg>
       <input
         value={filter}
@@ -126,22 +107,33 @@
         autocorrect="off"
         autocapitalize="none"
         spellcheck={false}
-        onkeydown={event => { if (event.key === 'Escape' && filter) { event.stopPropagation(); setFilter(''); } }}
+        onkeydown={event => {
+          if (event.key === 'Escape' && filter) {
+            event.stopPropagation();
+            setFilter('');
+          }
+        }}
       />
     </div>
-    <button class="btn btn-ghost btn-sm script-results-copy" type="button" onclick={() => void copyOutput()}>{copied ? 'Copied' : 'Copy'}</button>
+    <button class="btn btn-ghost btn-sm script-results-copy" type="button" onclick={() => void copyOutput()}>
+      {copied ? 'Copied' : 'Copy'}
+    </button>
   </div>
 {/if}
 
 {#if blockVisible(preRequest)}
   <div class="script-result-block">
     <div class="script-result-header">
-      <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none"><path d="M1.5 2.5h3l2 8h3.5M7.5 6h2.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none">
+        <path d="M1.5 2.5h3l2 8h3.5M7.5 6h2.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
       Pre-request
       {#if preRequest.error}
         <span class="script-error-badge">Error</span>
       {:else if preRequest.summary}
-        <span class:script-ok-badge={preRequest.summary.allPassed} class:script-fail-badge={!preRequest.summary.allPassed}>{preRequest.summary.passed}/{preRequest.summary.total} passed</span>
+        <span class={{ 'script-ok-badge': preRequest.summary.allPassed, 'script-fail-badge': !preRequest.summary.allPassed }}>
+          {preRequest.summary.passed}/{preRequest.summary.total} passed
+        </span>
       {:else}
         <span class="script-ok-badge">OK</span>
       {/if}
@@ -161,10 +153,14 @@
 {#if blockVisible(tests)}
   <div class="script-result-block">
     <div class="script-result-header">
-      <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none"><path d="M2 6.5l2.5 2.5 6.5-5.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none">
+        <path d="M2 6.5l2.5 2.5 6.5-5.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
       Tests
       {#if tests.summary}
-        <span class:script-ok-badge={tests.summary.allPassed} class:script-fail-badge={!tests.summary.allPassed}>{tests.summary.passed}/{tests.summary.total} passed</span>
+        <span class={{ 'script-ok-badge': tests.summary.allPassed, 'script-fail-badge': !tests.summary.allPassed }}>
+          {tests.summary.passed}/{tests.summary.total} passed
+        </span>
       {/if}
     </div>
     {#if errorVisible(tests)}

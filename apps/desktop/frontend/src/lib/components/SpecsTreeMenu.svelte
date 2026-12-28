@@ -16,11 +16,29 @@
 
 <TreeHeadMenu label="Specs tree menu">
   {#snippet children(close)}
-    <button class="menu-item" type="button" role="menuitem" disabled={workspaceBlocked || !sourceIds.length} onclick={() => { close(); void fetchAll(); }}>
+    <button
+      class="menu-item"
+      type="button"
+      role="menuitem"
+      disabled={workspaceBlocked || !sourceIds.length}
+      onclick={() => {
+        close();
+        void fetchAll();
+      }}
+    >
       <MenuIcon name="refresh" />Fetch all sources
     </button>
     <div class="menu-separator" role="separator"></div>
-    <button class="menu-item" type="button" role="menuitem" disabled={!canFold || !sourceIds.length} onclick={() => { close(); specsTree.set(sourceIds, anyOpen); }}>
+    <button
+      class="menu-item"
+      type="button"
+      role="menuitem"
+      disabled={!canFold || !sourceIds.length}
+      onclick={() => {
+        close();
+        specsTree.set(sourceIds, anyOpen);
+      }}
+    >
       <MenuIcon name={anyOpen ? 'fold' : 'unfold'} />{anyOpen ? 'Collapse all' : 'Expand all'}
     </button>
   {/snippet}

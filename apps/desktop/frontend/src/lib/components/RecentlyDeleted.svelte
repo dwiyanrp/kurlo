@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import { vm } from '../stores/app.svelte';
   import MenuIcon from './MenuIcon.svelte';
   import { TRASH_LIMIT, type TrashKind } from '../stores/features/trash';
@@ -76,13 +77,26 @@
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="recently-deleted" bind:this={root} onfocusout={closeOnFocusOut} onkeydown={onKeydown}>
     {#if !anchor}
-      <button bind:this={ownTrigger} class="btn btn-ghost btn-icon btn-sm collection-add recently-deleted-trigger" type="button" aria-label="Recently deleted" aria-haspopup="menu" aria-expanded={open} onpointerdown={() => (openAtPointerDown = open)} onclick={() => { open = !(open || openAtPointerDown); openAtPointerDown = false; }} {disabled}>
+      <button
+        bind:this={ownTrigger}
+        class="btn btn-ghost btn-icon btn-sm collection-add recently-deleted-trigger"
+        type="button"
+        aria-label="Recently deleted"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onpointerdown={() => (openAtPointerDown = open)}
+        onclick={() => {
+          open = !(open || openAtPointerDown);
+          openAtPointerDown = false;
+        }}
+        {disabled}
+      >
         <MenuIcon name="trash" />
       </button>
     {/if}
     {#if open}
       <!-- svelte-ignore a11y_interactive_supports_focus -->
-      <div class="menu recently-deleted-menu" role="menu" aria-label="Recently deleted" bind:this={menuEl} use:placeMenu onfocusout={closeOnFocusOut} onkeydown={onKeydown}>
+      <div class="menu recently-deleted-menu" role="menu" aria-label="Recently deleted" bind:this={menuEl} {@attach fromAction(placeMenu)} onfocusout={closeOnFocusOut} onkeydown={onKeydown}>
         <div class="menu-label recently-deleted-head">
           <span>Recently deleted</span>
           <span>{entries.length} of {TRASH_LIMIT}</span>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import '../../styles/postman-report.css';
   import { tick } from 'svelte';
   import { uiScale } from '../uiScale';
@@ -14,22 +15,14 @@
   import MenuIcon from './MenuIcon.svelte';
   import VirtualList from './VirtualList.svelte';
 
-  let { report, view = $bindable(), available, navigate, close }: {
-    report: PostmanReport;
-    view: PostmanReportView;
-    available: (target: PostmanTarget) => boolean;
-    navigate: (target: PostmanTarget) => void;
-    close: () => void;
-  } = $props();
+  let { report, view = $bindable(), available, navigate, close }: { report: PostmanReport; view: PostmanReportView; available: (target: PostmanTarget) => boolean; navigate: (target: PostmanTarget) => void; close: () => void } = $props();
 
-  type IssueRow = { key: string; height: number } & (
-    { group: PostmanIssue['kind']; count: number } | { issue: PostmanIssue; index: number }
-  );
+  type IssueRow = { key: string; height: number } & ({ group: PostmanIssue['kind']; count: number } | { issue: PostmanIssue; index: number });
   const labels = { failed: 'Save failed', unsupported: 'Unsupported', skipped: 'Skipped', review: 'Needs review' };
   const inventory = $derived(postmanInventory(report));
   const collapsed = $derived(new Set(view.collapsed ?? collapsedFolders(report)));
   const inventoryRows = $derived(inventory(view.filter, [...collapsed]));
-  const filtered = $derived(report.issues.flatMap((issue, index) => matches(issue, view.filter) ? [{ issue, index }] : []));
+  const filtered = $derived(report.issues.flatMap((issue, index) => (matches(issue, view.filter) ? [{ issue, index }] : [])));
   const selected = $derived(filtered.find(item => item.index === view.selected) ?? filtered[0]);
   const rows = $derived.by(() => {
     const result: IssueRow[] = [];
@@ -66,8 +59,7 @@
   function matches(issue: PostmanIssue, filter: string) {
     const term = filter.trim().toLocaleLowerCase();
     const match = (text?: string) => text?.toLocaleLowerCase().includes(term);
-    return !term || [issue.name, issue.where, issue.path, issue.source, issue.title, issue.reason, issue.location, labels[issue.kind]].some(match)
-      || issue.related?.some(item => match(item.name) || match(item.path));
+    return !term || [issue.name, issue.where, issue.path, issue.source, issue.title, issue.reason, issue.location, labels[issue.kind]].some(match) || issue.related?.some(item => match(item.name) || match(item.path));
   }
 
   function toggleFolder(path: string[], collectionId: string) {
@@ -131,35 +123,39 @@
 </script>
 
 <svelte:window onkeydown={onKeydown} />
-<div class="postman-report-backdrop" role="presentation" use:portal onmousedown={event => event.target === event.currentTarget && close()}>
-  <div class="postman-report" role="dialog" aria-modal="true" aria-labelledby="postman-report-title" tabindex="-1" use:trapFocus inert={sharing}>
+<div class="postman-report-backdrop" role="presentation" {@attach fromAction(portal)} onmousedown={event => event.target === event.currentTarget && close()}>
+  <div class="postman-report" role="dialog" aria-modal="true" aria-labelledby="postman-report-title" tabindex="-1" {@attach fromAction(trapFocus)} inert={sharing}>
     <header class="postman-report-header">
       <h2 id="postman-report-title">Postman import report</h2>
       <TransferIcon format="postman" direction="import" />
-      <button class="btn btn-ghost btn-icon" type="button" aria-label="Close report" onclick={close}><AddCloseIcon /></button>
+      <button class="btn btn-ghost btn-icon" type="button" aria-label="Close report" onclick={close}>
+        <AddCloseIcon />
+      </button>
     </header>
     <div class="postman-report-meta">
       <MenuIcon name="import" /><strong>{report.label}</strong><span>·</span><span>{report.format}</span>
       <time>{new Date(report.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</time>
     </div>
     <div class="postman-report-stats">
-      <strong class:interrupted={!report.saved || report.issues[0]?.kind === 'failed'}>{report.headline}</strong>
+      <strong class={{ interrupted: !report.saved || report.issues[0]?.kind === 'failed' }}>{report.headline}</strong>
       <span>{report.stats}</span>
     </div>
     <nav class="postman-report-tabs" aria-label="Report sections">
       {#if report.issues.length}
-        <button class="btn btn-ghost" class:active={view.tab === 'issues'} type="button" aria-pressed={view.tab === 'issues'} onclick={() => switchTab('issues')}>
+        <button class={['btn btn-ghost', { active: view.tab === 'issues' }]} type="button" aria-pressed={view.tab === 'issues'} onclick={() => switchTab('issues')}>
           Issues <b>{report.issues.length}</b>
         </button>
       {/if}
       {#if report.saved}
-        <button class="btn btn-ghost" class:active={view.tab === 'imported'} type="button" aria-pressed={view.tab === 'imported'} onclick={() => switchTab('imported')}>Imported</button>
+        <button class={['btn btn-ghost', { active: view.tab === 'imported' }]} type="button" aria-pressed={view.tab === 'imported'} onclick={() => switchTab('imported')}> Imported </button>
       {/if}
       <label class="postman-report-search">
         <MenuIcon name="replace" />
         <input bind:this={field} bind:value={view.filter} oninput={() => select(0)} placeholder={placeholder + '…'} aria-label={placeholder} autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" />
         {#if view.filter}
-          <button class="btn btn-ghost btn-icon btn-xs" type="button" aria-label="Clear search" onclick={clearFilter}><AddCloseIcon /></button>
+          <button class="btn btn-ghost btn-icon btn-xs" type="button" aria-label="Clear search" onclick={clearFilter}>
+            <AddCloseIcon />
+          </button>
         {/if}
       </label>
     </nav>
@@ -176,11 +172,12 @@
             {#snippet row(item)}
               {#if 'group' in item}
                 <div class="postman-report-group" data-kind={item.group}>
-                  <MenuIcon name={item.group === 'skipped' ? 'docs' : 'warning'} />{labels[item.group]}<small>{item.count}</small>
+                  <MenuIcon name={item.group === 'skipped' ? 'docs' : 'warning'} />{labels[item.group]}<small>
+                    {item.count}
+                  </small>
                 </div>
               {:else}
-                <button class="btn btn-ghost postman-report-issue" class:selected={selected.index === item.index}
-                  aria-pressed={selected.index === item.index} type="button" onclick={() => select(item.index)}>
+                <button class={['btn btn-ghost postman-report-issue', { selected: selected.index === item.index }]} aria-pressed={selected.index === item.index} type="button" onclick={() => select(item.index)}>
                   <strong>{item.issue.name}</strong><small>{item.issue.where}</small>
                   {#if selected.index === item.index}<Chevron direction="right" />{/if}
                 </button>
@@ -188,8 +185,8 @@
             {/snippet}
           </VirtualList>
         </aside>
-        {@const issue = selected.issue}
-        {@const stale = issue.actions?.length && issue.actions.every(action => !available(action.target))}
+        {const issue = $derived(selected.issue)}
+        {const stale = $derived(issue.actions?.length && issue.actions.every(action => !available(action.target)))}
         <article class="postman-report-detail" bind:this={detail}>
           <div class="postman-report-breadcrumb"><MenuIcon name={issue.location ? 'copy' : 'docs'} />{issue.path}</div>
           <h3>{issue.title}</h3>
@@ -203,7 +200,9 @@
               <VirtualList growLimit={64} rows={issue.related.map((item, index) => ({ key: String(index), height: 32, item }))} rowHeight={32} role="list" ariaLabel="Affected requests">
                 {#snippet row(row)}
                   <button class="btn btn-ghost" type="button" onclick={() => navigate(row.item.target)} disabled={!available(row.item.target)}>
-                    {#if row.item.method}<b class={methodColor(row.item.method)}>{row.item.method}</b>{/if}<span>{row.item.name}</span><MenuIcon name="open" />
+                    {#if row.item.method}<b class={methodColor(row.item.method)}>{row.item.method}</b>{/if}<span>
+                      {row.item.name}
+                    </span><MenuIcon name="open" />
                   </button>
                 {/snippet}
               </VirtualList>
@@ -212,7 +211,8 @@
           {#if stale}
             <p class="postman-report-stale" role="status">This item is no longer available.</p>
           {:else}
-            <h4>What to do</h4><p>{issue.fix}</p>
+            <h4>What to do</h4>
+            <p>{issue.fix}</p>
             <div class="postman-report-actions">
               {#each issue.actions ?? [] as action (action.label)}
                 <button class="btn btn-secondary btn-lg" type="button" onclick={() => navigate(action.target)} disabled={!available(action.target)}>
@@ -224,45 +224,57 @@
         </article>
       {:else}
         <div class="postman-report-inventory">
-          {#if !report.issues.length}<p class="postman-report-clean"><MenuIcon name="shield" />No known compatibility issues found.</p>{/if}
+          {#if !report.issues.length}<p class="postman-report-clean">
+              <MenuIcon name="shield" />No known compatibility issues found.
+            </p>{/if}
           <VirtualList growLimit={64} rows={inventoryRows} rowHeight={32} className="postman-report-virtual" role="list" ariaLabel="Imported items">
             {#snippet row(item)}
               {#if item.type === 'collection'}
-                {@const c = item.collection}
+                {const c = $derived(item.collection)}
                 <div class="postman-report-inventory-head">
                   <MenuIcon name="collection" /><strong>{c.name}</strong>
-                  <span>{[quantity(c.requests.length, 'request'), c.scripts && quantity(c.scripts, 'script'), c.variables && quantity(c.variables, 'variable')].filter(Boolean).join(' · ')}</span>
+                  <span>
+                    {[quantity(c.requests.length, 'request'), c.scripts && quantity(c.scripts, 'script'), c.variables && quantity(c.variables, 'variable')].filter(Boolean).join(' · ')}
+                  </span>
                 </div>
               {:else if item.type === 'folder'}
-                {@const expanded = Boolean(view.filter.trim()) || !collapsed.has(item.key)}
+                {const expanded = $derived(Boolean(view.filter.trim()) || !collapsed.has(item.key))}
                 <div class="postman-report-folder" style:padding-left={`${Math.min(item.depth - 1, 8)}rem`}>
                   <button class="btn btn-ghost btn-sm" type="button" aria-expanded={expanded} disabled={Boolean(view.filter.trim())} onclick={() => toggleFolder(item.path, item.collectionId)}>
-                    <Chevron direction={expanded ? 'down' : 'right'} /><MenuIcon name="collection" /><span>{item.path.at(-1)}</span><small>{item.count}</small>
+                    <Chevron direction={expanded ? 'down' : 'right'} /><MenuIcon name="collection" /><span>
+                      {item.path.at(-1)}
+                    </span><small>{item.count}</small>
                   </button>
                 </div>
               {:else if item.type === 'request'}
-                {@const target = { kind: 'request', id: item.request.id } as const}
+                {const target = $derived({ kind: 'request', id: item.request.id } as const)}
                 <div class="postman-report-request" style:padding-left={`${Math.min(item.depth, 9) * 1.5}rem`}>
                   <button class="btn btn-ghost" type="button" onclick={() => navigate(target)} disabled={!available(target)}>
-                    <b class={methodColor(item.request.method)}>{item.request.method}</b><span>{item.request.name}</span>
+                    <b class={methodColor(item.request.method)}>{item.request.method}</b><span>
+                      {item.request.name}
+                    </span>
                     {#if item.request.scripts}<small>{quantity(item.request.scripts, 'script')}</small>{/if}
                     {#if item.request.examples}<small>{quantity(item.request.examples, 'example')}</small>{/if}
                     <MenuIcon name="open" />
                   </button>
                   {#if item.issues.length}
-                    {@const issue = item.issues[0]}
+                    {const issue = $derived(item.issues[0])}
                     <button class="btn btn-ghost btn-sm postman-report-issue-mark" data-kind={issue.kind} type="button" onclick={() => switchTab('issues', report.issues.indexOf(issue))}>
                       <MenuIcon name="warning" />{item.issues.length === 1 ? labels[issue.kind] : quantity(item.issues.length, 'issue')}
                     </button>
                   {/if}
                 </div>
               {:else if item.type === 'section'}
-                <div class="postman-report-inventory-head"><MenuIcon name="settings" /><strong>{item.title}</strong><span>{item.count}</span></div>
+                <div class="postman-report-inventory-head">
+                  <MenuIcon name="settings" /><strong>{item.title}</strong><span>{item.count}</span>
+                </div>
               {:else if item.type === 'environment'}
-                {@const target = { kind: 'environment', id: item.env.id } as const}
+                {const target = $derived({ kind: 'environment', id: item.env.id } as const)}
                 <div class="postman-report-request">
                   <button class="btn btn-ghost" type="button" onclick={() => navigate(target)} disabled={!available(target)}>
-                    <span>{item.env.name}</span><small>{quantity(item.env.variables, 'variable')}{item.env.disabled ? ` · ${item.env.disabled} disabled` : ''}</small>
+                    <span>{item.env.name}</span><small>
+                      {quantity(item.env.variables, 'variable')}{item.env.disabled ? ` · ${item.env.disabled} disabled` : ''}
+                    </small>
                     {#if item.env.active}<small class="active-at-import">Active at import</small>{/if}<MenuIcon name="open" />
                   </button>
                 </div>
@@ -279,24 +291,37 @@
       {/if}
     </div>
     <footer class="postman-report-footer">
-      <button class="btn btn-ghost btn-lg" type="button" onclick={() => { sharing = true; copyStatus = ''; }}><MenuIcon name="docs" />Share summary…</button>
+      <button
+        class="btn btn-ghost btn-lg"
+        type="button"
+        onclick={() => {
+          sharing = true;
+          copyStatus = '';
+        }}
+      >
+        <MenuIcon name="docs" />Share summary…
+      </button>
       <span>Static check only. No requests sent or scripts run.</span>
       <button class="btn btn-primary btn-lg" type="button" onclick={close}>Done</button>
     </footer>
   </div>
 </div>
 {#if sharing}
-  <div class="postman-report-backdrop" role="presentation" use:portal onmousedown={event => event.target === event.currentTarget && (sharing = false)}>
-    <div class="postman-share" role="dialog" aria-modal="true" aria-labelledby="postman-share-title" tabindex="-1" use:trapFocus>
+  <div class="postman-report-backdrop" role="presentation" {@attach fromAction(portal)} onmousedown={event => event.target === event.currentTarget && (sharing = false)}>
+    <div class="postman-share" role="dialog" aria-modal="true" aria-labelledby="postman-share-title" tabindex="-1" {@attach fromAction(trapFocus)}>
       <header>
         <h2 id="postman-share-title">Share summary</h2>
-        <button class="btn btn-ghost btn-icon" type="button" aria-label="Close summary" onclick={() => sharing = false}><AddCloseIcon /></button>
+        <button class="btn btn-ghost btn-icon" type="button" aria-label="Close summary" onclick={() => (sharing = false)}>
+          <AddCloseIcon />
+        </button>
       </header>
       <p>Only counts and standard issue descriptions are included. Names, file paths, scripts and values stay out.</p>
       <pre bind:this={preview}>{report.summary}</pre>
       <footer>
-        <button class="btn btn-secondary btn-lg" type="button" onclick={() => sharing = false}>Back</button>
-        <button class="btn btn-primary btn-lg" type="button" onclick={copySummary}>{copyStatus || 'Copy summary'}</button>
+        <button class="btn btn-secondary btn-lg" type="button" onclick={() => (sharing = false)}>Back</button>
+        <button class="btn btn-primary btn-lg" type="button" onclick={copySummary}>
+          {copyStatus || 'Copy summary'}
+        </button>
       </footer>
     </div>
   </div>
