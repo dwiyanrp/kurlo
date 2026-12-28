@@ -204,14 +204,14 @@ func TestKafkaRejectsWrongPassword(t *testing.T) {
 	} {
 		started := time.Now()
 		resp := NewApp().SendRequest(model.HttpRequest{URL: broker, TimeoutMs: 3000, Auth: auth, Kafka: kafka, Body: "x"})
-		if resp.Status != "" || !strings.Contains(resp.Error, "sign in") || strings.Contains(resp.Error, "did not answer") {
+		if resp.Status != "" || !strings.Contains(resp.Error, "rejected the sign-in") || strings.Contains(resp.Error, "did not answer") {
 			t.Fatalf("%s with a wrong password: %+v", defaultString(kafka.Mode, "produce"), resp)
 		}
 		if elapsed := time.Since(started); elapsed > time.Second {
 			t.Fatalf("%s waited %s for a rejected sign-in", defaultString(kafka.Mode, "produce"), elapsed)
 		}
 	}
-	if _, err := NewApp().ListKafkaTopics(model.HttpRequest{URL: broker, Auth: auth, Kafka: &model.KafkaRequest{Mechanism: "SCRAM-SHA-256"}}); err == nil || !strings.Contains(err.Error(), "sign in") {
+	if _, err := NewApp().ListKafkaTopics(model.HttpRequest{URL: broker, Auth: auth, Kafka: &model.KafkaRequest{Mechanism: "SCRAM-SHA-256"}}); err == nil || !strings.Contains(err.Error(), "rejected the sign-in") {
 		t.Fatalf("Test connection with a wrong password: %v", err)
 	}
 }

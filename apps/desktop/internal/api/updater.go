@@ -32,7 +32,7 @@ var updatePublicKey = "RWTEfMAu7tDsMMu7Q9SCX5HgAEsBo5KZJzwvbIcP/ZKb1YyTg+Csj+9P"
 const (
 	updateMetadataTimeout = 15 * time.Second
 	updateDownloadTimeout = 10 * time.Minute
-	maxSignatureSize      = 8 * 1024
+	maxSignatureSize      = 16 * 1024 // minisign 2.0 SLH-DSA signatures are ~10.7 KB in text form
 	maxUpdateDownloadSize = 512 * 1024 * 1024
 )
 
