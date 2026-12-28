@@ -8,7 +8,9 @@ import { mount } from 'svelte';
 import App from './App.svelte';
 import { installFatalErrorGuard } from './lib/fatalError';
 import { installClippedWheelChain } from './lib/chainWheel';
+import { installWailsV3Compat } from './lib/wailsV3Compat';
 
+installWailsV3Compat();
 installFatalErrorGuard();
 installClippedWheelChain();
 applyUiScale();

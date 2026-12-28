@@ -74,10 +74,14 @@ check test:
 build: build-desktop
 
 build-desktop:
+ifeq ($(HOST_OS),Darwin)
+	$(GO_ENV) "$(DESKTOP_DIR)/build/darwin/build-app.sh" --arch $(shell uname -m) --version "$(VERSION)" --repo "$(UPDATE_REPO)"
+else
 	cd $(DESKTOP_DIR) && $(GO_ENV) $(WAILS_CMD) build -ldflags "$(LDFLAGS)"
+endif
 
 build-macos:
-	cd $(DESKTOP_DIR) && $(GO_ENV) $(WAILS_CMD) build -platform darwin/universal -ldflags "$(LDFLAGS)"
+	$(GO_ENV) "$(DESKTOP_DIR)/build/darwin/build-app.sh" --arch universal --version "$(VERSION)" --repo "$(UPDATE_REPO)"
 
 build-macos-dmg: build-macos
 	$(DESKTOP_DIR)/build/darwin/make-dmg.sh "$(MAC_APP)" "$(MAC_DMG)" "Kurlo"

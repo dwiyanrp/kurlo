@@ -1054,13 +1054,13 @@
   color: var(--warning);
 }
 
-:is(.apispec-sidebar, .sidebar-specs-head).wails-drop-target-active {
+:is(.apispec-sidebar, .sidebar-specs-head).file-drop-target-active {
   outline: 1px solid var(--accent);
   outline-offset: -1px;
   background: var(--accent-dim);
 }
 
-.dialog-backdrop.wails-drop-target-active .apispec-add {
+.dialog-backdrop.file-drop-target-active .apispec-add {
   outline: 2px solid var(--accent);
 }
 

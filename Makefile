@@ -513,10 +513,14 @@ test-extension:
 build: build-desktop
 
 build-desktop:
+ifeq ($(HOST_OS),Darwin)
+	$(GO_ENV) "$(DESKTOP_DIR)/build/darwin/build-app.sh" --arch $(shell uname -m) --version "$(VERSION)" --repo "$(UPDATE_REPO)"
+else
 	cd $(DESKTOP_DIR) && $(GO_ENV) $(WAILS_CMD) build $(HOST_WAILS_TAGS) -ldflags "$(LDFLAGS)"
+endif
 
 build-macos:
-	cd $(DESKTOP_DIR) && $(GO_ENV) $(WAILS_CMD) build -platform darwin/universal -ldflags "$(LDFLAGS)"
+	$(GO_ENV) "$(DESKTOP_DIR)/build/darwin/build-app.sh" --arch universal --version "$(VERSION)" --repo "$(UPDATE_REPO)"
 
 build-windows:
 	cd $(DESKTOP_DIR) && $(GO_ENV) $(WAILS_CMD) build -platform windows/$(WIN_ARCH) -nsis -ldflags "$(LDFLAGS)"

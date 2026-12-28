@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"unicode/utf8"
 
-	"github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/stormhop/kurlo/apps/desktop/internal/wailsruntime"
 )
 
 type ImportFileResult struct {

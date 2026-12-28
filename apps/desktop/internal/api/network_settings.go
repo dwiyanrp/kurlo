@@ -7,7 +7,7 @@ import (
 
 	"github.com/stormhop/kurlo/apps/desktop/internal/model"
 	"github.com/stormhop/kurlo/apps/desktop/internal/netcfg"
-	"github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/stormhop/kurlo/apps/desktop/internal/wailsruntime"
 )
 
 var (

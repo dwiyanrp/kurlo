@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/stormhop/kurlo/apps/desktop/internal/wailsruntime"
 
 	"github.com/stormhop/kurlo/apps/desktop/internal/model"
 	secretmgr "github.com/stormhop/kurlo/apps/desktop/internal/secrets"

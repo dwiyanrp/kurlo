@@ -395,7 +395,7 @@
   </div>
 {/snippet}
 
-<div class="dialog-backdrop" role="presentation" onmousedown={(event) => event.target === event.currentTarget && close()} bind:this={dialogEl} style="--wails-drop-target: drop">
+<div class="dialog-backdrop" role="presentation" onmousedown={(event) => event.target === event.currentTarget && close()} bind:this={dialogEl} data-file-drop-target>
   <div class="modal apispec-add" role="dialog" aria-modal="true" aria-labelledby="apispec-add-title" tabindex="-1" use:trapFocus onkeydown={onKeydown}>
     <div class="modal-head">
       <h2 class="modal-title" id="apispec-add-title">{existingSource ? `Add specs from ${existingSource.name}` : 'Add specs'}</h2>

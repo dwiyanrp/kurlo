@@ -54,14 +54,14 @@ export function blockExternalDropNavigation(host: DropEventHost): () => void {
 export function installFileDrop(runtime: RuntimeBridge | undefined, onDrop: FileDropHandler, host: DropEventHost = window): () => void {
   fallback = onDrop;
   const root = document.documentElement;
-  root.style.setProperty('--wails-drop-target', 'drop');
+  root.setAttribute('data-file-drop-target', '');
   const unblock = blockExternalDropNavigation(host);
   if (runtime?.OnFileDrop) {
     runtime.OnFileDrop((x, y, paths) => dispatchFileDrop(document.elementFromPoint(x, y), paths), true);
   }
   return () => {
     if (fallback === onDrop) fallback = null;
-    root.style.removeProperty('--wails-drop-target');
+    root.removeAttribute('data-file-drop-target');
     unblock();
     runtime?.OnFileDropOff?.();
   };

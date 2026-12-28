@@ -22,7 +22,7 @@ import (
 	"github.com/skip2/go-qrcode"
 	"github.com/stormhop/kurlo/apps/desktop/internal/proxycapture"
 	"github.com/stormhop/kurlo/apps/desktop/internal/systemproxy"
-	"github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/stormhop/kurlo/apps/desktop/internal/wailsruntime"
 )
 
 func (a *App) StartProxyCapture(config proxycapture.Config) (proxycapture.Status, error) {

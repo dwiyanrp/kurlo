@@ -15,7 +15,7 @@ import (
 	"github.com/stormhop/kurlo/apps/desktop/internal/api/state"
 	"github.com/stormhop/kurlo/apps/desktop/internal/model"
 	"github.com/stormhop/kurlo/apps/desktop/internal/script"
-	"github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/stormhop/kurlo/apps/desktop/internal/wailsruntime"
 )
 
 const aiDefaultIdleTimeout = 300 * time.Second

@@ -1589,7 +1589,7 @@
         </div>
         {#if !filtering || matchedSpecs}
           <div class="sidebar-section-gap" bind:this={specsStartEl}></div>
-          <div class="collections-head sidebar-section-head sidebar-specs-head" bind:this={specsHeadEl} style="--wails-drop-target: drop">
+          <div class="collections-head sidebar-section-head sidebar-specs-head" bind:this={specsHeadEl} data-file-drop-target>
             {#if hasSpecs}
               <button class="sidebar-section-toggle" type="button" aria-label="Spec list" aria-expanded={!specsCollapsed} disabled={filtering} onclick={toggleSpecs}>
                 <Chevron collapsed={specsCollapsed} />

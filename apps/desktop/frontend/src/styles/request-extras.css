@@ -649,8 +649,8 @@
   transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
 }
 
-.file-drop.wails-drop-target-active,
-.file-card.wails-drop-target-active {
+.file-drop.file-drop-target-active,
+.file-card.file-drop-target-active {
   border-color: var(--accent);
   background: var(--accent-dim);
 }

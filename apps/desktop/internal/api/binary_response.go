@@ -5,7 +5,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/stormhop/kurlo/apps/desktop/internal/model"
-	"github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/stormhop/kurlo/apps/desktop/internal/wailsruntime"
 )
 
 const binaryResponseCacheSize = 4

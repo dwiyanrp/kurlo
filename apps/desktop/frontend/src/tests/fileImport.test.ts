@@ -47,13 +47,11 @@ describe('file drop dispatch', () => {
     const inside = {} as Element;
     const outside = {} as Element;
     const zone = { contains: (node: Element | null) => node === inside } as HTMLElement;
-    const properties = new Map<string, string>();
+    const attributes = new Map<string, string>();
     vi.stubGlobal('document', {
       documentElement: {
-        style: {
-          setProperty: (name: string, value: string) => properties.set(name, value),
-          removeProperty: (name: string) => properties.delete(name),
-        },
+        setAttribute: (name: string, value: string) => attributes.set(name, value),
+        removeAttribute: (name: string) => attributes.delete(name),
       },
     });
     const zoneDrop = vi.fn();
@@ -64,7 +62,7 @@ describe('file drop dispatch', () => {
     const removeZone = addFileDropZone(zone, zoneDrop);
 
     expect(runtime.OnFileDrop).toHaveBeenCalledWith(expect.any(Function), true);
-    expect(properties.get('--wails-drop-target')).toBe('drop');
+    expect(attributes.has('data-file-drop-target')).toBe(true);
 
     dispatchFileDrop(inside, ['/tmp/a.png']);
     dispatchFileDrop(outside, ['/tmp/api.http']);
@@ -85,7 +83,7 @@ describe('file drop dispatch', () => {
     uninstall();
     expect(runtime.OnFileDropOff).toHaveBeenCalled();
     expect(host.removeEventListener).toHaveBeenCalledTimes(host.addEventListener.mock.calls.length);
-    expect(properties.has('--wails-drop-target')).toBe(false);
+    expect(attributes.has('data-file-drop-target')).toBe(false);
     dispatchFileDrop(outside, ['/tmp/c.http']);
     expect(fallback).toHaveBeenCalledTimes(3);
   });

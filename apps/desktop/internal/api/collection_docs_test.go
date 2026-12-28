@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	wails "github.com/wailsapp/wails/v2/pkg/runtime"
+	wails "github.com/stormhop/kurlo/apps/desktop/internal/wailsruntime"
 )
 
 func TestDocsBuildFromYAML(t *testing.T) {

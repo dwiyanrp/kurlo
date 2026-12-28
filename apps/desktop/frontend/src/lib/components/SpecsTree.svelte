@@ -188,7 +188,7 @@
   </div>
 {/snippet}
 
-<div class="apispec-sidebar" role="list" aria-label="Specs" bind:this={listEl} style={`--wails-drop-target: drop; min-height: ${visible.totalHeight}px`}>
+<div class="apispec-sidebar" role="list" aria-label="Specs" bind:this={listEl} data-file-drop-target style={`min-height: ${visible.totalHeight}px`}>
   <div class="sidebar-virtual-spacer" style={`height: ${visible.before}px`}></div>
   {#each visible.rows as row (row.key)}
     {#if row.spec}

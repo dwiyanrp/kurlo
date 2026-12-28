@@ -57,7 +57,7 @@
     <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label={`Clear ${ariaLabel.toLowerCase()}`} onclick={() => commit('')}><AddCloseIcon /></button>
   </div>
 {:else if choosing}
-  <div class="spec-choice" bind:this={root} style="--wails-drop-target: drop">
+  <div class="spec-choice" bind:this={root} data-file-drop-target>
     <Select size="md" floating searchable={specs.length > 8} {ariaLabel} value="" options={[{ value: '', label: placeholder }, ...specs.map(item => ({ value: specReference(item.id), label: item.name })), { value: 'file', label: 'Choose a file…', separated: true }]} onChange={next => void pick(next)} />
   </div>
 {:else}

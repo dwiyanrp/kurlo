@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	secretmgr "github.com/stormhop/kurlo/apps/desktop/internal/secrets"
-	"github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/stormhop/kurlo/apps/desktop/internal/wailsruntime"
 )
 
 type SecretEnvVariable struct {

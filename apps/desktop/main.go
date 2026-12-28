@@ -7,13 +7,8 @@ import (
 	"runtime"
 
 	"github.com/stormhop/kurlo/apps/desktop/internal/api"
-	"github.com/wailsapp/wails/v2"
-	"github.com/wailsapp/wails/v2/pkg/menu"
-	"github.com/wailsapp/wails/v2/pkg/menu/keys"
-	"github.com/wailsapp/wails/v2/pkg/options"
-	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
-	"github.com/wailsapp/wails/v2/pkg/options/mac"
-	winopts "github.com/wailsapp/wails/v2/pkg/options/windows"
+	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
 //go:embed all:frontend/dist
@@ -58,8 +53,7 @@ func main() {
 	}
 
 	app := api.NewApp()
-	err := wails.Run(buildAppOptions(app, assets))
-	if err != nil {
+	if err := runDesktopApp(app, assets); err != nil {
 		println("Error:", err.Error())
 	}
 }
@@ -74,113 +68,158 @@ func framelessWindow(goos string) bool {
 	return goos == "windows" || goos == "linux"
 }
 
-func buildAppOptions(app *api.App, frontendAssets embed.FS) *options.App {
-	bgR, bgG, bgB, bgA := api.InitialWindowBackgroundRGBA()
+func runDesktopApp(app *api.App, frontendAssets embed.FS) error {
+	wailsApp := application.New(buildAppOptions(app, frontendAssets))
+	window := wailsApp.Window.NewWithOptions(buildWindowOptions())
+	window.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+		if app.BeforeClose(wailsApp.Context()) {
+			e.Cancel()
+			return
+		}
+		if hideWindowOnClose(runtime.GOOS) {
+			e.Cancel()
+			window.Hide()
+		}
+	})
+	window.OnWindowEvent(events.Common.WindowFilesDropped, func(e *application.WindowEvent) {
+		payload := map[string]any{"files": e.Context().DroppedFiles()}
+		if details := e.Context().DropTargetDetails(); details != nil {
+			payload["x"] = details.X
+			payload["y"] = details.Y
+		}
+		wailsApp.Event.Emit("wails:file-drop", payload)
+	})
+	wailsApp.Event.OnApplicationEvent(events.Mac.ApplicationShouldHandleReopen, func(*application.ApplicationEvent) {
+		window.Show()
+	})
+	if menu := buildMenu(app); menu != nil {
+		wailsApp.Menu.SetApplicationMenu(menu)
+	}
+	return wailsApp.Run()
+}
 
-	return &options.App{
-		Title:             "Kurlo",
-		Width:             1280,
-		Height:            820,
-		MinWidth:          1120,
-		MinHeight:         680,
-		HideWindowOnClose: hideWindowOnClose(runtime.GOOS),
-		Frameless:         framelessWindow(runtime.GOOS),
-		AssetServer: &assetserver.Options{
-			Assets: frontendAssets,
+func buildAppOptions(app *api.App, frontendAssets embed.FS) application.Options {
+	return application.Options{
+		Name:        "Kurlo",
+		Description: "Cross-platform desktop API client",
+		Services:    []application.Service{application.NewService(app)},
+		Assets: application.AssetOptions{
+			Handler: application.BundledAssetFileServer(frontendAssets),
 		},
-		DragAndDrop:      &options.DragAndDrop{EnableFileDrop: true},
-		BackgroundColour: options.NewRGBA(bgR, bgG, bgB, bgA),
-		Menu:             buildMenu(app),
-		OnStartup:        app.Startup,
-		OnBeforeClose:    app.BeforeClose,
-		OnShutdown:       app.Shutdown,
-		SingleInstanceLock: newSingleInstanceLock(func() {
+		SingleInstance: newSingleInstanceLock(func() {
 			app.Show()
 		}),
-		Mac: &mac.Options{
-			TitleBar: &mac.TitleBar{
-				TitlebarAppearsTransparent: true,
-				HideTitle:                  true,
-				HideTitleBar:               false,
-				FullSizeContent:            true,
-				UseToolbar:                 false,
-			},
-			WebviewIsTransparent: true,
-			WindowIsTranslucent:  false,
-		},
-		Windows: buildWindowsOptions(api.InitialWindowResolvedTheme()),
-		Bind: []interface{}{
-			app,
+		Mac: application.MacOptions{
+			ApplicationShouldTerminateAfterLastWindowClosed: false,
 		},
 	}
 }
 
-func newSingleInstanceLock(showExistingWindow func()) *options.SingleInstanceLock {
+func buildWindowOptions() application.WebviewWindowOptions {
+	bgR, bgG, bgB, bgA := api.InitialWindowBackgroundRGBA()
+	return application.WebviewWindowOptions{
+		Name:             "main",
+		Title:            "Kurlo",
+		Width:            1280,
+		Height:           820,
+		MinWidth:         1120,
+		MinHeight:        680,
+		Frameless:        framelessWindow(runtime.GOOS),
+		URL:              "/",
+		EnableFileDrop:   true,
+		BackgroundColour: application.NewRGBA(bgR, bgG, bgB, bgA),
+		Mac: application.MacWindow{
+			TitleBar: application.MacTitleBarHidden,
+			Backdrop: application.MacBackdropTransparent,
+		},
+		Windows: buildWindowsOptions(api.InitialWindowResolvedTheme()),
+	}
+}
+
+func newSingleInstanceLock(showExistingWindow func()) *application.SingleInstanceOptions {
 	if showExistingWindow == nil {
 		showExistingWindow = func() {}
 	}
-	return &options.SingleInstanceLock{
-		UniqueId: kurloSingleInstanceID,
-		OnSecondInstanceLaunch: func(_ options.SecondInstanceData) {
+	return &application.SingleInstanceOptions{
+		UniqueID: kurloSingleInstanceID,
+		OnSecondInstanceLaunch: func(_ application.SecondInstanceData) {
 			showExistingWindow()
 		},
 	}
 }
 
-func buildWindowsOptions(resolvedTheme string) *winopts.Options {
-	theme := winopts.Dark
+func buildWindowsOptions(resolvedTheme string) application.WindowsWindow {
+	theme := application.Dark
 	if resolvedTheme == "light" {
-		theme = winopts.Light
+		theme = application.Light
 	}
-	return &winopts.Options{
+	return application.WindowsWindow{
 		Theme: theme,
-		CustomTheme: &winopts.ThemeSettings{
-			DarkModeTitleBar:           winopts.RGB(12, 12, 14),
-			DarkModeTitleBarInactive:   winopts.RGB(17, 17, 19),
-			DarkModeTitleText:          winopts.RGB(236, 236, 239),
-			DarkModeTitleTextInactive:  winopts.RGB(133, 133, 142),
-			DarkModeBorder:             winopts.RGB(45, 45, 50),
-			DarkModeBorderInactive:     winopts.RGB(34, 34, 38),
-			LightModeTitleBar:          winopts.RGB(247, 247, 248),
-			LightModeTitleBarInactive:  winopts.RGB(241, 241, 243),
-			LightModeTitleText:         winopts.RGB(23, 23, 26),
-			LightModeTitleTextInactive: winopts.RGB(107, 107, 116),
-			LightModeBorder:            winopts.RGB(223, 223, 228),
-			LightModeBorderInactive:    winopts.RGB(236, 236, 239),
+		CustomTheme: application.ThemeSettings{
+			DarkModeActive: &application.WindowTheme{
+				TitleBarColour:  application.NewRGBPtr(12, 12, 14),
+				TitleTextColour: application.NewRGBPtr(236, 236, 239),
+				BorderColour:    application.NewRGBPtr(45, 45, 50),
+			},
+			DarkModeInactive: &application.WindowTheme{
+				TitleBarColour:  application.NewRGBPtr(17, 17, 19),
+				TitleTextColour: application.NewRGBPtr(133, 133, 142),
+				BorderColour:    application.NewRGBPtr(34, 34, 38),
+			},
+			LightModeActive: &application.WindowTheme{
+				TitleBarColour:  application.NewRGBPtr(247, 247, 248),
+				TitleTextColour: application.NewRGBPtr(23, 23, 26),
+				BorderColour:    application.NewRGBPtr(223, 223, 228),
+			},
+			LightModeInactive: &application.WindowTheme{
+				TitleBarColour:  application.NewRGBPtr(241, 241, 243),
+				TitleTextColour: application.NewRGBPtr(107, 107, 116),
+				BorderColour:    application.NewRGBPtr(236, 236, 239),
+			},
 		},
 	}
 }
 
-func viewMenu(app *api.App) *menu.MenuItem {
-	return menu.SubMenu("View", menu.NewMenuFromItems(
-		menu.Text("Actual Size", keys.CmdOrCtrl("0"), func(_ *menu.CallbackData) { app.MenuZoom("reset") }),
-		menu.Text("Zoom In", keys.CmdOrCtrl("="), func(_ *menu.CallbackData) { app.MenuZoom("in") }),
-		menu.Text("Zoom Out", keys.CmdOrCtrl("-"), func(_ *menu.CallbackData) { app.MenuZoom("out") }),
-	))
+func addViewMenu(m *application.Menu, app *api.App) {
+	view := m.AddSubmenu("View")
+	view.Add("Actual Size").SetAccelerator("CmdOrCtrl+0").OnClick(func(*application.Context) { app.MenuZoom("reset") })
+	view.Add("Zoom In").SetAccelerator("CmdOrCtrl+=").OnClick(func(*application.Context) { app.MenuZoom("in") })
+	view.Add("Zoom Out").SetAccelerator("CmdOrCtrl+-").OnClick(func(*application.Context) { app.MenuZoom("out") })
 }
 
-func buildMenu(app *api.App) *menu.Menu {
+func buildMenu(app *api.App) *application.Menu {
 	return buildMenuFor(app, runtime.GOOS)
 }
 
-func buildMenuFor(app *api.App, goos string) *menu.Menu {
+func addMacAppMenu(m *application.Menu) {
+	appMenu := m.AddSubmenu("Kurlo")
+	appMenu.AddRole(application.About)
+	appMenu.AddSeparator()
+	appMenu.AddRole(application.ServicesMenu)
+	appMenu.AddSeparator()
+	appMenu.AddRole(application.Hide)
+	appMenu.AddRole(application.HideOthers)
+	appMenu.AddRole(application.UnHide)
+	appMenu.AddSeparator()
+	appMenu.AddRole(application.Quit)
+}
+
+func buildMenuFor(app *api.App, goos string) *application.Menu {
 	if goos == "darwin" {
-		return menu.NewMenuFromItems(
-			menu.AppMenu(),
-			menu.EditMenu(),
-			viewMenu(app),
-			menu.WindowMenu(),
-		)
+		m := application.NewMenu()
+		addMacAppMenu(m)
+		m.AddRole(application.EditMenu)
+		addViewMenu(m, app)
+		m.AddRole(application.WindowMenu)
+		return m
 	}
 	if goos == "linux" {
 		return nil
 	}
 
-	appMenu := menu.NewMenu()
-
+	appMenu := application.NewMenu()
 	kurlo := appMenu.AddSubmenu("Kurlo")
-	kurlo.AddText("Quit", keys.CmdOrCtrl("q"), func(_ *menu.CallbackData) { app.Quit() })
-	appMenu.Append(viewMenu(app))
-
+	kurlo.Add("Quit").SetAccelerator("CmdOrCtrl+Q").OnClick(func(*application.Context) { app.Quit() })
+	addViewMenu(appMenu, app)
 	return appMenu
 }

@@ -2,26 +2,32 @@ package main
 
 import (
 	"embed"
+	"os"
 	"slices"
 	"testing"
 
 	"github.com/stormhop/kurlo/apps/desktop/internal/api"
-	"github.com/wailsapp/wails/v2/pkg/menu"
-	"github.com/wailsapp/wails/v2/pkg/options"
-	winopts "github.com/wailsapp/wails/v2/pkg/options/windows"
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
+
+// TestMain installs a global application instance because Wails v3's built-in
+// menu roles resolve labels and click handlers through the global app.
+func TestMain(m *testing.M) {
+	application.New(application.Options{Name: "Kurlo"})
+	os.Exit(m.Run())
+}
 
 func TestBuildAppOptionsEnablesSingleInstanceLock(t *testing.T) {
 	app := api.NewApp()
 	opts := buildAppOptions(app, embed.FS{})
 
-	if opts.SingleInstanceLock == nil {
+	if opts.SingleInstance == nil {
 		t.Fatalf("expected single instance lock to be configured")
 	}
-	if got := opts.SingleInstanceLock.UniqueId; got != kurloSingleInstanceID {
+	if got := opts.SingleInstance.UniqueID; got != kurloSingleInstanceID {
 		t.Fatalf("expected single instance id %q, got %q", kurloSingleInstanceID, got)
 	}
-	if opts.SingleInstanceLock.OnSecondInstanceLaunch == nil {
+	if opts.SingleInstance.OnSecondInstanceLaunch == nil {
 		t.Fatalf("expected second instance launch callback to be configured")
 	}
 }
@@ -32,9 +38,9 @@ func TestSingleInstanceLockShowsExistingWindowOnSecondLaunch(t *testing.T) {
 		calls++
 	})
 
-	lock.OnSecondInstanceLaunch(options.SecondInstanceData{
-		Args:             []string{"--activate"},
-		WorkingDirectory: t.TempDir(),
+	lock.OnSecondInstanceLaunch(application.SecondInstanceData{
+		Args:       []string{"--activate"},
+		WorkingDir: t.TempDir(),
 	})
 
 	if calls != 1 {
@@ -43,13 +49,13 @@ func TestSingleInstanceLockShowsExistingWindowOnSecondLaunch(t *testing.T) {
 }
 
 func TestBuildWindowsOptionsUsesResolvedTheme(t *testing.T) {
-	if got := buildWindowsOptions("dark").Theme; got != winopts.Dark {
+	if got := buildWindowsOptions("dark").Theme; got != application.Dark {
 		t.Fatalf("expected dark Windows titlebar theme, got %v", got)
 	}
-	if got := buildWindowsOptions("light").Theme; got != winopts.Light {
+	if got := buildWindowsOptions("light").Theme; got != application.Light {
 		t.Fatalf("expected light Windows titlebar theme, got %v", got)
 	}
-	if buildWindowsOptions("dark").CustomTheme == nil {
+	if buildWindowsOptions("dark").CustomTheme.DarkModeActive == nil {
 		t.Fatalf("expected Windows custom titlebar colors to be configured")
 	}
 }
@@ -76,20 +82,34 @@ func TestLinuxAndWindowsDrawTheirOwnTitleBar(t *testing.T) {
 	}
 }
 
+func menuItems(menu *application.Menu) []*application.MenuItem {
+	if menu == nil {
+		return nil
+	}
+	var items []*application.MenuItem
+	for i := 0; ; i++ {
+		item := menu.ItemAt(i)
+		if item == nil {
+			return items
+		}
+		items = append(items, item)
+	}
+}
+
 func TestLinuxHasNoMenuBar(t *testing.T) {
 	if got := buildMenuFor(api.NewApp(), "linux"); got != nil {
-		t.Fatalf("expected no GTK menu bar on Linux, got %d items", len(got.Items))
+		t.Fatalf("expected no GTK menu bar on Linux, got %d items", len(menuItems(got)))
 	}
 }
 
 func TestMacMenuKeepsZoom(t *testing.T) {
 	var labels []string
-	for _, item := range buildMenuFor(api.NewApp(), "darwin").Items {
-		if item.SubMenu == nil {
+	for _, item := range menuItems(buildMenuFor(api.NewApp(), "darwin")) {
+		if item.GetSubmenu() == nil {
 			continue
 		}
-		for _, sub := range item.SubMenu.Items {
-			labels = append(labels, sub.Label)
+		for _, sub := range menuItems(item.GetSubmenu()) {
+			labels = append(labels, sub.Label())
 		}
 	}
 	for _, want := range []string{"Zoom In", "Zoom Out", "Actual Size"} {
@@ -102,16 +122,16 @@ func TestMacMenuKeepsZoom(t *testing.T) {
 func TestNonMacMenuOffersNoWayToHideTheWindow(t *testing.T) {
 	for _, goos := range []string{"windows"} {
 		var labels []string
-		var walk func(items []*menu.MenuItem)
-		walk = func(items []*menu.MenuItem) {
+		var walk func(items []*application.MenuItem)
+		walk = func(items []*application.MenuItem) {
 			for _, item := range items {
-				labels = append(labels, item.Label)
-				if item.SubMenu != nil {
-					walk(item.SubMenu.Items)
+				labels = append(labels, item.Label())
+				if sub := item.GetSubmenu(); sub != nil {
+					walk(menuItems(sub))
 				}
 			}
 		}
-		walk(buildMenuFor(api.NewApp(), goos).Items)
+		walk(menuItems(buildMenuFor(api.NewApp(), goos)))
 
 		for _, label := range labels {
 			if label == "Hide Window" || label == "Show Window" {

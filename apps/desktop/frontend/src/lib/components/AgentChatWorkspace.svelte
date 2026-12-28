@@ -845,7 +845,7 @@
             {:else if approvals.length && agentStore.liveInActiveChat}
               <div class="agent-status agent-status-wait" role="status"><span class="agent-status-dot"></span>{agentStore.driver === 'codex' ? 'Codex' : agentStore.driver === 'claude-code' ? 'Claude Code' : 'The agent'} is waiting for your approval</div>
             {/if}
-            <div class="agent-composer-box" class:disabled={workspaceBlocked} bind:this={composerBox} style:--wails-drop-target={attachmentDisabled ? 'none' : 'drop'}>
+            <div class="agent-composer-box" class:disabled={workspaceBlocked} bind:this={composerBox} data-file-drop-target={attachmentDisabled ? undefined : ''}>
               <textarea
                 class="agent-input"
                 rows="1"
@@ -1734,7 +1734,7 @@
   .agent-composer-box:has(.agent-input:focus) {
     border-color: var(--accent-border-48);
   }
-  .agent-composer-box:global(.wails-drop-target-active) {
+  .agent-composer-box:global(.file-drop-target-active) {
     border-color: var(--accent);
   }
   .agent-composer-box.disabled {
