@@ -43,6 +43,13 @@ describe('request file editor', () => {
     expect(foldable(editor(), body.from, body.to)).toBeTruthy();
   });
 
+  it('protects managed fields beyond the initially parsed part of a large file', () => {
+    const big = 'version: 1\nrequest:\n  bodyContent: |\n    ' + 'x'.repeat(5000) + '\n  "id": demo # stable\n';
+    const state = editor(big);
+    const id = big.indexOf('demo');
+    expect(edit(state, { from: id + 2, insert: 'q' }).doc.toString()).toBe(big);
+  });
+
   it('keeps absent managed fields out of sparse files while allowing nested fields with the same name', () => {
     expect(edit(editor(), { from: source.length, insert: '  collectionId: core' }).doc.toString()).toBe(source);
     expect(edit(editor(), { from: source.length, insert: '  id: duplicate' }).doc.toString()).toBe(source);

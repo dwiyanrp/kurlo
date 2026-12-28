@@ -1,5 +1,5 @@
 import { yamlLanguage } from '@codemirror/lang-yaml';
-import { DocInput, syntaxTree } from '@codemirror/language';
+import { DocInput, syntaxTree, syntaxTreeAvailable } from '@codemirror/language';
 import { EditorState, Prec, StateEffect, Text } from '@codemirror/state';
 import { Decoration, ViewPlugin, WidgetType, type EditorView, type ViewUpdate } from '@codemirror/view';
 import { TreeFragment, type ChangedRange, type SyntaxNode, type Tree } from '@lezer/common';
@@ -84,7 +84,12 @@ export function requestFileEditor(savedContent: () => string, onHint: (message: 
   let lastSaved: string | undefined;
   let originals = new Map<string, string>();
 
-  function currentFields(state: EditorState) {
+  function fullTree(state: EditorState) {
+    if (syntaxTreeAvailable(state, state.doc.length)) return syntaxTree(state);
+    return yamlLanguage.parser.parse(new DocInput(state.doc));
+  }
+
+  function currentFields(state: EditorState, tree = fullTree(state)) {
     const saved = savedContent();
     if (saved !== lastSaved) {
       lastSaved = saved;
@@ -92,7 +97,7 @@ export function requestFileEditor(savedContent: () => string, onHint: (message: 
       const fields = managedFields(doc, yamlLanguage.parser.parse(new DocInput(doc)));
       originals = new Map(fields.map(field => [field.key, field.value]));
     }
-    return managedFields(state.doc, syntaxTree(state));
+    return managedFields(state.doc, tree);
   }
 
   function marks(view: EditorView) {
@@ -123,10 +128,10 @@ export function requestFileEditor(savedContent: () => string, onHint: (message: 
     }, { decorations: plugin => plugin.decorations }),
     EditorState.transactionFilter.of(tr => {
       if (!tr.docChanged || !(tr.isUserEvent('input') || tr.isUserEvent('delete') || tr.isUserEvent('move'))) return tr;
-      const before = currentFields(tr.startState);
+      const previousTree = fullTree(tr.startState);
+      const before = currentFields(tr.startState, previousTree);
       const touched = before.filter(field => originals.get(field.key) === field.value && tr.changes.touchesRange(field.from, field.to));
       const changes: ChangedRange[] = [];
-      const previousTree = syntaxTree(tr.startState);
       let editsKey = false;
       tr.changes.iterChanges((fromA, toA, fromB, toB, inserted) => {
         changes.push({ fromA, toA, fromB, toB });
