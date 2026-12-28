@@ -14,18 +14,7 @@
     className = '',
     children,
     ...rest
-  }: Omit<HTMLAttributes<HTMLElement>, 'title' | 'class' | 'children'> & {
-    title: string | Snippet;
-    description?: string | Snippet;
-    note?: string;
-    noteMuted?: boolean;
-    element?: 'label' | 'div';
-    grouped?: boolean;
-    tall?: boolean;
-    titleId?: string;
-    className?: string;
-    children?: Snippet;
-  } = $props();
+  }: Omit<HTMLAttributes<HTMLElement>, 'title' | 'class' | 'children'> & { title: string | Snippet; description?: string | Snippet; note?: string; noteMuted?: boolean; element?: 'label' | 'div'; grouped?: boolean; tall?: boolean; titleId?: string; className?: string; children?: Snippet } = $props();
 </script>
 
 <svelte:element this={element} class={['settings-row', !grouped && 'settings-row-split', tall && 'settings-row-tall', className]} {...rest}>

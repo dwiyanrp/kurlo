@@ -2,7 +2,7 @@
   "tabWidth": 2,
   "singleQuote": true,
   "semi": true,
-  "printWidth": 250,
+  "printWidth": 300,
   "objectWrap": "collapse",
   "trailingComma": "all",
   "arrowParens": "avoid",

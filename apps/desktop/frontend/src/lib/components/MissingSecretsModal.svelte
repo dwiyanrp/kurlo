@@ -31,8 +31,8 @@
     </div>
     <div class="missing-secrets-body">
       <p id="missing-secrets-intro">
-        Secret values stay on the device where they were entered and never go into Git, so {secrets.length === 1 ? 'one secret this workspace uses is' : `${secrets.length} secrets this workspace uses are`} not on this computer yet. Fill in the ones you
-        need now; anything left empty can be added later where it is used.
+        Secret values stay on the device where they were entered and never go into Git, so {secrets.length === 1 ? 'one secret this workspace uses is' : `${secrets.length} secrets this workspace uses are`} not on this computer yet. Fill in the ones you need now; anything left empty can be added later
+        where it is used.
       </p>
       <div class="missing-secrets-groups">
         {#each groups as group (group.key)}
@@ -49,21 +49,11 @@
                   </svg>
                 {:else if group.kind === 'environment'}
                   <svg width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="none">
-                    <path d="M4 3h8M4 8h8M4 13h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" /><circle cx="6" cy="3" r="1.4" fill="currentColor" /><circle cx="10" cy="8" r="1.4" fill="currentColor" /><circle
-                      cx="7"
-                      cy="13"
-                      r="1.4"
-                      fill="currentColor"
-                    />
+                    <path d="M4 3h8M4 8h8M4 13h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" /><circle cx="6" cy="3" r="1.4" fill="currentColor" /><circle cx="10" cy="8" r="1.4" fill="currentColor" /><circle cx="7" cy="13" r="1.4" fill="currentColor" />
                   </svg>
                 {:else if group.kind === 'cookies'}
                   <svg width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="none">
-                    <circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.3" /><circle cx="6" cy="6.5" r="0.9" fill="currentColor" /><circle cx="9.8" cy="9.5" r="0.9" fill="currentColor" /><circle
-                      cx="6.5"
-                      cy="10.2"
-                      r="0.7"
-                      fill="currentColor"
-                    />
+                    <circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.3" /><circle cx="6" cy="6.5" r="0.9" fill="currentColor" /><circle cx="9.8" cy="9.5" r="0.9" fill="currentColor" /><circle cx="6.5" cy="10.2" r="0.7" fill="currentColor" />
                   </svg>
                 {:else}
                   <svg width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="none">

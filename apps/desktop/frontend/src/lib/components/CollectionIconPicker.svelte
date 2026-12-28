@@ -96,15 +96,7 @@
   }
 </script>
 
-<div
-  class="menu icon-picker"
-  {@attach fromAction(position)}
-  {@attach fromAction(trapFocus, () => ({ restoreFocus: false }))}
-  role="dialog"
-  aria-label={collection.folderPath ? 'Folder icon and color' : 'Collection icon and color'}
-  tabindex="-1"
-  onkeydown={onKeydown}
->
+<div class="menu icon-picker" {@attach fromAction(position)} {@attach fromAction(trapFocus, () => ({ restoreFocus: false }))} role="dialog" aria-label={collection.folderPath ? 'Folder icon and color' : 'Collection icon and color'} tabindex="-1" onkeydown={onKeydown}>
   <div class="picker-head">
     <CollectionIcon {collection} size="1.1875rem" />
     <span>{collection.name}</span>
@@ -115,15 +107,7 @@
   <div class="picker-label">Color</div>
   <div class="colors" role="group" aria-label="Color">
     {#each colors as color (color)}
-      <button
-        class="btn btn-icon swatch"
-        type="button"
-        style:--swatch={collectionIconColors[color]}
-        aria-label={color[0].toUpperCase() + color.slice(1)}
-        aria-pressed={draft.value.color === color}
-        tabindex={draft.value.color === color ? 0 : -1}
-        onclick={() => preview({ ...draft.value, color })}
-      >
+      <button class="btn btn-icon swatch" type="button" style:--swatch={collectionIconColors[color]} aria-label={color[0].toUpperCase() + color.slice(1)} aria-pressed={draft.value.color === color} tabindex={draft.value.color === color ? 0 : -1} onclick={() => preview({ ...draft.value, color })}>
         <span>
           {#if draft.value.color === color}<CheckIcon />{/if}
         </span>
@@ -133,27 +117,8 @@
   <div class="picker-label">Icon</div>
   <div class="icons" role="group" aria-label="Icon">
     {#each icons as icon (icon)}
-      <button
-        class="btn btn-icon"
-        type="button"
-        data-autofocus={draft.value.icon === icon ? '' : undefined}
-        aria-label={icon}
-        aria-pressed={draft.value.icon === icon}
-        tabindex={draft.value.icon === icon ? 0 : -1}
-        onclick={() => preview({ ...draft.value, icon })}
-      >
-        <svg
-          width="1.125rem"
-          height="1.125rem"
-          style:color={draft.value.icon === icon ? collectionIconColors[draft.value.color] : undefined}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.85"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
+      <button class="btn btn-icon" type="button" data-autofocus={draft.value.icon === icon ? '' : undefined} aria-label={icon} aria-pressed={draft.value.icon === icon} tabindex={draft.value.icon === icon ? 0 : -1} onclick={() => preview({ ...draft.value, icon })}>
+        <svg width="1.125rem" height="1.125rem" style:color={draft.value.icon === icon ? collectionIconColors[draft.value.color] : undefined} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d={collectionIconPaths[icon]} />
         </svg>
       </button>

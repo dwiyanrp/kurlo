@@ -159,10 +159,7 @@
     modelQuery = '';
     if (!external && !usingClaude && connection) void aiConnectionsStore.loadModels(connection.id);
     await tick();
-    const current =
-      panel?.querySelector<HTMLButtonElement>('.agent-model-option[aria-checked="true"]:not(:disabled)') ??
-      panel?.querySelector<HTMLButtonElement>('[data-pick][aria-checked="true"]:not(:disabled)') ??
-      panel?.querySelector<HTMLButtonElement>('[data-pick]:not(:disabled)');
+    const current = panel?.querySelector<HTMLButtonElement>('.agent-model-option[aria-checked="true"]:not(:disabled)') ?? panel?.querySelector<HTMLButtonElement>('[data-pick][aria-checked="true"]:not(:disabled)') ?? panel?.querySelector<HTMLButtonElement>('[data-pick]:not(:disabled)');
     current?.focus({ preventScroll: true });
     reveal(current);
   }
@@ -272,16 +269,7 @@
 {/snippet}
 
 <div class="agent-picker" onfocusout={onFocusOut}>
-  <button
-    class={['agent-picker-trigger', { open }]}
-    type="button"
-    bind:this={trigger}
-    aria-haspopup="dialog"
-    aria-expanded={open}
-    aria-label={`Agent: ${external ? 'Codex' : usingClaude ? 'Claude Code' : 'Kurlo agent'} · ${summary}`}
-    onclick={() => void toggle()}
-    {disabled}
-  >
+  <button class={['agent-picker-trigger', { open }]} type="button" bind:this={trigger} aria-haspopup="dialog" aria-expanded={open} aria-label={`Agent: ${external ? 'Codex' : usingClaude ? 'Claude Code' : 'Kurlo agent'} · ${summary}`} onclick={() => void toggle()} {disabled}>
     {#if external || usingClaude}
       <span class={['agent-glyph agent-glyph-codex', { 'agent-glyph-claude': usingClaude }]} aria-hidden="true">
         <AgentGlyph driver={usingClaude ? 'claude-code' : 'codex'} />
@@ -333,15 +321,7 @@
           {/if}
           {#if claude.usable}
             <div role="radiogroup" aria-label="Claude Code">
-              <button
-                class={['menu-item agent-pick-option agent-pick-connection', { selected: usingClaude }]}
-                type="button"
-                role="radio"
-                aria-checked={usingClaude}
-                data-pick
-                disabled={lockedMode !== null && lockedMode !== 'claude'}
-                onclick={pickClaude}
-              >
+              <button class={['menu-item agent-pick-option agent-pick-connection', { selected: usingClaude }]} type="button" role="radio" aria-checked={usingClaude} data-pick disabled={lockedMode !== null && lockedMode !== 'claude'} onclick={pickClaude}>
                 <span class="agent-glyph agent-glyph-codex agent-glyph-claude agent-glyph-lg" aria-hidden="true">
                   <AgentGlyph driver="claude-code" size="1rem" />
                 </span>
@@ -378,15 +358,7 @@
             <div role="radiogroup" aria-label="Kurlo agent model">
               {#each connections as item (item.id)}
                 {const selected = $derived(!external && !usingClaude && item.id === connection?.id)}
-                <button
-                  class={['menu-item agent-pick-option agent-pick-connection', { selected }]}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  data-pick
-                  disabled={lockedMode !== null && lockedMode !== 'kurlo'}
-                  onclick={() => pickConnection(item.id)}
-                >
+                <button class={['menu-item agent-pick-option agent-pick-connection', { selected }]} type="button" role="radio" aria-checked={selected} data-pick disabled={lockedMode !== null && lockedMode !== 'kurlo'} onclick={() => pickConnection(item.id)}>
                   <span class="agent-glyph agent-glyph-lg agent-glyph-kind" aria-hidden="true">
                     <AiProviderIcon kind={item.kind} />
                   </span>

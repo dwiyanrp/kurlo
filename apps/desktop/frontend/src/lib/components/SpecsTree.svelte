@@ -15,14 +15,7 @@
   import { uiScale } from '../uiScale';
   import type { ApiSpec, ApiSpecSource } from '../types/models';
 
-  let {
-    workspaceBlocked = false,
-    filter = '',
-    scrollTop,
-    viewportHeight,
-    overscan,
-    showCollection,
-  }: { workspaceBlocked?: boolean; filter?: string; scrollTop: number; viewportHeight: number; overscan: number; showCollection: (collectionId: string) => void | Promise<void> } = $props();
+  let { workspaceBlocked = false, filter = '', scrollTop, viewportHeight, overscan, showCollection }: { workspaceBlocked?: boolean; filter?: string; scrollTop: number; viewportHeight: number; overscan: number; showCollection: (collectionId: string) => void | Promise<void> } = $props();
 
   type SpecsRow = { key: string; height: number; source: ApiSpecSource; spec?: ApiSpec };
 
@@ -124,13 +117,7 @@
   {const attention = $derived(apiSpecGroupAttention(specs.map(specAttention)))}
   {const sourceKey = $derived(`source:${source.id}`)}
   <div class={['apispec-sidebar-line', { active: view?.kind === 'source' && view.sourceId === source.id, 'menu-open': vm.openSpecMenuKey === sourceKey }]} oncontextmenu={event => openMenu(sourceKey, event)} role="listitem">
-    <button
-      class="collection-collapse"
-      type="button"
-      aria-expanded={!collapsed}
-      aria-label={collapsed ? `Show specs of ${apiSpecSourceLabel(source)}` : `Hide specs of ${apiSpecSourceLabel(source)}`}
-      onclick={() => specsTree.set([source.id], !collapsed)}
-    >
+    <button class="collection-collapse" type="button" aria-expanded={!collapsed} aria-label={collapsed ? `Show specs of ${apiSpecSourceLabel(source)}` : `Hide specs of ${apiSpecSourceLabel(source)}`} onclick={() => specsTree.set([source.id], !collapsed)}>
       <Chevron {collapsed} />
     </button>
     <button class="apispec-sidebar-row apispec-sidebar-source" type="button" {@attach fromAction(fixedPopover, () => ({ delay: TIP_DELAY_MS }))} onclick={() => vm.openApiSpecSource(source.id)}>
@@ -170,12 +157,7 @@
   {const status = $derived(vm.apiSpecStatusOf(spec.id))}
   {const linked = $derived(vm.collectionsForApiSpec(spec.id))}
   {const specKey = $derived(`spec:${spec.id}`)}
-  <div
-    class={['apispec-sidebar-line', { flat: filtering, active: view?.kind === 'reference' && view.specId === spec.id, 'menu-open': vm.openSpecMenuKey === specKey }]}
-    data-spec-id={spec.id}
-    oncontextmenu={event => openMenu(specKey, event)}
-    role="listitem"
-  >
+  <div class={['apispec-sidebar-line', { flat: filtering, active: view?.kind === 'reference' && view.specId === spec.id, 'menu-open': vm.openSpecMenuKey === specKey }]} data-spec-id={spec.id} oncontextmenu={event => openMenu(specKey, event)} role="listitem">
     <button class="apispec-sidebar-row apispec-sidebar-spec" type="button" {@attach fromAction(fixedPopover, () => ({ delay: TIP_DELAY_MS }))} onclick={() => vm.openApiReference({ specId: spec.id })}>
       <span class="apispec-sidebar-kind" aria-hidden="true">{kindLabel(spec)}</span>
       <span class="apispec-sidebar-name apispec-sidebar-titled">

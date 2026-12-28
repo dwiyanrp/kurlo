@@ -13,9 +13,7 @@
   const groups = $derived(agentActivityGroups(activity.entries));
   const filtered = $derived(Boolean(activity.text.trim() || activity.client));
   type ActivityRow = { key: string; height: number; kind: 'group'; label: string } | { key: string; height: number; kind: 'entry'; entry: AgentActivitySummary };
-  const rows = $derived(
-    groups.flatMap(group => [{ key: `group:${group.label}`, height: 22, kind: 'group', label: group.label } as ActivityRow, ...group.entries.map(entry => ({ key: `entry:${entry.id}`, height: 52.5, kind: 'entry', entry }) as ActivityRow)]),
-  );
+  const rows = $derived(groups.flatMap(group => [{ key: `group:${group.label}`, height: 22, kind: 'group', label: group.label } as ActivityRow, ...group.entries.map(entry => ({ key: `entry:${entry.id}`, height: 52.5, kind: 'entry', entry }) as ActivityRow)]));
 
   function open(id: string) {
     vm.openAgentTab();

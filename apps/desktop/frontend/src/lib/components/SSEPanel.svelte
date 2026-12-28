@@ -69,19 +69,7 @@
 
   function saveSseState(id: string) {
     if (!id) return;
-    vm.streamPanelStates.set(id, {
-      searchQuery,
-      searchOpen,
-      filter: eventFilter,
-      responseTab: sseTab === 'headers' ? 'headers' : 'messages',
-      topicFilter: '',
-      atTop,
-      following: atTop,
-      expandedIds: [...expandedIds].map(String),
-      visibleCount: visibleEventCount,
-      listScrollTop,
-      secondaryScrollTop: 0,
-    });
+    vm.streamPanelStates.set(id, { searchQuery, searchOpen, filter: eventFilter, responseTab: sseTab === 'headers' ? 'headers' : 'messages', topicFilter: '', atTop, following: atTop, expandedIds: [...expandedIds].map(String), visibleCount: visibleEventCount, listScrollTop, secondaryScrollTop: 0 });
   }
 
   $effect.pre(() => {
@@ -485,14 +473,7 @@
               {/if}
             </div>
           {/each}
-          <ShowMore
-            older
-            className="sse-pagination-row"
-            shown={visibleReversedEvents.length}
-            total={filteredEvents.length}
-            step={REALTIME_PAGE_SIZE}
-            onmore={() => (visibleEventCount = Math.min(filteredEvents.length, visibleEventCount + REALTIME_PAGE_SIZE))}
-          />
+          <ShowMore older className="sse-pagination-row" shown={visibleReversedEvents.length} total={filteredEvents.length} step={REALTIME_PAGE_SIZE} onmore={() => (visibleEventCount = Math.min(filteredEvents.length, visibleEventCount + REALTIME_PAGE_SIZE))} />
           {#if received > events.length}
             <div class="show-more sse-pagination-row stream-dropped-note">
               {droppedSummary(events.length, received, 'event')}

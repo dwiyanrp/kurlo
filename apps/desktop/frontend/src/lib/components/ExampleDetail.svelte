@@ -47,14 +47,7 @@
   <div class="examples-detail-head">
     <label class="examples-field">
       <span>Status</span>
-      <input
-        class="field field-md examples-status-input"
-        type="number"
-        min="100"
-        max="599"
-        value={example.response.statusCode}
-        oninput={event => vm.updateExampleResponse(example.id, { statusCode: Number((event.currentTarget as HTMLInputElement).value) || 0 })}
-      />
+      <input class="field field-md examples-status-input" type="number" min="100" max="599" value={example.response.statusCode} oninput={event => vm.updateExampleResponse(example.id, { statusCode: Number((event.currentTarget as HTMLInputElement).value) || 0 })} />
     </label>
     <label class="examples-field examples-field-grow">
       <span>Status text</span>

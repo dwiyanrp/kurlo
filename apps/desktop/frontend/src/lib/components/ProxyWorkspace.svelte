@@ -432,14 +432,7 @@
           host = '';
           selection = new Set();
           exchanges.clear();
-          await api().StartProxyCapture!({
-            ...config,
-            systemProxy: systemProxyOn,
-            identifyProcess: support.identifyProcess && config.identifyProcess,
-            sslHosts,
-            certificate: config.service ? config.certificate : '',
-            key: config.service ? config.key : '',
-          });
+          await api().StartProxyCapture!({ ...config, systemProxy: systemProxyOn, identifyProcess: support.identifyProcess && config.identifyProcess, sslHosts, certificate: config.service ? config.certificate : '', key: config.service ? config.key : '' });
           settingsOpen = false;
         }
       } finally {
@@ -827,11 +820,7 @@
 <div class="mock-shell">
   <section class="mock-workspace capture" aria-label="Capture proxy">
     <header class="mock-head">
-      <PageHeader
-        className={status.running ? 'capture-live' : ''}
-        title="Capture proxy"
-        subtitle={rows.length ? `${rows.length} ${rows.length === 1 ? 'exchange' : 'exchanges'} ${status.source && !status.running ? `from ${status.source}` : 'recorded'}` : 'Record what your browser and apps send'}
-      >
+      <PageHeader className={status.running ? 'capture-live' : ''} title="Capture proxy" subtitle={rows.length ? `${rows.length} ${rows.length === 1 ? 'exchange' : 'exchanges'} ${status.source && !status.running ? `from ${status.source}` : 'recorded'}` : 'Record what your browser and apps send'}>
         {#snippet icon()}<ProxyIcon />{/snippet}
         {#snippet actions()}
           <button class="btn btn-secondary capture-settings-toggle" type="button" aria-label="Capture settings" aria-expanded={settingsOpen} disabled={!loaded} onclick={() => (settingsOpen = !settingsOpen)}>
@@ -1101,18 +1090,7 @@
       </div>
       {#if current}
         <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-        <div
-          class="panel-divider capture-split"
-          role="separator"
-          aria-orientation="horizontal"
-          aria-label="Resize details"
-          aria-valuemin={20}
-          aria-valuemax={80}
-          aria-valuenow={Math.round(split * 100)}
-          tabindex="0"
-          onpointerdown={startResize}
-          onkeydown={onSplitKeydown}
-        ></div>
+        <div class="panel-divider capture-split" role="separator" aria-orientation="horizontal" aria-label="Resize details" aria-valuemin={20} aria-valuemax={80} aria-valuenow={Math.round(split * 100)} tabindex="0" onpointerdown={startResize} onkeydown={onSplitKeydown}></div>
         <div class="capture-detail-wrap" style:flex-basis={`${split * 100}%`}>
           <ProxyExchangeDetail
             entry={current}

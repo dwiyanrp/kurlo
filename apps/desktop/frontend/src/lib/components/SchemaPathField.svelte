@@ -9,15 +9,7 @@
   import FilePathField from './FilePathField.svelte';
   import Select from './Select.svelte';
 
-  let {
-    value = $bindable(''),
-    kinds,
-    ariaLabel,
-    dialogTitle,
-    placeholder,
-    suggestions = [],
-    onchange,
-  }: { value?: string; kinds: ApiSpecKind[]; ariaLabel: string; dialogTitle: string; placeholder: string; suggestions?: VariableSuggestion[]; onchange?: (value: string) => void } = $props();
+  let { value = $bindable(''), kinds, ariaLabel, dialogTitle, placeholder, suggestions = [], onchange }: { value?: string; kinds: ApiSpecKind[]; ariaLabel: string; dialogTitle: string; placeholder: string; suggestions?: VariableSuggestion[]; onchange?: (value: string) => void } = $props();
 
   let root = $state<HTMLElement>();
   const specs = $derived((vm.workspaceApiSpecs()?.specs ?? []).filter(spec => kinds.includes(apiSpecKindOf(spec.kind))));

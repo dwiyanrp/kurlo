@@ -159,31 +159,11 @@
   </button>
   {#if open}
     <div class={['search-picker-menu', { 'search-picker-up': upward }]} bind:this={menu} role="dialog" aria-label={ariaLabel} tabindex="-1" onkeydown={onKeydown}>
-      <input
-        class="field search-picker-search"
-        bind:this={search}
-        bind:value={query}
-        oninput={() => (highlighted = 0)}
-        placeholder={searchPlaceholder}
-        aria-label={searchPlaceholder.replace(/…$/, '')}
-        autocomplete="off"
-        spellcheck="false"
-        autocorrect="off"
-        autocapitalize="none"
-      />
+      <input class="field search-picker-search" bind:this={search} bind:value={query} oninput={() => (highlighted = 0)} placeholder={searchPlaceholder} aria-label={searchPlaceholder.replace(/…$/, '')} autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" />
       {#if filtered.length}
         <div class="search-picker-list" bind:this={list} role="listbox" aria-label={ariaLabel} style:max-height={listMaxHeight || undefined}>
           {#each filtered as option, index (option.value)}
-            <button
-              class={['search-picker-option', { active: index === highlighted }]}
-              data-index={index}
-              role="option"
-              aria-selected={index === highlighted}
-              type="button"
-              tabindex="-1"
-              onmousemove={() => (highlighted = index)}
-              onclick={() => choose(option)}
-            >
+            <button class={['search-picker-option', { active: index === highlighted }]} data-index={index} role="option" aria-selected={index === highlighted} type="button" tabindex="-1" onmousemove={() => (highlighted = index)} onclick={() => choose(option)}>
               <span class="search-picker-option-label">
                 {#if option.color}<span class="env-color-dot" style:--env-color={option.color} aria-hidden="true"></span>{/if}{option.label}
               </span>

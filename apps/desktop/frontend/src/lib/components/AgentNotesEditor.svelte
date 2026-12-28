@@ -71,8 +71,7 @@
     </div>
     {#if !notes.exists && !notes.loading}
       <p class="agent-notes-intro">
-        There is no {AGENT_NOTES_FILE} in this workspace yet. Start from this example: the agent reads the file before every turn, and the entries under <strong>## Templates</strong> show up in the Templates menu. Keep the file in Git so the team shares
-        it.
+        There is no {AGENT_NOTES_FILE} in this workspace yet. Start from this example: the agent reads the file before every turn, and the entries under <strong>## Templates</strong> show up in the Templates menu. Keep the file in Git so the team shares it.
       </p>
     {/if}
     <div class="yaml-editor-body agent-notes-body">

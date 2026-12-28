@@ -5,16 +5,7 @@
   import { trapFocus } from '../a11y';
   import { portal } from '../portal';
 
-  let {
-    title,
-    subtitle = '',
-    submitLabel,
-    busy,
-    wide = false,
-    onSubmit,
-    onDismiss,
-    children,
-  }: { title: string; subtitle?: string; submitLabel: string; busy: boolean; wide?: boolean; onSubmit: () => void; onDismiss: () => void; children: Snippet } = $props();
+  let { title, subtitle = '', submitLabel, busy, wide = false, onSubmit, onDismiss, children }: { title: string; subtitle?: string; submitLabel: string; busy: boolean; wide?: boolean; onSubmit: () => void; onDismiss: () => void; children: Snippet } = $props();
 
   const id = `capture-dialog-${Math.random().toString(36).slice(2)}`;
 

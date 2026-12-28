@@ -1,20 +1,6 @@
 <script lang="ts">
   import AddCloseIcon from './AddCloseIcon.svelte';
-  import {
-    LOAD_PRESETS,
-    matchingLoadPreset,
-    executorDurationMs,
-    executorModel,
-    executorPeak,
-    executorTarget,
-    formatDuration,
-    parseDuration,
-    presetExecutor,
-    stagesToPolyline,
-    switchExecutorModel,
-    type LoadModel,
-    type LoadPreset,
-  } from '../loadPresets';
+  import { LOAD_PRESETS, matchingLoadPreset, executorDurationMs, executorModel, executorPeak, executorTarget, formatDuration, parseDuration, presetExecutor, stagesToPolyline, switchExecutorModel, type LoadModel, type LoadPreset } from '../loadPresets';
   import type { SavedRequest } from '../types/models';
   import { newEntityId, requestTabLabel } from '../utils';
   import type { LoadExecutor, LoadStage, LoadTest, LoadThreshold } from '../wire';
@@ -246,15 +232,7 @@
           </div>
           {#each executor.stages ?? [] as stage, index (index)}
             {const previous = $derived(index ? (executor.stages?.[index - 1]?.target ?? 0) : 0)}
-            <div
-              class={['loadtest-stage', { active: highlightedStage === index }]}
-              role="row"
-              tabindex="-1"
-              onmouseenter={() => (highlightedStage = index)}
-              onmouseleave={() => (highlightedStage = -1)}
-              onfocusin={() => (highlightedStage = index)}
-              onfocusout={() => (highlightedStage = -1)}
-            >
+            <div class={['loadtest-stage', { active: highlightedStage === index }]} role="row" tabindex="-1" onmouseenter={() => (highlightedStage = index)} onmouseleave={() => (highlightedStage = -1)} onfocusin={() => (highlightedStage = index)} onfocusout={() => (highlightedStage = -1)}>
               <span role="cell" class="loadtest-stage-name">{index + 1}<small>{previous} → {stage.target}</small></span>
               <span role="cell">
                 <input
@@ -271,15 +249,7 @@
                 />
               </span>
               <span role="cell">
-                <input
-                  class="field field-mono loadtest-number"
-                  type="number"
-                  min="0"
-                  value={stage.target}
-                  aria-label={`Stage ${index + 1} target`}
-                  {disabled}
-                  oninput={event => (stage.target = Math.max(0, Math.round(Number(inputValue(event)) || 0)))}
-                />
+                <input class="field field-mono loadtest-number" type="number" min="0" value={stage.target} aria-label={`Stage ${index + 1} target`} {disabled} oninput={event => (stage.target = Math.max(0, Math.round(Number(inputValue(event)) || 0)))} />
               </span>
               <span role="cell">
                 <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label={`Remove stage ${index + 1}`} {disabled} onclick={() => removeStage(index)}>
@@ -360,12 +330,7 @@
         </div>
       {/if}
       <LoadValidationMessages
-        problems={problems.filter(
-          problem =>
-            !problem.startsWith('Threshold ') &&
-            !problem.startsWith('Stage ') &&
-            ![amountProblem, 'Set how long the test runs.', 'Set how many virtual users to prepare.', 'The virtual user limit is lower than the number prepared.'].includes(problem),
-        )}
+        problems={problems.filter(problem => !problem.startsWith('Threshold ') && !problem.startsWith('Stage ') && ![amountProblem, 'Set how long the test runs.', 'Set how many virtual users to prepare.', 'The virtual user limit is lower than the number prepared.'].includes(problem))}
       />
     </div>
   </section>

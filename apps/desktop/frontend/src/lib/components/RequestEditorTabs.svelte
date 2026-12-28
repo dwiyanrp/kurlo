@@ -26,19 +26,7 @@
     assertionCount = 0,
     exampleCount = 0,
     varCount = 0,
-  }: {
-    requestTab: RequestTab;
-    onselect: (tab: RequestTab) => void;
-    requestType?: RequestType;
-    method?: string;
-    paramsCount: number;
-    authConfigured: boolean;
-    headerCount: number;
-    scriptLineCount: number;
-    assertionCount?: number;
-    exampleCount?: number;
-    varCount?: number;
-  } = $props();
+  }: { requestTab: RequestTab; onselect: (tab: RequestTab) => void; requestType?: RequestType; method?: string; paramsCount: number; authConfigured: boolean; headerCount: number; scriptLineCount: number; assertionCount?: number; exampleCount?: number; varCount?: number } = $props();
 
   let compactMenuOpen = $state(false);
   let compact = $state(false);
@@ -181,14 +169,7 @@
   </div>
 
   <div class="request-tab-compact-menu" onfocusout={closeCompactMenuOnFocusOut}>
-    <button
-      class={['field select-trigger request-tab-compact-trigger', { open: compactMenuOpen }]}
-      type="button"
-      aria-label="Request section"
-      aria-haspopup="listbox"
-      aria-expanded={compactMenuOpen}
-      onclick={() => (compactMenuOpen = !compactMenuOpen)}
-    >
+    <button class={['field select-trigger request-tab-compact-trigger', { open: compactMenuOpen }]} type="button" aria-label="Request section" aria-haspopup="listbox" aria-expanded={compactMenuOpen} onclick={() => (compactMenuOpen = !compactMenuOpen)}>
       <span class="request-tab-compact-label">{activeTabItem.label}</span>
       {#if activeTabItem.badge}
         <span class={['badge', { 'badge-on': activeTabItem.badgeKind === 'on' }]}>{activeTabItem.badge}</span>

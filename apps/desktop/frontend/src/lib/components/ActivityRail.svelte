@@ -123,9 +123,7 @@
     <button class="activity-rail-btn" type="button" aria-label="Settings" onclick={() => openSettings('general')}>
       <svg width="1.125rem" height="1.125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z" />
-        <path
-          d="M19.6 13.5a7.8 7.8 0 0 0 0-3l2-1.45-2-3.46-2.42 1a8 8 0 0 0-2.6-1.5L14.25 2h-4.5l-.33 3.08a8 8 0 0 0-2.6 1.5l-2.42-1-2 3.46 2 1.45a7.8 7.8 0 0 0 0 3l-2 1.45 2 3.46 2.42-1a8 8 0 0 0 2.6 1.5l.33 3.08h4.5l.33-3.08a8 8 0 0 0 2.6-1.5l2.42 1 2-3.46-2-1.45z"
-        />
+        <path d="M19.6 13.5a7.8 7.8 0 0 0 0-3l2-1.45-2-3.46-2.42 1a8 8 0 0 0-2.6-1.5L14.25 2h-4.5l-.33 3.08a8 8 0 0 0-2.6 1.5l-2.42-1-2 3.46 2 1.45a7.8 7.8 0 0 0 0 3l-2 1.45 2 3.46 2.42-1a8 8 0 0 0 2.6 1.5l.33 3.08h4.5l.33-3.08a8 8 0 0 0 2.6-1.5l2.42 1 2-3.46-2-1.45z" />
       </svg>
     </button>
   </div>

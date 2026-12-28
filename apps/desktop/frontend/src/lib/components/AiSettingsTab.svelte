@@ -149,17 +149,7 @@
     </SettingRow>
 
     <SettingRow title="HTTP proxy" description="Leave empty to use the system proxy.">
-      <input
-        class="field field-mono kv-input setting-proxy"
-        type="text"
-        placeholder="http://localhost:8080"
-        bind:value={vm.proxyUrl}
-        spellcheck="false"
-        autocomplete="off"
-        oninput={() => vm.markRequestSettingOverride('proxyUrl')}
-        autocorrect="off"
-        autocapitalize="none"
-      />
+      <input class="field field-mono kv-input setting-proxy" type="text" placeholder="http://localhost:8080" bind:value={vm.proxyUrl} spellcheck="false" autocomplete="off" oninput={() => vm.markRequestSettingOverride('proxyUrl')} autocorrect="off" autocapitalize="none" />
     </SettingRow>
   </div>
 </div>

@@ -171,17 +171,7 @@
     <Chevron />
   </button>
   {#if open}
-    <div
-      class={['ai-combo-menu', { 'ai-combo-up': upward }]}
-      bind:this={menu}
-      style={menuStyle}
-      style:height={fixedHeight || undefined}
-      role="dialog"
-      aria-label={ariaLabel}
-      tabindex="-1"
-      onkeydown={onKeydown}
-      onwheel={event => event.stopPropagation()}
-    >
+    <div class={['ai-combo-menu', { 'ai-combo-up': upward }]} bind:this={menu} style={menuStyle} style:height={fixedHeight || undefined} role="dialog" aria-label={ariaLabel} tabindex="-1" onkeydown={onKeydown} onwheel={event => event.stopPropagation()}>
       <input class="field ai-combo-search" bind:this={search} bind:value={() => query, filterModels} placeholder="Filter models…" aria-label="Filter models" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" />
       {#if loading}
         <div class="ai-combo-loading">

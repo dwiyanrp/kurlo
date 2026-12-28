@@ -16,10 +16,7 @@
   const doc = $derived(operationDocument(vm.graphqlQuery));
   const active = $derived(doc?.operations.find(op => op.name?.value === vm.graphqlOperationName) ?? (!vm.graphqlOperationName && doc?.operations.length === 1 ? doc.operations[0] : undefined));
   const root = $derived(schema.roots[active?.operation ?? 'query']);
-  const choices = $derived([
-    ...(doc?.operations ?? []).map((op, i) => ({ value: String(i), label: op.name ? `${op.operation} ${op.name.value}` : op.operation })),
-    ...Object.keys(schema.roots).map(kind => ({ value: '+' + kind, label: `New ${kind}…` })),
-  ]);
+  const choices = $derived([...(doc?.operations ?? []).map((op, i) => ({ value: String(i), label: op.name ? `${op.operation} ${op.name.value}` : op.operation })), ...Object.keys(schema.roots).map(kind => ({ value: '+' + kind, label: `New ${kind}…` }))]);
   const branches = $derived.by(() => {
     const map = new SvelteMap<string, Branch[]>();
     for (const [name, type] of schema.types) {

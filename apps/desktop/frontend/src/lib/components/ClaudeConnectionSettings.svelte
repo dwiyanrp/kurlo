@@ -18,21 +18,7 @@
   const ready = $derived(status.authenticated && !status.error);
   const signedOut = $derived(status.connected && status.installed && !status.authenticated && !status.error);
   const label = $derived(
-    claude.signingIn
-      ? 'Signing in…'
-      : status.error && status.installed
-        ? 'Unavailable'
-        : status.connected && ready
-          ? 'Connected'
-          : signedOut
-            ? 'Signed out'
-            : status.authenticated
-              ? 'Signed in'
-              : status.installed
-                ? 'CLI detected'
-                : claude.loaded
-                  ? 'Not installed'
-                  : 'Not checked',
+    claude.signingIn ? 'Signing in…' : status.error && status.installed ? 'Unavailable' : status.connected && ready ? 'Connected' : signedOut ? 'Signed out' : status.authenticated ? 'Signed in' : status.installed ? 'CLI detected' : claude.loaded ? 'Not installed' : 'Not checked',
   );
   const quotaWindows = $derived(agentQuotaWindows(status.rateLimits ?? []));
   const options = $derived(claude.models.map(item => ({ value: item.id, label: item.name || item.id })));

@@ -338,16 +338,7 @@
         </div>
         <div class="loadtest-actions">
           {#if runningHere}<span class="loadtest-locked">Editing is locked while k6 runs</span>{/if}
-          <Select
-            className="loadtest-environment"
-            ariaLabel="Environment"
-            value={draft.settings.environment ?? ''}
-            options={environmentOptions}
-            searchable={environmentOptions.length > 8}
-            searchPlaceholder="Filter environments…"
-            disabled={editingLocked}
-            onChange={setEnvironment}
-          />
+          <Select className="loadtest-environment" ariaLabel="Environment" value={draft.settings.environment ?? ''} options={environmentOptions} searchable={environmentOptions.length > 8} searchPlaceholder="Filter environments…" disabled={editingLocked} onChange={setEnvironment} />
           <div class={['loadtest-run-split', { running: runningHere }]}>
             {#if runningHere}
               <button class="btn btn-secondary btn-danger loadtest-run-action" type="button" disabled={run.stopping} onclick={onStop}>
@@ -361,15 +352,7 @@
                 Run with k6
               </button>
             {/if}
-            <button
-              class={[['btn ', runningHere ? 'btn-secondary' : 'btn-primary', ' loadtest-run-caret'].join(''), { open: runMenuOpen }]}
-              type="button"
-              bind:this={runMenuTrigger}
-              aria-label="More run options"
-              aria-haspopup="menu"
-              aria-expanded={runMenuOpen}
-              onclick={() => void toggleRunMenu()}
-            >
+            <button class={[['btn ', runningHere ? 'btn-secondary' : 'btn-primary', ' loadtest-run-caret'].join(''), { open: runMenuOpen }]} type="button" bind:this={runMenuTrigger} aria-label="More run options" aria-haspopup="menu" aria-expanded={runMenuOpen} onclick={() => void toggleRunMenu()}>
               <svg width="0.75rem" height="0.75rem" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="m4 6 4 4 4-4" />
               </svg>

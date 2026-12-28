@@ -7,19 +7,7 @@
   import BirdSpinner from './BirdSpinner.svelte';
   import Select from './Select.svelte';
   import { trapFocus } from '../a11y';
-  import {
-    inspectApiSpecFolder,
-    inspectApiSpecRepo,
-    openDirectoryDialog,
-    openFileDialog,
-    readApiSpecFile,
-    resolveApiSpecFilePath,
-    sendHttpRequest,
-    type ApiSpecCandidate,
-    type ApiSpecFilePath,
-    type ApiSpecFolderInfo,
-    type ApiSpecRepoInfo,
-  } from '../backend';
+  import { inspectApiSpecFolder, inspectApiSpecRepo, openDirectoryDialog, openFileDialog, readApiSpecFile, resolveApiSpecFilePath, sendHttpRequest, type ApiSpecCandidate, type ApiSpecFilePath, type ApiSpecFolderInfo, type ApiSpecRepoInfo } from '../backend';
   import { addFileDropZone } from '../fileDrop';
   import { detectImportSource } from '../importSource';
   import { emptyAuthConfig, emptyHttpRequest } from '../wire';
@@ -184,13 +172,7 @@
   const scanned = $derived(info?.tag ? `tag ${info.tag}` : (info?.branch ?? ''));
   const ignoreChanged = $derived(Boolean(existingSource) && apiSpecIgnoreList(existingSource?.ignore).join('\n') !== apiSpecIgnoreList(ignored).join('\n'));
   const canAdd = $derived(
-    !saving &&
-      !refreshing &&
-      (mode === 'git'
-        ? Boolean(info && !info.error && !repoChanged && (chosen.length ? follow !== 'tag' || (tag && info.tag === tag) : ignoreChanged))
-        : folderMode
-          ? Boolean(!folderLoading && folder && !folder.error && chosen.length)
-          : Boolean(address.trim())),
+    !saving && !refreshing && (mode === 'git' ? Boolean(info && !info.error && !repoChanged && (chosen.length ? follow !== 'tag' || (tag && info.tag === tag) : ignoreChanged)) : folderMode ? Boolean(!folderLoading && folder && !folder.error && chosen.length) : Boolean(address.trim())),
   );
 
   function isTaken(candidate: ApiSpecCandidate) {
@@ -317,13 +299,7 @@
         const paths = apiSpecProtoPaths(protoPaths);
         const { protoPaths: _paths, ...base } =
           existingSource ??
-          ({
-            id: apiSpecId(apiSpecSourceLabel({ id: '', name: '', git: repo.trim() }), taken),
-            name: apiSpecSourceLabel({ id: '', name: '', git: repo.trim() }),
-            git: repo.trim(),
-            follow,
-            ...(follow !== 'tag' && branch && branch !== info.defaultBranch ? { branch } : {}),
-          } as ApiSpecSource);
+          ({ id: apiSpecId(apiSpecSourceLabel({ id: '', name: '', git: repo.trim() }), taken), name: apiSpecSourceLabel({ id: '', name: '', git: repo.trim() }), git: repo.trim(), follow, ...(follow !== 'tag' && branch && branch !== info.defaultBranch ? { branch } : {}) } as ApiSpecSource);
         const source: ApiSpecSource = withApiSpecIgnore({ ...base, ...(paths.length ? { protoPaths: paths } : {}) }, ignored);
         if (!chosen.length) {
           if (await vm.saveWorkspaceApiSpecs(withApiSpecSource(vm.workspaceApiSpecs(), source, []))) vm.closeAddApiSpecs();
@@ -566,11 +542,7 @@
             {:else if follow === 'tag'}Specs are pinned to a git tag. Kurlo tells you when a newer tag appears.
             {:else}Specs follow every commit on {branch}.{/if}
           </p>
-          {@render candidateList(
-            `Specs found on ${scanned}`,
-            `No OpenAPI, .proto or AsyncAPI files on this ${info.tag ? 'tag' : 'branch'}.`,
-            'Kurlo looked at the first 400 YAML and JSON files and 5,000 .proto files only. Specs in the other files are not listed.',
-          )}
+          {@render candidateList(`Specs found on ${scanned}`, `No OpenAPI, .proto or AsyncAPI files on this ${info.tag ? 'tag' : 'branch'}.`, 'Kurlo looked at the first 400 YAML and JSON files and 5,000 .proto files only. Specs in the other files are not listed.')}
           {#if kinds.includes('proto')}
             <label class="apispec-add-field">
               <span>Proto import paths</span>
@@ -595,16 +567,7 @@
         <label class="apispec-add-field">
           <span>{mode === 'url' ? 'Spec URL' : 'Spec file or folder'}</span>
           <span class="apispec-add-inline">
-            <input
-              class="field field-mono"
-              placeholder={mode === 'url' ? 'https://partner.example.com/openapi.json' : 'contracts/payments.yaml'}
-              bind:value={address}
-              onkeydown={submitOnEnter}
-              autocomplete="off"
-              autocorrect="off"
-              autocapitalize="none"
-              spellcheck="false"
-            />
+            <input class="field field-mono" placeholder={mode === 'url' ? 'https://partner.example.com/openapi.json' : 'contracts/payments.yaml'} bind:value={address} onkeydown={submitOnEnter} autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" />
             {#if mode === 'file'}
               <button class="btn btn-secondary" type="button" onclick={chooseFile}>Choose file…</button>
               <button class="btn btn-secondary" type="button" onclick={chooseFolder}>Choose folder…</button>
@@ -615,8 +578,7 @@
           <p class="apispec-add-hint">May use {'{{variables}}'} from the active environment.</p>
         {:else}
           <p class="apispec-add-hint">
-            Choose or drop a file or a folder, or type its path. In a folder Kurlo finds every spec, subfolders included, and adds each one you pick as its own file. A path relative to the workspace folder works on every clone; <code>../</code> may
-            leave it within the same Git repository. May use {'{{variables}}'}
+            Choose or drop a file or a folder, or type its path. In a folder Kurlo finds every spec, subfolders included, and adds each one you pick as its own file. A path relative to the workspace folder works on every clone; <code>../</code> may leave it within the same Git repository. May use {'{{variables}}'}
             from the active environment. Files the spec $refs are read too.
           </p>
           {#if filePath?.unresolved}
@@ -627,11 +589,7 @@
             {:else if folder?.error}
               <Notice>{folder.error}</Notice>
             {:else if folder}
-              {@render candidateList(
-                `Specs found in ${folder.path}`,
-                'No OpenAPI, .proto or AsyncAPI files in this folder.',
-                'The folder is large: Kurlo looked at the first 400 YAML and JSON files and 5,000 .proto files only. Specs in the other files are not listed.',
-              )}
+              {@render candidateList(`Specs found in ${folder.path}`, 'No OpenAPI, .proto or AsyncAPI files in this folder.', 'The folder is large: Kurlo looked at the first 400 YAML and JSON files and 5,000 .proto files only. Specs in the other files are not listed.')}
             {/if}
           {:else if filePath}
             <p class="apispec-add-hint apispec-add-path" data-state={filePath.exists ? 'found' : 'missing'}>

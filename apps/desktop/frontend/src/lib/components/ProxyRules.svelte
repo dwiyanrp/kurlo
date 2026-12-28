@@ -13,16 +13,7 @@
     onMove,
     onDelete,
     onClose,
-  }: {
-    rules: ProxyRule[];
-    busy: boolean;
-    onAdd: (kind: RuleKind) => void;
-    onEdit: (rule: ProxyRule) => void;
-    onToggle: (rule: ProxyRule, enabled: boolean) => void;
-    onMove: (rule: ProxyRule, offset: number) => void;
-    onDelete: (rule: ProxyRule) => void;
-    onClose: () => void;
-  } = $props();
+  }: { rules: ProxyRule[]; busy: boolean; onAdd: (kind: RuleKind) => void; onEdit: (rule: ProxyRule) => void; onToggle: (rule: ProxyRule, enabled: boolean) => void; onMove: (rule: ProxyRule, offset: number) => void; onDelete: (rule: ProxyRule) => void; onClose: () => void } = $props();
 
   let confirming = $state('');
 
@@ -53,14 +44,7 @@
   <ul class="capture-rules-list">
     {#each rules as rule, index (rule.id)}
       <li class={['capture-rule', { off: !rule.enabled }]}>
-        <Switch
-          standalone
-          className="capture-rule-switch"
-          checked={rule.enabled}
-          disabled={busy}
-          aria-label={`${rule.enabled ? 'Turn off' : 'Turn on'} ${rule.name || rule.url}`}
-          onchange={event => onToggle(rule, (event.currentTarget as HTMLInputElement).checked)}
-        />
+        <Switch standalone className="capture-rule-switch" checked={rule.enabled} disabled={busy} aria-label={`${rule.enabled ? 'Turn off' : 'Turn on'} ${rule.name || rule.url}`} onchange={event => onToggle(rule, (event.currentTarget as HTMLInputElement).checked)} />
         <button class="capture-rule-main" type="button" disabled={busy} onclick={() => onEdit(rule)}>
           <span class="capture-rule-title">
             <span class={['capture-rule-kind', { rewrite: rule.kind === 'rewrite' }]}>

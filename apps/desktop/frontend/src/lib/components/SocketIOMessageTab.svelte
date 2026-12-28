@@ -82,14 +82,7 @@
     {#if currentArg}
       <div class="sio-editor-area">
         <div class="sio-editor-toolbar">
-          <Select
-            className="raw-type-menu sio-type-menu"
-            size="sm"
-            ariaLabel="Argument type"
-            value={currentArg.bodyType}
-            options={RAW_BODY_TYPES.map(type => ({ value: type, label: bodyTypeLabel(type) }))}
-            onChange={type => vm.sioUpdateCurrentArg({ bodyType: type as RawBodyType })}
-          />
+          <Select className="raw-type-menu sio-type-menu" size="sm" ariaLabel="Argument type" value={currentArg.bodyType} options={RAW_BODY_TYPES.map(type => ({ value: type, label: bodyTypeLabel(type) }))} onChange={type => vm.sioUpdateCurrentArg({ bodyType: type as RawBodyType })} />
 
           {#if currentArg.bodyType === 'binary'}
             <Select

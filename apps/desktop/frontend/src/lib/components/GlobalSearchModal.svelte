@@ -57,9 +57,7 @@
   let list: HTMLDivElement;
   let selectedIndex = $state(0);
   let parsed = $derived(parsePaletteQuery(query));
-  let requestItems = $derived<Item[]>(
-    parsed.commandsOnly ? [] : results.slice(0, parsed.text ? MAX_REQUESTS : EMPTY_QUERY_REQUESTS).map((request, index) => ({ kind: 'request', key: `request:${request.id}`, heading: index === 0 ? 'Requests' : '', request })),
-  );
+  let requestItems = $derived<Item[]>(parsed.commandsOnly ? [] : results.slice(0, parsed.text ? MAX_REQUESTS : EMPTY_QUERY_REQUESTS).map((request, index) => ({ kind: 'request', key: `request:${request.id}`, heading: index === 0 ? 'Requests' : '', request })));
   let commandItems = $derived.by<Item[]>(() => {
     const matched = filterPaletteCommands(commands, parsed.text);
     const grouped = parsed.text ? matched : [...matched].sort((a, b) => groupOrder(a) - groupOrder(b));

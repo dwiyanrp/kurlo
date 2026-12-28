@@ -5,14 +5,7 @@
 
   type BadgeVariant = 'sidebar' | 'tab' | 'search';
 
-  let {
-    request,
-    method = '',
-    requestType = 'http',
-    url = '',
-    variant = 'sidebar',
-    invalid = false,
-  }: { request?: Pick<SavedRequest, 'method' | 'requestType' | 'url'>; method?: string; requestType?: RequestType; url?: string; variant?: BadgeVariant; invalid?: boolean } = $props();
+  let { request, method = '', requestType = 'http', url = '', variant = 'sidebar', invalid = false }: { request?: Pick<SavedRequest, 'method' | 'requestType' | 'url'>; method?: string; requestType?: RequestType; url?: string; variant?: BadgeVariant; invalid?: boolean } = $props();
 
   function input() {
     return { method: request?.method ?? method, requestType: request?.requestType ?? requestType, url: request?.url ?? url };
@@ -30,13 +23,7 @@
 <span
   class={[
     ['request-kind-badge ', invalid ? '' : currentMethodClass].join(''),
-    {
-      'request-kind-badge--sidebar': variant === 'sidebar',
-      'request-kind-badge--tab': variant === 'tab',
-      'request-kind-badge--search': variant === 'search',
-      'request-kind-badge--protocol': !invalid && isProtocol,
-      'request-kind-badge--invalid': invalid,
-    },
+    { 'request-kind-badge--sidebar': variant === 'sidebar', 'request-kind-badge--tab': variant === 'tab', 'request-kind-badge--search': variant === 'search', 'request-kind-badge--protocol': !invalid && isProtocol, 'request-kind-badge--invalid': invalid },
   ]}
   aria-label={invalid ? 'Invalid request' : currentLabel}
 >

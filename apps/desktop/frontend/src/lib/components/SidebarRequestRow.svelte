@@ -150,10 +150,7 @@
 
 {const __cls0 = $derived(Boolean(req.workspaceDiagnostics?.length))}
 <div
-  class={[
-    'collection-request-wrap',
-    { dragging, selected, hovered: hovered === true, 'hover-managed': hovered !== undefined, 'in-folder': depth >= 0, active: req.id === activeRequestId && topView === 'request', editing: editingRequest, 'has-diagnostic': __cls0 },
-  ]}
+  class={['collection-request-wrap', { dragging, selected, hovered: hovered === true, 'hover-managed': hovered !== undefined, 'in-folder': depth >= 0, active: req.id === activeRequestId && topView === 'request', editing: editingRequest, 'has-diagnostic': __cls0 }]}
   data-selected={selected ? 'true' : undefined}
   data-sidebar-hover-key={menuKey}
   role="listitem"
@@ -269,12 +266,7 @@
       {#if requestSupportsCurl(req)}<button class="menu-item" type="button" onclick={() => copyRequestCurl(req.id)} {disabled}>
           <MenuIcon name="copy" />Copy as cURL
         </button>{/if}
-      {#if createLoadTestFromRequest && !req.isDraft && req.collectionId && (!req.requestType || req.requestType === 'http' || req.requestType === 'graphql')}<button
-          class="menu-item"
-          type="button"
-          onclick={() => createLoadTestFromRequest(req.id)}
-          {disabled}
-        >
+      {#if createLoadTestFromRequest && !req.isDraft && req.collectionId && (!req.requestType || req.requestType === 'http' || req.requestType === 'graphql')}<button class="menu-item" type="button" onclick={() => createLoadTestFromRequest(req.id)} {disabled}>
           <MenuIcon name="load" />Load test this request
         </button>{/if}
       {#if revealInFileManager && fileManagerLabel() && !req.isDraft}<button class="menu-item" type="button" onclick={() => revealInFileManager('request', req.id)}>

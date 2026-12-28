@@ -77,14 +77,7 @@
 
   <div class="docs-body">
     {#if editing}
-      <textarea
-        class="docs-textarea"
-        bind:this={textarea}
-        bind:value={vm.requestNotes}
-        onkeydown={onKeydown}
-        aria-label="Docs"
-        placeholder={'# What this request does\n\nWhen to call it, what it needs, example responses, edge cases, links.'}
-        spellcheck="false"></textarea>
+      <textarea class="docs-textarea" bind:this={textarea} bind:value={vm.requestNotes} onkeydown={onKeydown} aria-label="Docs" placeholder={'# What this request does\n\nWhen to call it, what it needs, example responses, edge cases, links.'} spellcheck="false"></textarea>
     {/if}
 
     <div class="docs-preview" aria-label="Docs preview" bind:this={previewEl}>

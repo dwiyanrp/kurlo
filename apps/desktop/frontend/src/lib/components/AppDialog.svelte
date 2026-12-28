@@ -180,15 +180,7 @@
       {#if richSelect}
         <div class={['dialog-choice-grid', { columns: choiceColumns }]} role="radiogroup" aria-label={dialog.title}>
           {#each dialog.options as opt, eachIndex (eachIndex)}
-            <button
-              class={['dialog-choice-card', { active: inputValue === opt.value, disabled: opt.disabled }]}
-              type="button"
-              role="radio"
-              aria-checked={inputValue === opt.value}
-              aria-disabled={opt.disabled}
-              disabled={opt.disabled}
-              onclick={() => onChooseOption(opt.value)}
-            >
+            <button class={['dialog-choice-card', { active: inputValue === opt.value, disabled: opt.disabled }]} type="button" role="radio" aria-checked={inputValue === opt.value} aria-disabled={opt.disabled} disabled={opt.disabled} onclick={() => onChooseOption(opt.value)}>
               {#if opt.icon}
                 <span class={['dialog-choice-kind', { protocol: opt.icon !== 'http' }]} aria-hidden="true">
                   {KIND_LABELS[opt.icon]}
@@ -223,15 +215,7 @@
           {#if selectOpen}
             <div class="menu dialog-select-menu" role="listbox">
               {#each dialog.options as opt, eachIndex (eachIndex)}
-                <button
-                  class={['menu-item', { active: inputValue === opt.value, disabled: opt.disabled }]}
-                  role="option"
-                  aria-selected={inputValue === opt.value}
-                  aria-disabled={opt.disabled}
-                  disabled={opt.disabled}
-                  type="button"
-                  onclick={() => onChooseOption(opt.value)}
-                >
+                <button class={['menu-item', { active: inputValue === opt.value, disabled: opt.disabled }]} role="option" aria-selected={inputValue === opt.value} aria-disabled={opt.disabled} disabled={opt.disabled} type="button" onclick={() => onChooseOption(opt.value)}>
                   <span class="dialog-select-check">
                     {#if inputValue === opt.value}<CheckIcon />{/if}
                   </span>

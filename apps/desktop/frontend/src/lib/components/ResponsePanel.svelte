@@ -554,56 +554,20 @@
         </div>
       </div>
       <div class="tab-bar response-mini-tabs" role="tablist" {@attach fromAction(tabListKeyboard)}>
-        <button class={['tab', { active: responseTab === 'body' }]} role="tab" aria-selected={responseTab === 'body'} aria-controls="response-panel-body" tabindex={responseTab === 'body' ? 0 : -1} onclick={() => setResponseTab('body')} type="button">
-          Body
-        </button>
+        <button class={['tab', { active: responseTab === 'body' }]} role="tab" aria-selected={responseTab === 'body'} aria-controls="response-panel-body" tabindex={responseTab === 'body' ? 0 : -1} onclick={() => setResponseTab('body')} type="button"> Body </button>
         {#if responsePreview.kind !== 'none'}
-          <button
-            class={['tab', { active: responseTab === 'preview' }]}
-            role="tab"
-            aria-selected={responseTab === 'preview'}
-            aria-controls="response-panel-preview"
-            tabindex={responseTab === 'preview' ? 0 : -1}
-            onclick={() => setResponseTab('preview')}
-            type="button"
-          >
-            Preview
-          </button>
+          <button class={['tab', { active: responseTab === 'preview' }]} role="tab" aria-selected={responseTab === 'preview'} aria-controls="response-panel-preview" tabindex={responseTab === 'preview' ? 0 : -1} onclick={() => setResponseTab('preview')} type="button"> Preview </button>
         {/if}
-        <button
-          class={['tab', { active: responseTab === 'headers' }]}
-          role="tab"
-          aria-selected={responseTab === 'headers'}
-          aria-controls="response-panel-headers"
-          tabindex={responseTab === 'headers' ? 0 : -1}
-          onclick={() => setResponseTab('headers')}
-          type="button"
-        >
+        <button class={['tab', { active: responseTab === 'headers' }]} role="tab" aria-selected={responseTab === 'headers'} aria-controls="response-panel-headers" tabindex={responseTab === 'headers' ? 0 : -1} onclick={() => setResponseTab('headers')} type="button">
           Headers{#if response.headers?.length}<span class="badge">{response.headers.length}</span>{/if}
         </button>
         {#if cookies.length}
-          <button
-            class={['tab', { active: responseTab === 'cookies' }]}
-            role="tab"
-            aria-selected={responseTab === 'cookies'}
-            aria-controls="response-panel-cookies"
-            tabindex={responseTab === 'cookies' ? 0 : -1}
-            onclick={() => setResponseTab('cookies')}
-            type="button"
-          >
+          <button class={['tab', { active: responseTab === 'cookies' }]} role="tab" aria-selected={responseTab === 'cookies'} aria-controls="response-panel-cookies" tabindex={responseTab === 'cookies' ? 0 : -1} onclick={() => setResponseTab('cookies')} type="button">
             Cookies<span class="badge">{cookies.length}</span>
           </button>
         {/if}
         {#if diffBaselineOptions.length}
-          <button
-            class={['tab', { active: responseTab === 'diff' }]}
-            role="tab"
-            aria-selected={responseTab === 'diff'}
-            aria-controls="response-panel-diff"
-            tabindex={responseTab === 'diff' ? 0 : -1}
-            onclick={() => setResponseTab('diff')}
-            type="button"
-          >
+          <button class={['tab', { active: responseTab === 'diff' }]} role="tab" aria-selected={responseTab === 'diff'} aria-controls="response-panel-diff" tabindex={responseTab === 'diff' ? 0 : -1} onclick={() => setResponseTab('diff')} type="button">
             Diff
             {#if responseDiffSummary && !responseDiffSummary.identical}
               <span class="badge badge-fail">{responseDiffSummary.added + responseDiffSummary.removed}</span>
@@ -611,28 +575,10 @@
           </button>
         {/if}
         {#if response.timeline?.length || response.sentRequests?.length}
-          <button
-            class={['tab', { active: responseTab === 'timeline' }]}
-            role="tab"
-            aria-selected={responseTab === 'timeline'}
-            aria-controls="response-panel-timeline"
-            tabindex={responseTab === 'timeline' ? 0 : -1}
-            onclick={() => setResponseTab('timeline')}
-            type="button"
-          >
-            Timeline
-          </button>
+          <button class={['tab', { active: responseTab === 'timeline' }]} role="tab" aria-selected={responseTab === 'timeline'} aria-controls="response-panel-timeline" tabindex={responseTab === 'timeline' ? 0 : -1} onclick={() => setResponseTab('timeline')} type="button"> Timeline </button>
         {/if}
         {#if response.testResult?.tests?.length || response.preRequestResult?.tests?.length || response.preRequestResult?.logs?.length || response.testResult?.logs?.length || response.preRequestResult?.error || response.testResult?.error}
-          <button
-            role="tab"
-            class={['tab tab-script', { active: responseTab === 'test-results' }]}
-            aria-selected={responseTab === 'test-results'}
-            aria-controls="response-panel-scripts"
-            tabindex={responseTab === 'test-results' ? 0 : -1}
-            onclick={() => setResponseTab('test-results')}
-            type="button"
-          >
+          <button role="tab" class={['tab tab-script', { active: responseTab === 'test-results' }]} aria-selected={responseTab === 'test-results'} aria-controls="response-panel-scripts" tabindex={responseTab === 'test-results' ? 0 : -1} onclick={() => setResponseTab('test-results')} type="button">
             Scripts
             {#if scriptProblems}
               <span class="badge badge-fail" aria-label={`${scriptProblems} script ${scriptProblems === 1 ? 'error' : 'errors'}`}>
@@ -670,14 +616,7 @@
           spellcheck={false}
         />
         {#each searchToggles as toggle (toggle.key)}
-          <button
-            class="btn btn-ghost btn-xs response-search-toggle response-search-toggle-{toggle.key}"
-            type="button"
-            aria-label={toggle.label}
-            aria-pressed={Boolean(vm.responseSearchOptions[toggle.key])}
-            onmousedown={event => event.preventDefault()}
-            onclick={() => toggleSearchOption(toggle.key)}
-          >
+          <button class="btn btn-ghost btn-xs response-search-toggle response-search-toggle-{toggle.key}" type="button" aria-label={toggle.label} aria-pressed={Boolean(vm.responseSearchOptions[toggle.key])} onmousedown={event => event.preventDefault()} onclick={() => toggleSearchOption(toggle.key)}>
             <span class="search-toggle-glyph">{toggle.text}</span>
           </button>
         {/each}
@@ -851,17 +790,7 @@
     {:else if responseTab === 'preview'}
       <ResponsePreviewPanel preview={responsePreview} {formatSize} />
     {:else if responseTab === 'diff'}
-      <ResponseDiffPanel
-        diff={responseDiffSummary}
-        previous={diffBaseline}
-        current={response}
-        baselineLabel={diffBaselineLabel}
-        options={diffBaselineOptions}
-        selectedId={diffBaselineExampleId}
-        stateKey={vm.activeRequestId}
-        onSelect={onSelectDiffBaseline}
-        onDismiss={clearResponseDiffBaseline}
-      />
+      <ResponseDiffPanel diff={responseDiffSummary} previous={diffBaseline} current={response} baselineLabel={diffBaselineLabel} options={diffBaselineOptions} selectedId={diffBaselineExampleId} stateKey={vm.activeRequestId} onSelect={onSelectDiffBaseline} onDismiss={clearResponseDiffBaseline} />
     {:else if responseTab === 'timeline'}
       <ResponseTimelinePanel sentRequests={response.sentRequests ?? []} connection={response.connection} timeline={response.timeline ?? []} stateKey={vm.activeRequestId} />
     {:else if responseTab === 'test-results'}

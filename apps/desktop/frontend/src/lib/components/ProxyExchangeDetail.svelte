@@ -19,8 +19,7 @@
     onRewrite,
     onSave,
     onDecrypt,
-  }: { entry: ProxyEntry; exchange: ProxyExchange | null; busy: boolean; decrypted: boolean; onReplay: () => void; onCopyCurl: () => void; onMapLocal: () => void; onRewrite: () => void; onSave: () => void; onDecrypt: (host: string) => void } =
-    $props();
+  }: { entry: ProxyEntry; exchange: ProxyExchange | null; busy: boolean; decrypted: boolean; onReplay: () => void; onCopyCurl: () => void; onMapLocal: () => void; onRewrite: () => void; onSave: () => void; onDecrypt: (host: string) => void } = $props();
 
   type Pane = 'response' | 'request' | 'frames';
   let pane = $state<Pane>('response');
@@ -32,11 +31,7 @@
   });
   const tunnel = $derived(entry.method === 'CONNECT');
   const tunnelHost = $derived(entry.host.toLowerCase().replace(/:443$/, ''));
-  const panes = $derived<Array<{ id: Pane; label: string }>>([
-    { id: 'response', label: 'Response' },
-    { id: 'request', label: 'Request' },
-    ...(entry.stream ? [{ id: 'frames' as Pane, label: entry.stream === 'WebSocket' ? 'Messages' : 'Events' }] : []),
-  ]);
+  const panes = $derived<Array<{ id: Pane; label: string }>>([{ id: 'response', label: 'Response' }, { id: 'request', label: 'Request' }, ...(entry.stream ? [{ id: 'frames' as Pane, label: entry.stream === 'WebSocket' ? 'Messages' : 'Events' }] : [])]);
   const activePane = $derived(panes.some(item => item.id === pane) ? pane : 'response');
   const message = $derived(exchange ? (activePane === 'request' ? exchange.request : exchange.response) : null);
   const headers = $derived(Object.entries(message?.headers || {}).flatMap(([key, values]) => values.map(value => ({ key, value }))));

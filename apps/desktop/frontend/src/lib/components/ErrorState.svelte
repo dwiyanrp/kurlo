@@ -1,15 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
-  let {
-    title,
-    message,
-    role = 'alert',
-    className = '',
-    onRetry,
-    retrying = false,
-    children,
-  }: { title: string; message: string; role?: 'alert' | 'textbox'; className?: string; onRetry?: () => void; retrying?: boolean; children?: Snippet } = $props();
+  let { title, message, role = 'alert', className = '', onRetry, retrying = false, children }: { title: string; message: string; role?: 'alert' | 'textbox'; className?: string; onRetry?: () => void; retrying?: boolean; children?: Snippet } = $props();
 </script>
 
 {#snippet shell()}

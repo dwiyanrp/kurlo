@@ -25,16 +25,5 @@
     <BulkEditToggle bind:active={vm.bulkEditTables.postVars} />
   </div>
 
-  <KvTable
-    bind:rows={vm.postResponseVars}
-    bulkEdit={vm.bulkEditTables.postVars}
-    onbulk={next => (vm.postResponseVars = next)}
-    keyLabel="Name"
-    valueLabel="Expression"
-    valuePlaceholder="res.body.token"
-    variables={false}
-    valueMono
-    rowLabel="variable"
-    className="request-vars-table"
-  />
+  <KvTable bind:rows={vm.postResponseVars} bulkEdit={vm.bulkEditTables.postVars} onbulk={next => (vm.postResponseVars = next)} keyLabel="Name" valueLabel="Expression" valuePlaceholder="res.body.token" variables={false} valueMono rowLabel="variable" className="request-vars-table" />
 {/if}

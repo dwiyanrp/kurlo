@@ -294,10 +294,7 @@
                 {const open = $derived(expanded.has(m.id))}
                 <div class={['sse-event-row', { 'sse-event-system': m.isSystem, 'sse-event-error': m.isError }]} data-testid="mqtt-message">
                   <button class="sse-event-main" type="button" disabled={m.isSystem} aria-expanded={m.isSystem ? undefined : open} onclick={() => !m.isSystem && toggle(m.id)}>
-                    <span
-                      class={['sse-event-arrow ws-event-arrow', { incoming: m.direction === 'incoming', outgoing: m.direction === 'outgoing', system: m.direction === 'system' }]}
-                      aria-label={m.direction === 'incoming' ? 'Received' : m.direction === 'outgoing' ? 'Sent' : 'Event'}
-                    >
+                    <span class={['sse-event-arrow ws-event-arrow', { incoming: m.direction === 'incoming', outgoing: m.direction === 'outgoing', system: m.direction === 'system' }]} aria-label={m.direction === 'incoming' ? 'Received' : m.direction === 'outgoing' ? 'Sent' : 'Event'}>
                       {#if m.direction === 'outgoing'}
                         <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none">
                           <path d="M6.5 11V2M3 5l3.5-3L10 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />

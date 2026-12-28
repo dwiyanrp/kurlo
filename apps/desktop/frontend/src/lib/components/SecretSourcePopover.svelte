@@ -227,17 +227,7 @@
           </label>
           <label class="secret-popover-field">
             <span>{info?.versionLabel ?? 'Version'}</span>
-            <input
-              class="field field-mono"
-              value={version}
-              placeholder={info?.versionPlaceholder ?? 'Latest'}
-              disabled={!info?.versionHint}
-              oninput={event => (version = inputValue(event))}
-              autocomplete="off"
-              spellcheck="false"
-              autocorrect="off"
-              autocapitalize="none"
-            />
+            <input class="field field-mono" value={version} placeholder={info?.versionPlaceholder ?? 'Latest'} disabled={!info?.versionHint} oninput={event => (version = inputValue(event))} autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" />
           </label>
         </div>
         {#if duplicate}

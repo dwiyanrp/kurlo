@@ -119,16 +119,7 @@
         {/if}
       </div>
       <div class="mcp-editor">
-        <CodeEditor
-          bind:value={vm.mcpArguments}
-          viewStateKey={vm.activeRequestId ? `mcp-args:${vm.activeRequestId}` : ''}
-          language="json"
-          fillHeight
-          validate={validateArguments}
-          ariaLabel="Tool arguments"
-          variableSuggestions={vm.variableSuggestions}
-          placeholder={'{\n  "key": "value"\n}'}
-        />
+        <CodeEditor bind:value={vm.mcpArguments} viewStateKey={vm.activeRequestId ? `mcp-args:${vm.activeRequestId}` : ''} language="json" fillHeight validate={validateArguments} ariaLabel="Tool arguments" variableSuggestions={vm.variableSuggestions} placeholder={'{\n  "key": "value"\n}'} />
       </div>
     </div>
   {:else}

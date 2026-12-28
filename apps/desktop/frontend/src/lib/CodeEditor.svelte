@@ -2,24 +2,7 @@
   import { tooltipHost } from './tooltipHost';
   import { stickyHoverTooltip } from './stickyHoverTooltip';
   import { mount, onMount, onDestroy, unmount, untrack } from 'svelte';
-  import {
-    Decoration,
-    EditorView,
-    GutterMarker,
-    ViewPlugin,
-    WidgetType,
-    drawSelection,
-    gutterLineClass,
-    tooltips,
-    hoverTooltip,
-    keymap,
-    placeholder as cmPlaceholder,
-    lineNumbers,
-    highlightActiveLine,
-    highlightActiveLineGutter,
-    type DecorationSet,
-    type ViewUpdate,
-  } from '@codemirror/view';
+  import { Decoration, EditorView, GutterMarker, ViewPlugin, WidgetType, drawSelection, gutterLineClass, tooltips, hoverTooltip, keymap, placeholder as cmPlaceholder, lineNumbers, highlightActiveLine, highlightActiveLineGutter, type DecorationSet, type ViewUpdate } from '@codemirror/view';
   import { EditorSelection, EditorState, Compartment, Prec, RangeSet, RangeSetBuilder, StateEffect, StateField, Transaction, type Extension } from '@codemirror/state';
   import { defaultKeymap, history, isolateHistory, historyKeymap, indentWithTab } from '@codemirror/commands';
   import { syntaxHighlighting, HighlightStyle, indentOnInput, bracketMatching, foldEffect, foldGutter, foldKeymap, StreamLanguage } from '@codemirror/language';
@@ -169,26 +152,12 @@
 
   function kurloTheme() {
     return EditorView.theme({
-      '&': {
-        backgroundColor: 'transparent',
-        color: 'var(--text)',
-        fontSize: prose ? 'var(--text-body)' : 'var(--code-editor-size, var(--text-code))',
-        fontFamily: prose ? 'var(--font-ui)' : 'var(--code-editor-font, var(--font-mono, ui-monospace, monospace))',
-        height: fillHeight ? '100%' : 'auto',
-      },
+      '&': { backgroundColor: 'transparent', color: 'var(--text)', fontSize: prose ? 'var(--text-body)' : 'var(--code-editor-size, var(--text-code))', fontFamily: prose ? 'var(--font-ui)' : 'var(--code-editor-font, var(--font-mono, ui-monospace, monospace))', height: fillHeight ? '100%' : 'auto' },
       '.cm-content': { padding: compact ? 'var(--space-2) 0 var(--space-2) var(--space-3)' : 'var(--space-2-5) 0 var(--space-2-5) var(--space-3)', caretColor: 'var(--accent)', minHeight: fillHeight ? '100%' : minHeight },
       '.cm-cursor': { borderLeftColor: 'var(--accent)' },
       '.cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground': { backgroundColor: 'var(--accent-mix-32)' },
       '.cm-line': { padding: '0 var(--space-3) 0 0', minHeight: compact ? '1.42em' : '1.65em' },
-      '.cm-scroller': {
-        overflow: 'auto',
-        ...(prose ? { overflowX: 'hidden' } : {}),
-        ...(fillHeight ? {} : { maxHeight: maxHeight }),
-        fontFamily: 'inherit',
-        lineHeight: compact ? '1.42' : '1.65',
-        overscrollBehavior: 'none',
-        scrollbarGutter: 'stable both-edges',
-      },
+      '.cm-scroller': { overflow: 'auto', ...(prose ? { overflowX: 'hidden' } : {}), ...(fillHeight ? {} : { maxHeight: maxHeight }), fontFamily: 'inherit', lineHeight: compact ? '1.42' : '1.65', overscrollBehavior: 'none', scrollbarGutter: 'stable both-edges' },
       '.cm-activeLine': { backgroundColor: 'color-mix(in srgb, var(--text) 4%, transparent)', boxShadow: 'calc(-1 * var(--space-3)) 0 0 0 color-mix(in srgb, var(--text) 4%, transparent)' },
       '.cm-activeLineGutter': { backgroundColor: 'color-mix(in srgb, var(--text) 5%, transparent)', color: 'var(--text-2)' },
       '&.cm-focused .cm-matchingBracket': { backgroundColor: 'var(--accent-dim)', outline: 'none', boxShadow: 'inset 0 -1px 0 var(--accent)' },
@@ -204,15 +173,7 @@
       '.cm-searchMatch': { backgroundColor: 'var(--accent-dim)', outline: '1px solid var(--accent)' },
       '.cm-selectionMatch': { backgroundColor: 'var(--accent-mix-16)' },
       '.cm-tooltip-lint': { padding: '0', margin: '0', minWidth: '11.25rem', maxWidth: '26.25rem' },
-      '.cm-diagnostic': {
-        padding: 'var(--space-2) var(--space-2-5)',
-        borderLeft: '3px solid transparent',
-        whiteSpace: 'pre-wrap',
-        fontFamily: 'var(--font-ui)',
-        fontSize: 'var(--text-label)',
-        lineHeight: 'var(--leading-normal)',
-        color: 'var(--text)',
-      },
+      '.cm-diagnostic': { padding: 'var(--space-2) var(--space-2-5)', borderLeft: '3px solid transparent', whiteSpace: 'pre-wrap', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', lineHeight: 'var(--leading-normal)', color: 'var(--text)' },
       '.cm-diagnostic-error': { borderLeftColor: 'var(--danger)' },
       '.cm-diagnostic-warning': { borderLeftColor: 'var(--warning)' },
       '.cm-diagnosticText': { color: 'var(--text)' },
@@ -981,15 +942,7 @@
     return [
       ...(prose
         ? [EditorView.lineWrapping]
-        : [
-            lineNumbers(),
-            foldGutter({ markerDOM: foldMarker }),
-            highlightActiveLineGutter(),
-            highlightActiveLine(),
-            bracketMatching(),
-            closeBrackets(),
-            highlightSelectionMatches({ highlightWordAroundCursor: highlightWordAtCursor, wholeWords: highlightWordAtCursor }),
-          ]),
+        : [lineNumbers(), foldGutter({ markerDOM: foldMarker }), highlightActiveLineGutter(), highlightActiveLine(), bracketMatching(), closeBrackets(), highlightSelectionMatches({ highlightWordAroundCursor: highlightWordAtCursor, wholeWords: highlightWordAtCursor })]),
       editorExtensions,
       viewStateKey ? trackViewState : [],
       readonly ? [] : drawSelection(),

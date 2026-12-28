@@ -160,9 +160,7 @@
       : undefined,
   );
   let protectedBy = $derived(activeEnvironment ? protectingAncestor(environments, activeEnvironment.id) : undefined);
-  let parentOptions = $derived(
-    activeEnvironment ? [{ value: '', label: 'Nothing' }, ...environmentParentCandidates(environments, activeEnvironment).map(environment => ({ value: environment.id, label: environment.name, color: environmentColorVar(environment) }))] : [],
-  );
+  let parentOptions = $derived(activeEnvironment ? [{ value: '', label: 'Nothing' }, ...environmentParentCandidates(environments, activeEnvironment).map(environment => ({ value: environment.id, label: environment.name, color: environmentColorVar(environment) }))] : []);
   let inheritedRows = $derived.by(() => {
     if (!activeEnvironment || !parent) return [];
     const own = new Set(activeEnvironment.values.filter(row => row.enabled && row.key.trim()).map(row => row.key.trim()));
@@ -418,9 +416,7 @@
           <SaveActions saveDirty={environmentSaveState === 'dirty'} canRevert={environmentSaveState === 'dirty'} disabled={environmentSaveState === 'saving'} onSave={saveEnvironment} onRevert={discardEnvironment} />
         {/if}
         <div class="env-more" bind:this={moreMenuRoot} onfocusout={closeMoreMenuOnFocusOut}>
-          <button class="btn btn-ghost btn-icon env-more-btn" bind:this={moreMenuButton} type="button" aria-label="More environment actions" aria-haspopup="menu" aria-expanded={moreMenuOpen} onclick={() => (moreMenuOpen = !moreMenuOpen)}>
-            •••
-          </button>
+          <button class="btn btn-ghost btn-icon env-more-btn" bind:this={moreMenuButton} type="button" aria-label="More environment actions" aria-haspopup="menu" aria-expanded={moreMenuOpen} onclick={() => (moreMenuOpen = !moreMenuOpen)}> ••• </button>
           {#if moreMenuOpen}
             <div class="menu request-menu env-more-menu" role="menu">
               <button class="menu-item" type="button" role="menuitem" onclick={() => runMenuAction(focusName)}>
@@ -436,14 +432,7 @@
               >
                 <MenuIcon name="lock" />{activeEnvironment.protected ? 'Unprotect from AI agents' : 'Protect from AI agents'}
               </button>
-              <button
-                class="menu-item"
-                type="button"
-                role="menuitemcheckbox"
-                aria-checked={Boolean(activeEnvironment.sandbox)}
-                disabled={Boolean(activeEnvironment.protected || protectedBy)}
-                onclick={() => runMenuAction(() => setEnvironmentSandbox(activeEnvironment.id, !activeEnvironment.sandbox))}
-              >
+              <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked={Boolean(activeEnvironment.sandbox)} disabled={Boolean(activeEnvironment.protected || protectedBy)} onclick={() => runMenuAction(() => setEnvironmentSandbox(activeEnvironment.id, !activeEnvironment.sandbox))}>
                 <MenuIcon name="play" />{activeEnvironment.sandbox ? 'Stop treating as a sandbox' : 'Sandbox for the agent'}
               </button>
               <button
@@ -459,18 +448,9 @@
               <div class="menu-separator" role="separator"></div>
               <div class="menu-label">Color</div>
               <div class="env-color-swatches" role="group" aria-label="Environment color">
-                <button class="env-color-swatch env-color-swatch-none" type="button" role="menuitemradio" aria-checked={!activeEnvironment.color} aria-label="No color" onclick={() => runMenuAction(() => setEnvironmentColor(activeEnvironment.id, ''))}
-                ></button>
+                <button class="env-color-swatch env-color-swatch-none" type="button" role="menuitemradio" aria-checked={!activeEnvironment.color} aria-label="No color" onclick={() => runMenuAction(() => setEnvironmentColor(activeEnvironment.id, ''))}></button>
                 {#each ENVIRONMENT_COLORS as color (color.value)}
-                  <button
-                    class="env-color-swatch"
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={activeEnvironment.color === color.value}
-                    aria-label={color.label}
-                    style:--env-color={color.cssVar}
-                    onclick={() => runMenuAction(() => setEnvironmentColor(activeEnvironment.id, color.value))}
-                  ></button>
+                  <button class="env-color-swatch" type="button" role="menuitemradio" aria-checked={activeEnvironment.color === color.value} aria-label={color.label} style:--env-color={color.cssVar} onclick={() => runMenuAction(() => setEnvironmentColor(activeEnvironment.id, color.value))}></button>
                 {/each}
               </div>
               <div class="menu-separator" role="separator"></div>
@@ -492,15 +472,7 @@
     {#if parentOptions.length > 1}
       <div class="env-parent">
         <span class="env-parent-label">Inherits from</span>
-        <Select
-          value={activeEnvironment.parentId ?? ''}
-          options={parentOptions}
-          className="env-parent-select"
-          searchable={parentOptions.length > 8}
-          searchPlaceholder="Filter environments…"
-          ariaLabel="Inherits from"
-          onChange={value => setEnvironmentParent(activeEnvironment.id, value)}
-        />
+        <Select value={activeEnvironment.parentId ?? ''} options={parentOptions} className="env-parent-select" searchable={parentOptions.length > 8} searchPlaceholder="Filter environments…" ariaLabel="Inherits from" onChange={value => setEnvironmentParent(activeEnvironment.id, value)} />
         <span class="env-parent-hint">
           {parent ? `Variables not set here come from ${shortName(parent.name)}.` : 'Pick an environment to take the variables this one does not set.'}
         </span>
@@ -557,15 +529,7 @@
                   autocapitalize="none"
                 />
                 {#if row.key.trim()}
-                  <button
-                    class="btn btn-ghost btn-icon btn-sm secret-link-button"
-                    type="button"
-                    aria-label={`Link ${row.key} to a secret manager`}
-                    title="Link to secret manager"
-                    aria-haspopup="dialog"
-                    aria-expanded={linkTarget?.rowId === row.id}
-                    onclick={event => openLink(event, i, row.id)}
-                  >
+                  <button class="btn btn-ghost btn-icon btn-sm secret-link-button" type="button" aria-label={`Link ${row.key} to a secret manager`} title="Link to secret manager" aria-haspopup="dialog" aria-expanded={linkTarget?.rowId === row.id} onclick={event => openLink(event, i, row.id)}>
                     <MenuIcon name="link" />
                   </button>
                 {/if}
@@ -587,14 +551,7 @@
             </button>
           </div>
         {/each}
-        <ShowMore
-          className="environment-show-more"
-          shown={Math.min(valueLimit, pagedEnvironmentRows.data.length)}
-          total={pagedEnvironmentRows.data.length}
-          step={ENVIRONMENT_ROW_STEP}
-          onmore={() => (valueLimit += ENVIRONMENT_ROW_STEP)}
-          onall={() => (valueLimit = pagedEnvironmentRows.data.length)}
-        />
+        <ShowMore className="environment-show-more" shown={Math.min(valueLimit, pagedEnvironmentRows.data.length)} total={pagedEnvironmentRows.data.length} step={ENVIRONMENT_ROW_STEP} onmore={() => (valueLimit += ENVIRONMENT_ROW_STEP)} onall={() => (valueLimit = pagedEnvironmentRows.data.length)} />
         {#if inheritedRows.length}
           <div class="env-inherited-head">Inherited</div>
           {#each inheritedRows as item (item.key)}

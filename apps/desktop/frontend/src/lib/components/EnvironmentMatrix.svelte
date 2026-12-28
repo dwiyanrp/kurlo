@@ -399,15 +399,7 @@
 </div>
 
 <div class="env-matrix-scroll" bind:this={scrollEl} {@attach fromAction(trackMatrixViewport)} onscroll={onMatrixScroll}>
-  <div
-    class="env-matrix"
-    role="table"
-    aria-label="Variables by environment"
-    aria-rowcount={visibleRows.length + 1}
-    aria-colcount={shown.length + 2}
-    bind:this={gridEl}
-    style={`grid-template-columns: ${gridTemplate}; min-height: ${headHeight + visibleRows.length * rowHeight}px`}
-  >
+  <div class="env-matrix" role="table" aria-label="Variables by environment" aria-rowcount={visibleRows.length + 1} aria-colcount={shown.length + 2} bind:this={gridEl} style={`grid-template-columns: ${gridTemplate}; min-height: ${headHeight + visibleRows.length * rowHeight}px`}>
     <div class="env-matrix-row env-matrix-head" role="row">
       <span class="env-matrix-name-head" role="columnheader">Variable</span>
       {#each renderedColumns as environment, columnIndex (environment.id)}
@@ -431,24 +423,8 @@
     {#each renderedRows as row, index (row.key)}
       <div class="env-matrix-row" role="row" aria-rowindex={rowWindow.start + index + 2} data-testid="environment-matrix-row" data-row-key={row.key}>
         <span class="env-matrix-name" role="rowheader">
-          <input
-            class="field field-bare field-md env-matrix-name-input"
-            value={row.key}
-            aria-label={`Name of ${row.key}`}
-            spellcheck="false"
-            onblur={event => commitRename(row, event)}
-            onkeydown={onNameKeydown}
-            autocomplete="off"
-            autocorrect="off"
-            autocapitalize="none"
-          />
-          <button
-            class={['btn btn-ghost btn-icon btn-sm env-matrix-icon', { on: row.secret }]}
-            type="button"
-            aria-pressed={row.secret}
-            aria-label={row.secret ? `${row.key} is secret — make it a plain variable` : `Make ${row.key} secret`}
-            onclick={() => onSetSecret(row.key, !row.secret)}
-          >
+          <input class="field field-bare field-md env-matrix-name-input" value={row.key} aria-label={`Name of ${row.key}`} spellcheck="false" onblur={event => commitRename(row, event)} onkeydown={onNameKeydown} autocomplete="off" autocorrect="off" autocapitalize="none" />
+          <button class={['btn btn-ghost btn-icon btn-sm env-matrix-icon', { on: row.secret }]} type="button" aria-pressed={row.secret} aria-label={row.secret ? `${row.key} is secret — make it a plain variable` : `Make ${row.key} secret`} onclick={() => onSetSecret(row.key, !row.secret)}>
             <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" />
             </svg>
@@ -507,13 +483,7 @@
               />
             {:else if inherited}
               {const inheritedRef = $derived(linkedSecretRef(inherited.row))}
-              <button
-                class="env-matrix-inherited"
-                type="button"
-                data-testid="environment-matrix-inherited"
-                aria-label={`Override ${row.key} in ${environment.name}, now inherited from ${inherited.sourceName}`}
-                onclick={() => startSetting(environment.id, row.key)}
-              >
+              <button class="env-matrix-inherited" type="button" data-testid="environment-matrix-inherited" aria-label={`Override ${row.key} in ${environment.name}, now inherited from ${inherited.sourceName}`} onclick={() => startSetting(environment.id, row.key)}>
                 {#if inheritedRef}
                   <span class="env-matrix-inherited-value">
                     {inheritedRef.provider} · {secretTarget(inheritedRef, secretProviders.workspaceId === workspaceId ? secretProviders.providers.find(item => item.id === inheritedRef.provider) : undefined)}

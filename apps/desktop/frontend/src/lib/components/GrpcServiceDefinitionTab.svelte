@@ -73,18 +73,7 @@
     <div class="graphql-schema-select-wrap">
       <div class="graphql-schema-select-row">
         <div class="graphql-schema-select-field">
-          <input
-            class="field"
-            value={schemaValue}
-            placeholder="Select a Protobuf schema or paste link to one"
-            spellcheck="false"
-            autocomplete="off"
-            aria-label="Protobuf schema"
-            oninput={onSchemaInput}
-            onkeydown={onSchemaKeydown}
-            autocorrect="off"
-            autocapitalize="none"
-          />
+          <input class="field" value={schemaValue} placeholder="Select a Protobuf schema or paste link to one" spellcheck="false" autocomplete="off" aria-label="Protobuf schema" oninput={onSchemaInput} onkeydown={onSchemaKeydown} autocorrect="off" autocapitalize="none" />
           <button class="btn btn-ghost btn-icon btn-sm graphql-select-toggle" type="button" aria-label="Choose protobuf schema" onclick={vm.importGrpcProtoFile} disabled={vm.grpcServiceLoading}>
             <svg width="0.875rem" height="0.875rem" viewBox="0 0 14 14" fill="none" aria-hidden="true">
               <path d="M3 5l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
@@ -152,13 +141,7 @@
         {/if}
         {vm.grpcUseReflection ? 'Using server reflection.' : 'Use server reflection'}
       </button>
-      <button
-        class="btn btn-ghost btn-icon graphql-introspection-refresh"
-        type="button"
-        aria-label="Refresh server reflection"
-        onclick={vm.discoverGrpcServices}
-        disabled={vm.grpcServiceLoading || (!vm.grpcUseReflection && !vm.grpcProtoFilePath.trim())}
-      >
+      <button class="btn btn-ghost btn-icon graphql-introspection-refresh" type="button" aria-label="Refresh server reflection" onclick={vm.discoverGrpcServices} disabled={vm.grpcServiceLoading || (!vm.grpcUseReflection && !vm.grpcProtoFilePath.trim())}>
         <svg width="1.125rem" height="1.125rem" viewBox="0 0 18 18" fill="none" aria-hidden="true">
           <path d="M14.5 8.2A5.6 5.6 0 0 0 4.2 5.5L3 7.2M3.5 3.6v3.6h3.6M3.5 9.8a5.6 5.6 0 0 0 10.3 2.7l1.2-1.7M14.5 14.4v-3.6h-3.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
         </svg>

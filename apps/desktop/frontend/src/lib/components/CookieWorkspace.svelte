@@ -16,21 +16,7 @@
   import { openExternalURL } from '../externalLinks';
   import { getAppInfo, installBrowserExtension } from '../backend';
   import type { BrowserExtensionResult, CookieJarEntry } from '../backend';
-  import {
-    blankCookieForm,
-    buildCookieDomainGroups,
-    cookieExpiryLabel,
-    cookieFormFromCookie,
-    cookieForEditing,
-    cookieFromForm,
-    cookieIsExpired,
-    cookieKey,
-    cookieValueIsMissingSecret,
-    keepMissingSecret,
-    normalizeCookieDomain,
-    parseRawCookie,
-    serializeCookie,
-  } from '../cookieJar';
+  import { blankCookieForm, buildCookieDomainGroups, cookieExpiryLabel, cookieFormFromCookie, cookieForEditing, cookieFromForm, cookieIsExpired, cookieKey, cookieValueIsMissingSecret, keepMissingSecret, normalizeCookieDomain, parseRawCookie, serializeCookie } from '../cookieJar';
   import type { CookieForm } from '../cookieJar';
   import { cookieCountLabel, cookieSyncHeadline, cookieSyncState, resolveCookieDomainGroup } from '../cookieSync';
   import { cookieView, selectCookieDomain, selectCookieSync, syncCookieViewWorkspace } from '../stores/cookieView.svelte';
@@ -434,17 +420,7 @@
           <div class="settings-group">
             <div class="settings-row cookie-sync-domains">
               <div class="cookie-sync-row">
-                <input
-                  class="field"
-                  bind:value={syncDomainInput}
-                  placeholder="example.com"
-                  spellcheck="false"
-                  aria-label="Domain to share"
-                  onkeydown={event => event.key === 'Enter' && addSyncDomain()}
-                  autocomplete="off"
-                  autocorrect="off"
-                  autocapitalize="none"
-                />
+                <input class="field" bind:value={syncDomainInput} placeholder="example.com" spellcheck="false" aria-label="Domain to share" onkeydown={event => event.key === 'Enter' && addSyncDomain()} autocomplete="off" autocorrect="off" autocapitalize="none" />
                 <button class="btn btn-secondary" type="button" onclick={addSyncDomain} disabled={syncBusy}> Add domain </button>
               </div>
               {#if syncDomains.length || (openRequestDomain && !openRequestDomainListed)}
@@ -488,9 +464,7 @@
                   <span class="settings-row-desc"> Kurlo ships it. Pick a browser and it puts the files in a folder you can load. </span>
                 </div>
                 <div class="settings-row-control">
-                  <button class={['btn btn-secondary', { 'btn-primary': extensionSetup?.browser === 'chromium' && !extensionSetup.error }]} type="button" onclick={() => setUpExtension('chromium')} disabled={extensionBusy}>
-                    Chrome, Edge, Brave
-                  </button>
+                  <button class={['btn btn-secondary', { 'btn-primary': extensionSetup?.browser === 'chromium' && !extensionSetup.error }]} type="button" onclick={() => setUpExtension('chromium')} disabled={extensionBusy}> Chrome, Edge, Brave </button>
                   <button class={['btn btn-secondary', { 'btn-primary': extensionSetup?.browser === 'firefox' && !extensionSetup.error }]} type="button" onclick={() => setUpExtension('firefox')} disabled={extensionBusy}> Firefox </button>
                 </div>
               </div>
@@ -515,8 +489,7 @@
                     <li>Open the extension and press <strong>Connect</strong>.</li>
                   </ol>
                   <p class="cookie-sync-hint">
-                    Version {extensionSetup.version} in <code class="cookie-sync-path">{extensionSetup.path}</code>. Kurlo keeps this folder in step with the app, so after an update the browser picks up the new version the next time it starts, or
-                    when you press Reload.
+                    Version {extensionSetup.version} in <code class="cookie-sync-path">{extensionSetup.path}</code>. Kurlo keeps this folder in step with the app, so after an update the browser picks up the new version the next time it starts, or when you press Reload.
                   </p>
                 </div>
               {/if}
@@ -565,15 +538,7 @@
                   <span class="settings-row-desc">The bridge only ever listens on 127.0.0.1.</span>
                 </div>
                 <div class="settings-row-control">
-                  <input
-                    class="field field-mono cookie-sync-port"
-                    type="number"
-                    min="1024"
-                    max="65535"
-                    value={sync.port || 3199}
-                    oninput={event => (vm.cookieSyncPort = Number((event.currentTarget as HTMLInputElement).value))}
-                    aria-label="Cookie sync port"
-                  />
+                  <input class="field field-mono cookie-sync-port" type="number" min="1024" max="65535" value={sync.port || 3199} oninput={event => (vm.cookieSyncPort = Number((event.currentTarget as HTMLInputElement).value))} aria-label="Cookie sync port" />
                 </div>
               </div>
             {/if}

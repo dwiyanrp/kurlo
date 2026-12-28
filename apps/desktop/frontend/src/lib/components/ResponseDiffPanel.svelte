@@ -18,17 +18,7 @@
     stateKey = '',
     onSelect = () => {},
     onDismiss,
-  }: {
-    diff: ResponseDiff | null;
-    previous: HttpResponse | null;
-    current: HttpResponse | null;
-    baselineLabel?: string;
-    options?: Array<{ id: string; label: string }>;
-    selectedId?: string;
-    stateKey?: string;
-    onSelect?: (exampleId: string) => void;
-    onDismiss: () => void;
-  } = $props();
+  }: { diff: ResponseDiff | null; previous: HttpResponse | null; current: HttpResponse | null; baselineLabel?: string; options?: Array<{ id: string; label: string }>; selectedId?: string; stateKey?: string; onSelect?: (exampleId: string) => void; onDismiss: () => void } = $props();
 
   let collapsed = $state(true);
   let loadedKey = '';

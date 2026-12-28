@@ -60,14 +60,7 @@
 
 <div class="body-mode-row">
   <div class="body-mode-compact-menu" onfocusout={closeBodyModeMenuOnFocusOut}>
-    <button
-      class={['field field-sm select-trigger body-mode-compact-trigger', { open: bodyModeMenuOpen }]}
-      type="button"
-      aria-label="Body type"
-      aria-haspopup="listbox"
-      aria-expanded={bodyModeMenuOpen}
-      onclick={() => (bodyModeMenuOpen = !bodyModeMenuOpen)}
-    >
+    <button class={['field field-sm select-trigger body-mode-compact-trigger', { open: bodyModeMenuOpen }]} type="button" aria-label="Body type" aria-haspopup="listbox" aria-expanded={bodyModeMenuOpen} onclick={() => (bodyModeMenuOpen = !bodyModeMenuOpen)}>
       <span>{activeBodyMode.label}</span>
       <Chevron />
     </button>

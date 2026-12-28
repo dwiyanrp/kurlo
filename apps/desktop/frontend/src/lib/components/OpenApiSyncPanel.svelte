@@ -42,13 +42,7 @@
   const connected = $derived(Boolean(collection.openapi));
   const status = $derived(vm.openApiStatus(collection.id));
   const isUrl = $derived(openApiSourceIsUrl(source));
-  const draft = $derived({
-    source: source.trim(),
-    intervalMinutes: Number(interval),
-    skipTlsVerification: isUrl && skipTls,
-    headers: isUrl ? headers.filter(row => row.key.trim() || row.value.trim()) : [],
-    ...(collection.openapi?.ignored?.length ? { ignored: collection.openapi.ignored } : {}),
-  });
+  const draft = $derived({ source: source.trim(), intervalMinutes: Number(interval), skipTlsVerification: isUrl && skipTls, headers: isUrl ? headers.filter(row => row.key.trim() || row.value.trim()) : [], ...(collection.openapi?.ignored?.length ? { ignored: collection.openapi.ignored } : {}) });
   const dirty = $derived(
     connected &&
       JSON.stringify({
@@ -126,8 +120,7 @@
       <SettingRow title="Spec" element="div" className="openapi-linked-spec">
         {#snippet description()}
           {#if linkedSpec}
-            {linkedSpec.name}{linkedSource ? ` · ${linkedSource.name}` : ''}{linkedSpec.path ? ` · ${linkedSpec.path}` : ''}{linkedSpec.version ? ` · pinned ${linkedSpec.version}` : ''}. The version is chosen on the spec, for every collection that
-            uses it.
+            {linkedSpec.name}{linkedSource ? ` · ${linkedSource.name}` : ''}{linkedSpec.path ? ` · ${linkedSpec.path}` : ''}{linkedSpec.version ? ` · pinned ${linkedSpec.version}` : ''}. The version is chosen on the spec, for every collection that uses it.
           {:else}
             The spec <code>{collection.openapi?.spec}</code> is no longer in this workspace.
           {/if}
@@ -147,13 +140,7 @@
       <div class="settings-list">
         <SettingRow title="Workspace spec" description="Link a spec listed under Specs. Its version is pinned on the spec." element="div">
           <span class="openapi-linked-actions">
-            <Select
-              value={linkSpecId}
-              options={workspaceSpecs.map(spec => ({ value: spec.id, label: spec.path ? `${spec.name} · ${spec.path}` : spec.name }))}
-              className="setting-select"
-              ariaLabel="Workspace spec"
-              onChange={value => (linkSpecId = value)}
-            />
+            <Select value={linkSpecId} options={workspaceSpecs.map(spec => ({ value: spec.id, label: spec.path ? `${spec.name} · ${spec.path}` : spec.name }))} className="setting-select" ariaLabel="Workspace spec" onChange={value => (linkSpecId = value)} />
             <button class="btn btn-secondary" type="button" disabled={!linkSpecId || busy || workspaceBlocked} onclick={() => run(() => vm.connectCollectionToApiSpec(collection.id, linkSpecId))}> Link </button>
           </span>
         </SettingRow>

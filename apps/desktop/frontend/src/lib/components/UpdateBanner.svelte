@@ -2,15 +2,7 @@
   import AddCloseIcon from './AddCloseIcon.svelte';
   import type { UpdateInfo } from '../backend';
 
-  let {
-    info,
-    ready = false,
-    installing = false,
-    onDismiss,
-    onOpen,
-    onDownload,
-    onRestart,
-  }: { info: UpdateInfo; ready?: boolean; installing?: boolean; onDismiss: () => void; onOpen: () => void; onDownload: (info: UpdateInfo) => void; onRestart: () => void } = $props();
+  let { info, ready = false, installing = false, onDismiss, onOpen, onDownload, onRestart }: { info: UpdateInfo; ready?: boolean; installing?: boolean; onDismiss: () => void; onOpen: () => void; onDownload: (info: UpdateInfo) => void; onRestart: () => void } = $props();
 
   let manualInstall = $derived(Boolean(info.manualInstallUrl) && !ready);
   let actionLabel = $derived(installing ? 'Installing…' : ready ? 'Restart' : manualInstall ? 'Download' : 'View');

@@ -32,15 +32,7 @@
   const action = $derived(amqp ? (consuming ? 'consume' : vm.amqp.mode === 'publish' ? 'publish' : '') : kafka ? (consuming ? 'consume' : 'produce') : nats ? (consuming ? 'subscribe' : vm.nats.mode === 'publish' ? 'publish' : '') : '');
   const activeTab = $derived(consuming && messageTab ? 'message' : vm.scriptTab === 'assertions' && !assertionsAvailable ? 'tests' : vm.scriptTab);
 
-  const hint = $derived(
-    activeTab === 'message'
-      ? 'JavaScript · runs for each received message'
-      : activeTab === 'pre-request'
-        ? 'JavaScript · runs before the request is sent'
-        : activeTab === 'tests'
-          ? 'JavaScript · runs after the response is received'
-          : 'checked after the tests, no code needed',
-  );
+  const hint = $derived(activeTab === 'message' ? 'JavaScript · runs for each received message' : activeTab === 'pre-request' ? 'JavaScript · runs before the request is sent' : activeTab === 'tests' ? 'JavaScript · runs after the response is received' : 'checked after the tests, no code needed');
 </script>
 
 <div class="script-section">

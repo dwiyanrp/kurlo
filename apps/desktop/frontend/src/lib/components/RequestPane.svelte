@@ -99,18 +99,7 @@
   });
 
   $effect(() => {
-    lazy.preloadForAppShell({
-      requestTab: requestSection,
-      requestType: vm.requestType,
-      method: vm.method,
-      topView: 'request',
-      codePanelOpen: false,
-      codePanelAvailable,
-      globalSearchOpen: false,
-      settingsOpen: false,
-      sseSessionVisible,
-      graphqlSubscriptionView,
-    });
+    lazy.preloadForAppShell({ requestTab: requestSection, requestType: vm.requestType, method: vm.method, topView: 'request', codePanelOpen: false, codePanelAvailable, globalSearchOpen: false, settingsOpen: false, sseSessionVisible, graphqlSubscriptionView });
   });
 </script>
 
@@ -200,8 +189,7 @@
 
       {const __cls0 = $derived(requestSection === 'scripts' && (vm.scriptTab !== 'assertions' || !requestTypeSupportsAssertions(vm.requestType)))}
       {const __cls1 = $derived(
-        (requestSection === 'body' &&
-          (vm.requestType === 'ws' || vm.requestType === 'socketio' || vm.requestType === 'grpc' || vm.requestType === 'mcp' || vm.requestType === 'ai' || !['none', 'form', 'urlencoded', 'binary'].includes(vm.bodyType))) ||
+        (requestSection === 'body' && (vm.requestType === 'ws' || vm.requestType === 'socketio' || vm.requestType === 'grpc' || vm.requestType === 'mcp' || vm.requestType === 'ai' || !['none', 'form', 'urlencoded', 'binary'].includes(vm.bodyType))) ||
           (vm.requestType === 'graphql' && (requestSection === 'query' || requestSection === 'schema')),
       )}
       <div class={['tab-content', { 'file-editor-mode': requestSection === 'file', 'script-editor-mode': __cls0, 'body-editor-mode': __cls1 }]} bind:this={tabContentEl}>

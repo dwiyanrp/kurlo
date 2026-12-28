@@ -87,16 +87,8 @@
   }
 
   const NAV_ITEMS: SettingsNavItem[] = [
-    {
-      id: 'general',
-      label: 'General',
-      keywords: 'general on launch startup start screen open request overview restore saving autosave delay interval manual save preview tabs temporary reuse double click keep default location workspace collection folder data export import backup',
-    },
-    {
-      id: 'theme',
-      label: 'Appearance',
-      keywords: 'appearance theme dark light system color scheme zoom scale size interface text font bigger smaller code editor monospace typeface app icon dock taskbar launcher classic luna sakura tide ember graphite',
-    },
+    { id: 'general', label: 'General', keywords: 'general on launch startup start screen open request overview restore saving autosave delay interval manual save preview tabs temporary reuse double click keep default location workspace collection folder data export import backup' },
+    { id: 'theme', label: 'Appearance', keywords: 'appearance theme dark light system color scheme zoom scale size interface text font bigger smaller code editor monospace typeface app icon dock taskbar launcher classic luna sakura tide ember graphite' },
     { id: 'proxy', label: 'Proxy', keywords: 'proxy http https socks5 system bypass network hostname port credentials' },
     { id: 'certificates', label: 'Certificates', keywords: 'certificates ca root trust tls ssl pem crt corporate internal authority self-signed' },
     { id: 'ai', label: 'AI', keywords: 'ai agent model llm openrouter routerai anthropic claude openai gpt key api byok ollama lm studio local connection' },
@@ -560,12 +552,7 @@
                   <div class="segmented theme-mode-options" role="group" aria-label="Theme mode">
                     <button class={['segmented-item theme-mode-option', { active: appTheme.mode === 'light' }]} type="button" aria-pressed={appTheme.mode === 'light'} onclick={() => setThemeMode('light')}>
                       <svg width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                        <circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.4" /><path
-                          d="M8 1.5v1.4M8 13.1v1.4M1.5 8h1.4M13.1 8h1.4M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"
-                          stroke="currentColor"
-                          stroke-width="1.4"
-                          stroke-linecap="round"
-                        />
+                        <circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.4" /><path d="M8 1.5v1.4M8 13.1v1.4M1.5 8h1.4M13.1 8h1.4M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
                       </svg>
                       <span>Light</span>
                     </button>
@@ -709,11 +696,7 @@
                 <div class="settings-row-text">
                   <span class="settings-row-title" id="proxy-mode-title">Proxy</span>
                   <span class="settings-row-desc">
-                    {proxyConfig.mode === 'on'
-                      ? 'Requests go through the server below.'
-                      : proxyConfig.mode === 'system'
-                        ? 'Requests use the proxy set in your system settings.'
-                        : 'Requests connect directly. AI, secret managers and update checks still use the proxy environment variables, if set.'}
+                    {proxyConfig.mode === 'on' ? 'Requests go through the server below.' : proxyConfig.mode === 'system' ? 'Requests use the proxy set in your system settings.' : 'Requests connect directly. AI, secret managers and update checks still use the proxy environment variables, if set.'}
                   </span>
                 </div>
                 <div class="settings-row-control">
@@ -775,18 +758,7 @@
                     <span class="settings-row-desc">Hosts that connect directly, separated by commas.</span>
                   </div>
                   <div class="settings-row-control">
-                    <input
-                      id="proxy-bypass"
-                      class="field proxy-input"
-                      type="text"
-                      spellcheck="false"
-                      autocomplete="off"
-                      placeholder="localhost, 127.0.0.1, .internal"
-                      value={proxyConfig.bypass}
-                      oninput={event => updateProxy({ bypass: inputValue(event) })}
-                      autocorrect="off"
-                      autocapitalize="none"
-                    />
+                    <input id="proxy-bypass" class="field proxy-input" type="text" spellcheck="false" autocomplete="off" placeholder="localhost, 127.0.0.1, .internal" value={proxyConfig.bypass} oninput={event => updateProxy({ bypass: inputValue(event) })} autocorrect="off" autocapitalize="none" />
                   </div>
                 </div>
               </div>
@@ -811,17 +783,7 @@
                       <label class="settings-row-title" for="proxy-username">Username</label>
                     </div>
                     <div class="settings-row-control">
-                      <input
-                        id="proxy-username"
-                        class="field proxy-input"
-                        type="text"
-                        spellcheck="false"
-                        autocomplete="off"
-                        value={proxyConfig.auth.username}
-                        oninput={event => updateProxyAuth({ username: inputValue(event) })}
-                        autocorrect="off"
-                        autocapitalize="none"
-                      />
+                      <input id="proxy-username" class="field proxy-input" type="text" spellcheck="false" autocomplete="off" value={proxyConfig.auth.username} oninput={event => updateProxyAuth({ username: inputValue(event) })} autocorrect="off" autocapitalize="none" />
                     </div>
                   </div>
                   <div class="settings-row">
@@ -844,12 +806,7 @@
                         <button type="button" class="btn btn-ghost btn-icon btn-xs proxy-eye" aria-label={proxyPasswordVisible ? 'Hide password' : 'Show password'} onclick={() => (proxyPasswordVisible = !proxyPasswordVisible)}>
                           {#if proxyPasswordVisible}
                             <svg width="0.9375rem" height="0.9375rem" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                              <path d="M2 8s2.5-4.5 6-4.5S14 8 14 8s-2.5 4.5-6 4.5S2 8 2 8z" stroke="currentColor" stroke-width="1.3" /><circle cx="8" cy="8" r="1.8" stroke="currentColor" stroke-width="1.3" /><path
-                                d="M3 13L13 3"
-                                stroke="currentColor"
-                                stroke-width="1.3"
-                                stroke-linecap="round"
-                              />
+                              <path d="M2 8s2.5-4.5 6-4.5S14 8 14 8s-2.5 4.5-6 4.5S2 8 2 8z" stroke="currentColor" stroke-width="1.3" /><circle cx="8" cy="8" r="1.8" stroke="currentColor" stroke-width="1.3" /><path d="M3 13L13 3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
                             </svg>
                           {:else}
                             <svg width="0.9375rem" height="0.9375rem" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -942,13 +899,7 @@
                       </span>
                     </div>
                     <div class="settings-row-control">
-                      <Select
-                        value={startupView}
-                        options={STARTUP_VIEW_OPTIONS.map(option => ({ value: option.value, label: option.title }))}
-                        ariaLabel="On launch"
-                        className="settings-select"
-                        onChange={value => setStartupView(value as StartupView)}
-                      />
+                      <Select value={startupView} options={STARTUP_VIEW_OPTIONS.map(option => ({ value: option.value, label: option.title }))} ariaLabel="On launch" className="settings-select" onChange={value => setStartupView(value as StartupView)} />
                     </div>
                   </div>
                 {/if}

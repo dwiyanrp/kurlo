@@ -28,17 +28,7 @@
     splitCommand,
     type SecretProviderType,
   } from '../secretProviderTypes';
-  import {
-    cancelSecretProviderDraft,
-    checkSecretProvider,
-    connectProvider,
-    forgetProviderCredentials,
-    removeSecretProvider,
-    revokeProviderTrust,
-    saveProviderCredential,
-    saveSecretProviderConfig,
-    secretProviders,
-  } from '../stores/secretProviders.svelte';
+  import { cancelSecretProviderDraft, checkSecretProvider, connectProvider, forgetProviderCredentials, removeSecretProvider, revokeProviderTrust, saveProviderCredential, saveSecretProviderConfig, secretProviders } from '../stores/secretProviders.svelte';
   import { normalizePassworkAddress, secretCredentialProblem, validateSecretProviderDraft, type SecretProviderDraft, type SecretProviderDraftErrors } from '../secretProviderValidation';
   import type { SecretProviderStatus, SecretProviderUsage, SecretProviderView } from '../wire';
 
@@ -447,15 +437,7 @@
         <div class="env-more" onfocusout={closeMoreMenuOnFocusOut}>
           <button class="btn btn-ghost btn-icon env-more-btn" type="button" bind:this={moreButton} aria-label="More provider actions" aria-haspopup="menu" aria-expanded={moreMenuOpen} onclick={toggleMoreMenu}> ••• </button>
           {#if moreMenuOpen}
-            <div
-              class="menu request-menu env-more-menu"
-              role="menu"
-              aria-label="Provider actions"
-              tabindex="-1"
-              bind:this={moreMenu}
-              {@attach fromAction(floatingMenu, () => 'end' as const)}
-              onkeydown={event => handleMenuKeydown(event, closeMoreMenu)}
-            >
+            <div class="menu request-menu env-more-menu" role="menu" aria-label="Provider actions" tabindex="-1" bind:this={moreMenu} {@attach fromAction(floatingMenu, () => 'end' as const)} onkeydown={event => handleMenuKeydown(event, closeMoreMenu)}>
               <button class="menu-item" type="button" role="menuitem" onclick={() => runMenuAction(() => (exportingEnv = true))} disabled={dirty || (type === 'passwork' && !provider.valid)}>
                 <MenuIcon name="export" />{type === 'passwork' ? 'Set up CI…' : 'Export for CI…'}
               </button>

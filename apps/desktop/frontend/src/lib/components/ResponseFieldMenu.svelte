@@ -7,15 +7,7 @@
   import { assertionCheck, assertionTarget, fieldText, responseExpression, suggestedVariableName, type ResponseField } from '../responseFields';
   import { writeClipboard } from '../textEditing';
 
-  let {
-    field,
-    x,
-    y,
-    editable,
-    onextract,
-    onassert,
-    onclose,
-  }: { field: ResponseField; x: number; y: number; editable: boolean; onextract?: (name: string, field: ResponseField) => void; onassert?: (field: ResponseField) => void; onclose: () => void } = $props();
+  let { field, x, y, editable, onextract, onassert, onclose }: { field: ResponseField; x: number; y: number; editable: boolean; onextract?: (name: string, field: ResponseField) => void; onassert?: (field: ResponseField) => void; onclose: () => void } = $props();
 
   const VARIABLE_NAME = /^[^\s{}]+$/u;
 
@@ -80,17 +72,7 @@
   });
 </script>
 
-<div
-  class="menu response-field-menu"
-  role={naming ? 'dialog' : 'menu'}
-  aria-label={naming ? 'Extract to variable' : 'Response field'}
-  tabindex="-1"
-  bind:this={node}
-  {@attach fromAction(portal)}
-  style:left={`${left}px`}
-  style:top={`${top}px`}
-  onkeydown={onKeydown}
->
+<div class="menu response-field-menu" role={naming ? 'dialog' : 'menu'} aria-label={naming ? 'Extract to variable' : 'Response field'} tabindex="-1" bind:this={node} {@attach fromAction(portal)} style:left={`${left}px`} style:top={`${top}px`} onkeydown={onKeydown}>
   {#if naming}
     <form class="response-field-form" onsubmit={submit}>
       <input bind:this={input} bind:value={name} class="field field-input field-mono" aria-label="Variable name" aria-invalid={!validName} autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" />

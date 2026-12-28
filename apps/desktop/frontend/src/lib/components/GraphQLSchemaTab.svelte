@@ -80,15 +80,7 @@
         {vm.graphqlSchemaError}
       </Notice>
     {/if}
-    <CodeEditor
-      bind:value={vm.graphqlSchema}
-      viewStateKey={vm.activeRequestId ? `gql-schema:${vm.activeRequestId}` : ''}
-      language={schemaLanguage}
-      placeholder={'type Query { viewer: User }'}
-      fillHeight={true}
-      compact={true}
-      variableSuggestions={vm.variableSuggestions}
-    />
+    <CodeEditor bind:value={vm.graphqlSchema} viewStateKey={vm.activeRequestId ? `gql-schema:${vm.activeRequestId}` : ''} language={schemaLanguage} placeholder={'type Query { viewer: User }'} fillHeight={true} compact={true} variableSuggestions={vm.variableSuggestions} />
   </div>
 {:else}
   <div class="graphql-schema-panel graphql-schema-empty-panel">

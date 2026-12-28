@@ -20,19 +20,7 @@
     onOpenDashboard,
     onOpenReport,
     onSaveSummary,
-  }: {
-    loadTest: LoadTest;
-    requests: SavedRequest[];
-    run: LoadRunState;
-    logLines: string[];
-    result: LoadRunResult | null;
-    otherRunning?: boolean;
-    disabled?: boolean;
-    onRun: () => void;
-    onOpenDashboard: (url: string) => void;
-    onOpenReport: () => void;
-    onSaveSummary: () => void;
-  } = $props();
+  }: { loadTest: LoadTest; requests: SavedRequest[]; run: LoadRunState; logLines: string[]; result: LoadRunResult | null; otherRunning?: boolean; disabled?: boolean; onRun: () => void; onOpenDashboard: (url: string) => void; onOpenReport: () => void; onSaveSummary: () => void } = $props();
 
   const STATUS_LABELS: Record<string, string> = { passed: 'Passed', failed: 'Failed', stopped: 'Stopped', error: 'Did not finish' };
   const METRIC_LABELS: Record<string, string> = { http_req_duration: 'Response time', http_req_failed: 'Failed requests', checks: 'Checks passed' };

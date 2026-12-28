@@ -58,15 +58,7 @@
             <input type="checkbox" class="check" bind:checked={row.enabled} aria-label="Enable assertion" />
           </span>
           <span role="cell">
-            <VariableInput
-              className="field field-bare kv-input"
-              bind:value={row.target}
-              suggestions={vm.variableSuggestions}
-              placeholder="status, header.Name, body.path"
-              ariaLabel="Assertion target"
-              pickerOptions={ASSERTION_TARGET_SUGGESTIONS}
-              pickerLabel="Targets"
-            />
+            <VariableInput className="field field-bare kv-input" bind:value={row.target} suggestions={vm.variableSuggestions} placeholder="status, header.Name, body.path" ariaLabel="Assertion target" pickerOptions={ASSERTION_TARGET_SUGGESTIONS} pickerLabel="Targets" />
           </span>
           <span role="cell">
             <Select value={row.operator} options={operatorOptions} className="assertions-operator" ariaLabel="Assertion check" floating onChange={value => setOperator(row, value)} />

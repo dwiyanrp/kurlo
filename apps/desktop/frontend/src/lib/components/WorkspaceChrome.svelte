@@ -511,19 +511,7 @@
   {const __cls0 = $derived(!req.isDraft && dirtyRequestIdSet.has(req.id))}
   {const __cls1 = $derived(Boolean(unsaved))}
   <div
-    class={[
-      'saved-request-tab',
-      {
-        pinned,
-        active: req.id === activeRequestId && topView === 'request',
-        preview: req.id === previewRequestId,
-        draft: req.isDraft,
-        dirty: __cls0,
-        unsaved: __cls1,
-        dragging: draggedTabId === req.id,
-        settling: draggedTabId === req.id && tabsSettling,
-      },
-    ]}
+    class={['saved-request-tab', { pinned, active: req.id === activeRequestId && topView === 'request', preview: req.id === previewRequestId, draft: req.isDraft, dirty: __cls0, unsaved: __cls1, dragging: draggedTabId === req.id, settling: draggedTabId === req.id && tabsSettling }]}
     data-request-tab-id={req.id}
     style:transform={tabTransform(req.id)}
     onpointerdown={event => onRequestTabPointerDown(event, req.id)}
@@ -896,14 +884,7 @@
     </button>
     {#if showTabMenu}
       <div class="tab-overflow" onfocusout={closeTabMenuOnFocusOut} onkeydowncapture={onTabMenuKeydown} role="presentation">
-        <button
-          class={['btn btn-ghost btn-icon tabbar-icon tab-overflow-btn', { active: tabMenuOpen === 'all' }]}
-          type="button"
-          onclick={event => toggleTabMenu(event.currentTarget, 'all')}
-          aria-label="All open tabs"
-          aria-haspopup="listbox"
-          aria-expanded={tabMenuOpen === 'all'}
-        >
+        <button class={['btn btn-ghost btn-icon tabbar-icon tab-overflow-btn', { active: tabMenuOpen === 'all' }]} type="button" onclick={event => toggleTabMenu(event.currentTarget, 'all')} aria-label="All open tabs" aria-haspopup="listbox" aria-expanded={tabMenuOpen === 'all'}>
           {#if compactPins}<PinIcon />{:else}<Chevron />{/if}
         </button>
         {#if tabMenuOpen === 'all'}
@@ -1008,18 +989,7 @@
       {#if environmentMenuOpen}
         <div class="menu environment-menu">
           {#if environmentSearchVisible}
-            <input
-              class="field field-sm environment-menu-search"
-              type="search"
-              bind:value={environmentQuery}
-              onkeydown={onEnvironmentSearchKeydown}
-              placeholder="Filter environments…"
-              aria-label="Filter environments"
-              autocomplete="off"
-              spellcheck="false"
-              autocorrect="off"
-              autocapitalize="none"
-            />
+            <input class="field field-sm environment-menu-search" type="search" bind:value={environmentQuery} onkeydown={onEnvironmentSearchKeydown} placeholder="Filter environments…" aria-label="Filter environments" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" />
           {/if}
           <div class="environment-menu-list" {@attach fromAction(revealActiveEnvironment)}>
             {#if environmentMatches}

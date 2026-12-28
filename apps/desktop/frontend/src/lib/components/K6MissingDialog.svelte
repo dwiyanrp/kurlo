@@ -5,15 +5,7 @@
   import { trapFocus } from '../a11y';
   import type { K6Info } from '../wire';
 
-  let {
-    info,
-    onChoose,
-    onCheckAgain,
-    onExportOnly,
-    onOpenGuide,
-    onCopy,
-    onClose,
-  }: { info: K6Info | null; onChoose: () => void; onCheckAgain: () => void; onExportOnly: () => void; onOpenGuide: () => void; onCopy: (text: string) => void; onClose: () => void } = $props();
+  let { info, onChoose, onCheckAgain, onExportOnly, onOpenGuide, onCopy, onClose }: { info: K6Info | null; onChoose: () => void; onCheckAgain: () => void; onExportOnly: () => void; onOpenGuide: () => void; onCopy: (text: string) => void; onClose: () => void } = $props();
 
   const INSTALLS = [
     { os: 'macOS', command: 'brew install k6' },

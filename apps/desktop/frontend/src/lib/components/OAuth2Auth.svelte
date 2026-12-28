@@ -24,19 +24,7 @@
     disabled = false,
     onFetch,
     onRefresh,
-  }: {
-    auth: OAuth2FormFields;
-    ownerKey: string;
-    idPrefix: string;
-    collectionId: string;
-    verifySsl: boolean;
-    busy: boolean;
-    prompt: OAuth2DevicePrompt | null;
-    suggestions: VariableSuggestion[];
-    disabled?: boolean;
-    onFetch: () => unknown;
-    onRefresh: () => unknown;
-  } = $props();
+  }: { auth: OAuth2FormFields; ownerKey: string; idPrefix: string; collectionId: string; verifySsl: boolean; busy: boolean; prompt: OAuth2DevicePrompt | null; suggestions: VariableSuggestion[]; disabled?: boolean; onFetch: () => unknown; onRefresh: () => unknown } = $props();
 
   const GRANT_LABELS: Record<string, string> = { client_credentials: 'Client credentials', authorization_code: 'Authorization code', device_code: 'Device code', password: 'Password' };
 
@@ -168,16 +156,7 @@
     {#each summary as [name, value] (name)}<dt>{name}</dt>
       <dd>{value}</dd>{/each}
   </dl>
-  <OAuth2TokenStatus
-    auth={tokenAuth}
-    busy={profileBusy}
-    prompt={vm.oauth2RequestId === tokenOwner ? vm.oauth2DevicePrompt : null}
-    {disabled}
-    renews={profileCanSignInAlone(profile.auth)}
-    label={tokenLabel}
-    onFetch={() => signIn(false)}
-    onRefresh={() => signIn(true)}
-  />
+  <OAuth2TokenStatus auth={tokenAuth} busy={profileBusy} prompt={vm.oauth2RequestId === tokenOwner ? vm.oauth2DevicePrompt : null} {disabled} renews={profileCanSignInAlone(profile.auth)} label={tokenLabel} onFetch={() => signIn(false)} onRefresh={() => signIn(true)} />
   {#if !tokenAuth.oauth2Token}
     <span class="field-label-hint">
       {profileCanSignInAlone(profile.auth) ? `${tokenLabel}: Kurlo gets it on the next send.` : `${tokenLabel}: not signed in yet.`}

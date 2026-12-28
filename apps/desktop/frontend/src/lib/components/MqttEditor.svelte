@@ -133,17 +133,7 @@
       <span>Correlation data</span><VariableInput ariaLabel={prefix + ' correlation data'} className="field field-md" bind:value={target.correlationData} suggestions={vm.variableSuggestions} placeholder="request-42" />
     </label>
     <label>
-      <span>Message expiry (s)</span><input
-        autocomplete="off"
-        autocorrect="off"
-        autocapitalize="none"
-        spellcheck="false"
-        class="field field-md"
-        inputmode="numeric"
-        aria-label={prefix + ' message expiry interval'}
-        bind:value={target.messageExpiryInterval}
-        placeholder="Never"
-      />
+      <span>Message expiry (s)</span><input autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" class="field field-md" inputmode="numeric" aria-label={prefix + ' message expiry interval'} bind:value={target.messageExpiryInterval} placeholder="Never" />
     </label>
     {#if withAlias}<label>
         <span>Topic alias</span><input autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" class="field field-md" inputmode="numeric" aria-label={prefix + ' topic alias'} bind:value={target.topicAlias} placeholder="None" />
@@ -185,12 +175,7 @@
       <SettingRow title="Auto reconnect" description="Reconnect after the connection drops, up to 10 attempts, and subscribe to the same topics again.">
         <Switch aria-label="Auto reconnect" bind:checked={vm.mqtt.autoReconnect} />
       </SettingRow>
-      <SettingRow
-        title="Verify server certificate"
-        description="For mqtts:// and wss:// brokers, check the certificate against trusted authorities."
-        note={vm.collectionSettingDefaultNote('enableSSLVerification')}
-        noteMuted={!vm.collectionSettingIsInherited('enableSSLVerification')}
-      >
+      <SettingRow title="Verify server certificate" description="For mqtts:// and wss:// brokers, check the certificate against trusted authorities." note={vm.collectionSettingDefaultNote('enableSSLVerification')} noteMuted={!vm.collectionSettingIsInherited('enableSSLVerification')}>
         <Switch bind:checked={vm.enableSSLVerification} onchange={() => vm.markRequestSettingOverride('enableSSLVerification')} />
       </SettingRow>
       <ClientCertSetting description="Present a client certificate when the broker requires mutual TLS." />
@@ -268,43 +253,13 @@
           />
         </label>
         <label>
-          <span>Receive maximum</span><input
-            autocomplete="off"
-            autocorrect="off"
-            autocapitalize="none"
-            spellcheck="false"
-            class="field field-md"
-            inputmode="numeric"
-            aria-label="Receive maximum"
-            bind:value={vm.mqtt.connectProperties.receiveMaximum}
-            placeholder="65535"
-          />
+          <span>Receive maximum</span><input autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" class="field field-md" inputmode="numeric" aria-label="Receive maximum" bind:value={vm.mqtt.connectProperties.receiveMaximum} placeholder="65535" />
         </label>
         <label>
-          <span>Maximum packet size (bytes)</span><input
-            autocomplete="off"
-            autocorrect="off"
-            autocapitalize="none"
-            spellcheck="false"
-            class="field field-md"
-            inputmode="numeric"
-            aria-label="Maximum packet size"
-            bind:value={vm.mqtt.connectProperties.maximumPacketSize}
-            placeholder="No limit"
-          />
+          <span>Maximum packet size (bytes)</span><input autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" class="field field-md" inputmode="numeric" aria-label="Maximum packet size" bind:value={vm.mqtt.connectProperties.maximumPacketSize} placeholder="No limit" />
         </label>
         <label>
-          <span>Topic alias maximum</span><input
-            autocomplete="off"
-            autocorrect="off"
-            autocapitalize="none"
-            spellcheck="false"
-            class="field field-md"
-            inputmode="numeric"
-            aria-label="Topic alias maximum"
-            bind:value={vm.mqtt.connectProperties.topicAliasMaximum}
-            placeholder="0"
-          />
+          <span>Topic alias maximum</span><input autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" class="field field-md" inputmode="numeric" aria-label="Topic alias maximum" bind:value={vm.mqtt.connectProperties.topicAliasMaximum} placeholder="0" />
         </label>
         <label class="inline-check">
           <input class="check" type="checkbox" bind:checked={vm.mqtt.connectProperties.requestResponseInformation} /><span>Request response information</span>
@@ -336,17 +291,7 @@
           <input class="check" type="checkbox" bind:checked={vm.mqtt.will.retain} /><span>Retain</span>
         </label>
         {#if v5}<label>
-            <span>Delay (s)</span><input
-              autocomplete="off"
-              autocorrect="off"
-              autocapitalize="none"
-              spellcheck="false"
-              class="field field-input"
-              inputmode="numeric"
-              aria-label="Will delay interval"
-              bind:value={vm.mqtt.will.delayInterval}
-              placeholder="0"
-            />
+            <span>Delay (s)</span><input autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" class="field field-input" inputmode="numeric" aria-label="Will delay interval" bind:value={vm.mqtt.will.delayInterval} placeholder="0" />
           </label>{/if}
       </div>
       <div class="body-editor-toolbar message-tools">
@@ -394,18 +339,7 @@
       <BeautifyButton onbeautify={() => editorRef?.format()} beautified={formatFlash.active} disabled={vm.mqtt.format !== 'json'} title="Beautify message" />
       <div class="message-actions">
         {#key vm.activeRequestId}
-          <SavedPayloadMenu
-            noun="message"
-            items={vm.mqtt.savedMessages}
-            summary={savedSummary}
-            {suggestName}
-            {saveProblem}
-            onSave={saveMessage}
-            onLoad={vm.mqttLoadMessage}
-            onSend={id => void sendSaved(id)}
-            onRemove={vm.mqttDeleteMessage}
-            canSend={connected}
-          />
+          <SavedPayloadMenu noun="message" items={vm.mqtt.savedMessages} summary={savedSummary} {suggestName} {saveProblem} onSave={saveMessage} onLoad={vm.mqttLoadMessage} onSend={id => void sendSaved(id)} onRemove={vm.mqttDeleteMessage} canSend={connected} />
         {/key}
         {#if v5}
           <button class="btn btn-secondary btn-sm toolbar-btn" type="button" aria-expanded={showProperties} onclick={() => (showProperties = !showProperties)}>

@@ -445,12 +445,7 @@
                   </div>
                 {:else if item.operation}
                   {const operation = $derived(item.operation)}
-                  <button
-                    class={['apiref-op', { active: view.operation === operation.key, deprecated: operation.deprecated }]}
-                    type="button"
-                    onclick={() => selectOperation(operation)}
-                    aria-current={view.operation === operation.key ? 'true' : undefined}
-                  >
+                  <button class={['apiref-op', { active: view.operation === operation.key, deprecated: operation.deprecated }]} type="button" onclick={() => selectOperation(operation)} aria-current={view.operation === operation.key ? 'true' : undefined}>
                     <span class="collection-method {operationColor(operation)}">
                       {operation.webhook ? 'EVENT' : operation.method}
                     </span>

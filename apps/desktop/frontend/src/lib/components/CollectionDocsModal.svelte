@@ -136,19 +136,7 @@
       {#if showLinkBase}
         <div class="link-base">
           <label for="docs-link-base">Base URL for relative links</label>
-          <input
-            id="docs-link-base"
-            class="field"
-            type="url"
-            bind:value={linkBaseUrl}
-            placeholder="https://docs.example.com"
-            aria-describedby="docs-link-hint"
-            aria-invalid={!validLinkBase}
-            spellcheck="false"
-            autocomplete="off"
-            autocorrect="off"
-            autocapitalize="none"
-          />
+          <input id="docs-link-base" class="field" type="url" bind:value={linkBaseUrl} placeholder="https://docs.example.com" aria-describedby="docs-link-hint" aria-invalid={!validLinkBase} spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="none" />
           <small id="docs-link-hint">
             {validLinkBase ? 'Optional. Leave empty to keep links relative in the exported HTML.' : 'Enter an HTTP or HTTPS URL without credentials.'}
           </small>
@@ -158,9 +146,7 @@
     <div class="modal-foot">
       <span class="export-hint">Opens in your browser and works offline.</span>
       <button type="button" class="btn btn-secondary" onclick={onClose}>Cancel</button>
-      <button type="button" class="btn btn-primary" disabled={linkScopes === null || !validLinkBase || (selection && !selected.length)} onclick={() => onGenerate(selection ? selected : undefined, (showLinkBase && linkBaseUrl.trim()) || undefined)}>
-        Generate
-      </button>
+      <button type="button" class="btn btn-primary" disabled={linkScopes === null || !validLinkBase || (selection && !selected.length)} onclick={() => onGenerate(selection ? selected : undefined, (showLinkBase && linkBaseUrl.trim()) || undefined)}> Generate </button>
     </div>
   </div>
 </div>

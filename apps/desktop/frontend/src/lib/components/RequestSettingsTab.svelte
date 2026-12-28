@@ -58,12 +58,7 @@
       </SettingRow>
     {/if}
 
-    <SettingRow
-      title="Enable SSL certificate verification"
-      description="Verify TLS certificates when sending the request."
-      note={vm.collectionSettingDefaultNote('enableSSLVerification')}
-      noteMuted={!vm.collectionSettingIsInherited('enableSSLVerification')}
-    >
+    <SettingRow title="Enable SSL certificate verification" description="Verify TLS certificates when sending the request." note={vm.collectionSettingDefaultNote('enableSSLVerification')} noteMuted={!vm.collectionSettingIsInherited('enableSSLVerification')}>
       <Switch checked={vm.enableSSLVerification} onchange={vm.toggleSSLVerification} />
     </SettingRow>
 
@@ -76,44 +71,24 @@
     {/if}
 
     {#if redirects && !sse}
-      <SettingRow
-        title="Follow original HTTP method"
-        description="Redirect with the original method instead of switching to GET."
-        note={vm.collectionSettingDefaultNote('followOriginalMethod')}
-        noteMuted={!vm.collectionSettingIsInherited('followOriginalMethod')}
-      >
+      <SettingRow title="Follow original HTTP method" description="Redirect with the original method instead of switching to GET." note={vm.collectionSettingDefaultNote('followOriginalMethod')} noteMuted={!vm.collectionSettingIsInherited('followOriginalMethod')}>
         <Switch bind:checked={vm.followOriginalMethod} disabled={!vm.followRedirects} onchange={() => vm.markRequestSettingOverride('followOriginalMethod')} />
       </SettingRow>
     {/if}
 
     {#if redirects}
-      <SettingRow
-        title="Follow Authorization header"
-        description="Keep Authorization and the API key when a redirect goes to another host."
-        note={vm.collectionSettingDefaultNote('followAuthorizationHeader')}
-        noteMuted={!vm.collectionSettingIsInherited('followAuthorizationHeader')}
-      >
+      <SettingRow title="Follow Authorization header" description="Keep Authorization and the API key when a redirect goes to another host." note={vm.collectionSettingDefaultNote('followAuthorizationHeader')} noteMuted={!vm.collectionSettingIsInherited('followAuthorizationHeader')}>
         <Switch bind:checked={vm.followAuthorizationHeader} disabled={!vm.followRedirects} onchange={() => vm.markRequestSettingOverride('followAuthorizationHeader')} />
       </SettingRow>
     {/if}
 
     {#if redirects}
-      <SettingRow
-        title="Remove referer header on redirect"
-        description="Remove the Referer header when a redirect happens."
-        note={vm.collectionSettingDefaultNote('removeRefererHeader')}
-        noteMuted={!vm.collectionSettingIsInherited('removeRefererHeader')}
-      >
+      <SettingRow title="Remove referer header on redirect" description="Remove the Referer header when a redirect happens." note={vm.collectionSettingDefaultNote('removeRefererHeader')} noteMuted={!vm.collectionSettingIsInherited('removeRefererHeader')}>
         <Switch bind:checked={vm.removeRefererHeader} disabled={!vm.followRedirects} onchange={() => vm.markRequestSettingOverride('removeRefererHeader')} />
       </SettingRow>
     {/if}
 
-    <SettingRow
-      title="Encode URL automatically"
-      description="Encode the URL path and query parameters before sending."
-      note={vm.collectionSettingDefaultNote('encodeUrlAutomatically')}
-      noteMuted={!vm.collectionSettingIsInherited('encodeUrlAutomatically')}
-    >
+    <SettingRow title="Encode URL automatically" description="Encode the URL path and query parameters before sending." note={vm.collectionSettingDefaultNote('encodeUrlAutomatically')} noteMuted={!vm.collectionSettingIsInherited('encodeUrlAutomatically')}>
       <Switch bind:checked={vm.encodeUrlAutomatically} onchange={() => vm.markRequestSettingOverride('encodeUrlAutomatically')} />
     </SettingRow>
 
@@ -122,12 +97,7 @@
     </SettingRow>
 
     {#if redirects && !sse}
-      <SettingRow
-        title="Compress request body"
-        description="Send the body gzipped with a Content-Encoding: gzip header. The server has to support it."
-        note={vm.collectionSettingDefaultNote('compressRequestBody')}
-        noteMuted={!vm.collectionSettingIsInherited('compressRequestBody')}
-      >
+      <SettingRow title="Compress request body" description="Send the body gzipped with a Content-Encoding: gzip header. The server has to support it." note={vm.collectionSettingDefaultNote('compressRequestBody')} noteMuted={!vm.collectionSettingIsInherited('compressRequestBody')}>
         <Switch bind:checked={vm.compressRequestBody} onchange={() => vm.markRequestSettingOverride('compressRequestBody')} />
       </SettingRow>
     {/if}
@@ -181,23 +151,8 @@
       </div>
     {/if}
 
-    <SettingRow
-      title="HTTP proxy"
-      description="Route this request through a proxy. Leave empty to use the system proxy (HTTP_PROXY env var)."
-      note={vm.collectionSettingDefaultNote('proxyUrl')}
-      noteMuted={!vm.collectionSettingIsInherited('proxyUrl')}
-    >
-      <input
-        class="field field-mono kv-input setting-proxy"
-        type="text"
-        placeholder="http://localhost:8080"
-        bind:value={vm.proxyUrl}
-        spellcheck="false"
-        autocomplete="off"
-        oninput={() => vm.markRequestSettingOverride('proxyUrl')}
-        autocorrect="off"
-        autocapitalize="none"
-      />
+    <SettingRow title="HTTP proxy" description="Route this request through a proxy. Leave empty to use the system proxy (HTTP_PROXY env var)." note={vm.collectionSettingDefaultNote('proxyUrl')} noteMuted={!vm.collectionSettingIsInherited('proxyUrl')}>
+      <input class="field field-mono kv-input setting-proxy" type="text" placeholder="http://localhost:8080" bind:value={vm.proxyUrl} spellcheck="false" autocomplete="off" oninput={() => vm.markRequestSettingOverride('proxyUrl')} autocorrect="off" autocapitalize="none" />
     </SettingRow>
 
     <HostOverridesSetting />

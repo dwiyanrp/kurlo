@@ -32,20 +32,7 @@
     onClear,
     onRestore,
     onGoToEvents,
-  }: {
-    status: SocketIOStatus;
-    connectedAt: number;
-    namespace: string;
-    messages: SocketIOMessageEntry[];
-    headers?: KeyValue[];
-    error: string;
-    canRestore: boolean;
-    received?: number;
-    listenEventCount: number;
-    onClear: () => void;
-    onRestore: () => void;
-    onGoToEvents?: () => void;
-  } = $props();
+  }: { status: SocketIOStatus; connectedAt: number; namespace: string; messages: SocketIOMessageEntry[]; headers?: KeyValue[]; error: string; canRestore: boolean; received?: number; listenEventCount: number; onClear: () => void; onRestore: () => void; onGoToEvents?: () => void } = $props();
 
   const vm = editorVm();
 
@@ -66,19 +53,7 @@
 
   function saveSioState(id: string) {
     if (!id) return;
-    vm.streamPanelStates.set(id, {
-      searchQuery,
-      searchOpen,
-      filter: messageFilter,
-      responseTab: responseTab === 'headers' ? 'headers' : 'messages',
-      topicFilter: '',
-      atTop,
-      following: atTop,
-      expandedIds: [...expandedIds],
-      visibleCount: visibleMessageCount,
-      listScrollTop,
-      secondaryScrollTop: 0,
-    });
+    vm.streamPanelStates.set(id, { searchQuery, searchOpen, filter: messageFilter, responseTab: responseTab === 'headers' ? 'headers' : 'messages', topicFilter: '', atTop, following: atTop, expandedIds: [...expandedIds], visibleCount: visibleMessageCount, listScrollTop, secondaryScrollTop: 0 });
   }
 
   $effect.pre(() => {
@@ -539,14 +514,7 @@
               {/if}
             </div>
           {/each}
-          <ShowMore
-            older
-            className="sse-pagination-row"
-            shown={visibleReversedMessages.length}
-            total={filteredMessages.length}
-            step={REALTIME_PAGE_SIZE}
-            onmore={() => (visibleMessageCount = Math.min(filteredMessages.length, visibleMessageCount + REALTIME_PAGE_SIZE))}
-          />
+          <ShowMore older className="sse-pagination-row" shown={visibleReversedMessages.length} total={filteredMessages.length} step={REALTIME_PAGE_SIZE} onmore={() => (visibleMessageCount = Math.min(filteredMessages.length, visibleMessageCount + REALTIME_PAGE_SIZE))} />
           {#if received > messages.length}
             <div class="show-more sse-pagination-row stream-dropped-note">
               {droppedSummary(messages.length, received, 'event')}

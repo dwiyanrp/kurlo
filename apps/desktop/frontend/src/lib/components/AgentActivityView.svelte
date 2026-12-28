@@ -12,18 +12,7 @@
   import { agentNavigation, agentStore as kurloAgentStore, agentStoreFor, claudeAgentStore, codexAgentStore } from '../stores/agent.svelte';
   import { agentActivityStore as activity } from '../stores/agentActivity.svelte';
   import { focusFirstMenuItem, handleMenuKeydown } from '../menuKeyboard';
-  import {
-    agentActivityCanRestore,
-    agentActivityChangeStatus,
-    agentActivityChatMode,
-    agentActivityFileName,
-    agentActivityFullTime,
-    agentActivityPlace,
-    agentActivityPretty,
-    agentActivityRestorable,
-    agentActivityStatus,
-    agentActivityTime,
-  } from '../agentActivity';
+  import { agentActivityCanRestore, agentActivityChangeStatus, agentActivityChatMode, agentActivityFileName, agentActivityFullTime, agentActivityPlace, agentActivityPretty, agentActivityRestorable, agentActivityStatus, agentActivityTime } from '../agentActivity';
   import type { AgentActivitySummary } from '../backend';
 
   const TONE_TAG = { ok: 'tag-success', bad: 'tag-danger', muted: '' } as const;
@@ -298,11 +287,7 @@
           </section>
         </div>
       {:else if activity.loaded}
-        <EmptyState
-          title="No agent activity yet"
-          text="Tool calls from the Kurlo agent, Codex, Claude Code and MCP clients show up here with the files they changed. Any change can be put back to the version before the call."
-          className="agent-activity-empty"
-        >
+        <EmptyState title="No agent activity yet" text="Tool calls from the Kurlo agent, Codex, Claude Code and MCP clients show up here with the files they changed. Any change can be put back to the version before the call." className="agent-activity-empty">
           {#snippet icon()}<svg width="1.75rem" height="1.75rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M3 12h4l3-8 4 16 3-8h4" />
             </svg>{/snippet}

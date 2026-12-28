@@ -22,9 +22,7 @@
 
   const vm = editorVm();
 
-  type GrpcResponseRow =
-    | { kind: 'message'; key: string; timestamp: number; sortIndex: number; message: GrpcMessage; preview: string; body: string }
-    | { kind: 'cancelled' | 'error' | 'rejected'; key: string; timestamp: number; sortIndex: number; title: string; detail: string };
+  type GrpcResponseRow = { kind: 'message'; key: string; timestamp: number; sortIndex: number; message: GrpcMessage; preview: string; body: string } | { kind: 'cancelled' | 'error' | 'rejected'; key: string; timestamp: number; sortIndex: number; title: string; detail: string };
 
   const PAGE_SIZE = 200;
   const filterOptions = streamFilterOptions('message', { system: false });
@@ -47,17 +45,7 @@
 
   function saveGrpcState(id: string) {
     if (!id) return;
-    vm.grpcPanelStates.set(id, {
-      messageFilter,
-      expandedIds: [...expandedIds],
-      clearedThrough: cleared && cleared.requestId === id ? cleared.through : null,
-      visibleCount,
-      messagesScrollTop,
-      metadataScrollTop,
-      trailersScrollTop,
-      search: searchQuery,
-      searchOpen,
-    });
+    vm.grpcPanelStates.set(id, { messageFilter, expandedIds: [...expandedIds], clearedThrough: cleared && cleared.requestId === id ? cleared.through : null, visibleCount, messagesScrollTop, metadataScrollTop, trailersScrollTop, search: searchQuery, searchOpen });
   }
 
   $effect.pre(() => {
@@ -135,9 +123,7 @@
   let shownMessages = $derived(clearActive ? (response?.messages ?? []).filter(message => message.index > cleared!.through) : (response?.messages ?? []));
   let receivedCount = $derived(Math.max(shownMessages.length, (response?.messages?.at(-1)?.index ?? 0) - (clearActive ? cleared!.through : 0)));
   let streamSize = $derived(clearActive ? shownMessages.reduce((total, message) => total + byteLength(message.body ?? ''), 0) : (response?.size ?? 0));
-  let hasScripts = $derived(
-    Boolean(response?.testResult?.tests?.length || response?.preRequestResult?.tests?.length || response?.preRequestResult?.logs?.length || response?.testResult?.logs?.length || response?.preRequestResult?.error || response?.testResult?.error),
-  );
+  let hasScripts = $derived(Boolean(response?.testResult?.tests?.length || response?.preRequestResult?.tests?.length || response?.preRequestResult?.logs?.length || response?.testResult?.logs?.length || response?.preRequestResult?.error || response?.testResult?.error));
   let preRequestTests = $derived(response?.preRequestResult?.tests ?? []);
   let scriptProblems = $derived(scriptProblemCount(response?.preRequestResult, response?.testResult));
   let scriptLogCount = $derived((response?.preRequestResult?.logs?.length ?? 0) + (response?.testResult?.logs?.length ?? 0));
@@ -154,15 +140,7 @@
     const rows: GrpcResponseRow[] = shownMessages.map((message): GrpcResponseRow =>
       message.direction === 'error'
         ? { kind: 'rejected', key: `rejected-${message.index}-${message.timestamp}`, timestamp: message.timestamp || current.timestamp || 0, sortIndex: message.index, title: message.body, detail: message.body }
-        : {
-            kind: 'message',
-            key: `message-${message.index}-${message.timestamp}`,
-            timestamp: message.timestamp || current.timestamp || 0,
-            sortIndex: message.index,
-            message,
-            preview: compactGrpcJson(message.body),
-            body: prettyGrpcJson(message.body),
-          },
+        : { kind: 'message', key: `message-${message.index}-${message.timestamp}`, timestamp: message.timestamp || current.timestamp || 0, sortIndex: message.index, message, preview: compactGrpcJson(message.body), body: prettyGrpcJson(message.body) },
     );
     const terminalTimestamp = current.timestamp || Math.max(0, ...rows.map(row => row.timestamp)) + 1 || Date.now();
     if (isGrpcCancelled(current.grpcCode, current.error)) {

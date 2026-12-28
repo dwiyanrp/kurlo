@@ -44,18 +44,7 @@
   $effect(() => {
     const id = vm.activeRequestId;
     if (!id) return;
-    vm.kafkaPanelStates.set(id, {
-      query,
-      topic,
-      detail,
-      selectedKey: selected ? recordKey(selected) : initialSelectedKey,
-      tab,
-      searchOpen,
-      clearedCount,
-      listScrollTop: vm.kafkaPanelStates.get(id)?.listScrollTop ?? 0,
-      detailScrollTop: vm.kafkaPanelStates.get(id)?.detailScrollTop ?? 0,
-      ranMode,
-    });
+    vm.kafkaPanelStates.set(id, { query, topic, detail, selectedKey: selected ? recordKey(selected) : initialSelectedKey, tab, searchOpen, clearedCount, listScrollTop: vm.kafkaPanelStates.get(id)?.listScrollTop ?? 0, detailScrollTop: vm.kafkaPanelStates.get(id)?.detailScrollTop ?? 0, ranMode });
   });
   let allRecords = $derived.by((): KafkaRecord[] => {
     if (vm.loading) return kafkaStreams.get(vm.activeRequestId) ?? [];

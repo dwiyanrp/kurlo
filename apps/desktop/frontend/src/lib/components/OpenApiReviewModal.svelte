@@ -6,15 +6,7 @@
   import type { OpenApiReviewState } from '../stores/features/openapiSync';
   import type { OpenApiEndpointChange, OpenApiEndpointKind, OpenApiFieldChange, OpenApiSelection } from '../openapiSync';
 
-  let {
-    review,
-    collectionName,
-    onSelection,
-    onApply,
-    onAcceptAll,
-    onSkip,
-    onClose,
-  }: { review: OpenApiReviewState; collectionName: string; onSelection: (selection: OpenApiSelection) => void; onApply: () => void; onAcceptAll: () => void; onSkip: () => void; onClose: () => void } = $props();
+  let { review, collectionName, onSelection, onApply, onAcceptAll, onSkip, onClose }: { review: OpenApiReviewState; collectionName: string; onSelection: (selection: OpenApiSelection) => void; onApply: () => void; onAcceptAll: () => void; onSkip: () => void; onClose: () => void } = $props();
 
   const GROUPS: Array<{ kind: OpenApiEndpointKind; title: string; hint: string }> = [
     { kind: 'new', title: 'New', hint: 'Added to the collection, in the folder of their first tag.' },

@@ -32,9 +32,7 @@
   let query = $state('');
   let renameInput = $state<HTMLInputElement>();
   const agentStore = $derived(agentStoreFor(agentNavigation.mode));
-  const agentReady = $derived(
-    aiConnectionsStore.list.length > 0 || claude.usable || !claude.loaded || (codexConnectionStore.status.connected && codexConnectionStore.status.authenticated) || !aiConnectionsStore.loaded || !codexConnectionStore.loaded,
-  );
+  const agentReady = $derived(aiConnectionsStore.list.length > 0 || claude.usable || !claude.loaded || (codexConnectionStore.status.connected && codexConnectionStore.status.authenticated) || !aiConnectionsStore.loaded || !codexConnectionStore.loaded);
   const allChats = $derived([...kurloAgentStore.chats, ...codexAgentStore.chats, ...claudeAgentStore.chats]);
   const loaded = $derived(kurloAgentStore.chatsLoaded && codexAgentStore.chatsLoaded && claudeAgentStore.chatsLoaded);
   const visibleChats = $derived(allChats.filter(chat => Boolean(chat.archivedAt) === archived));
@@ -293,15 +291,7 @@
                     <span class="agent-chat-time">{chatTime(chat.updatedAt, group.label)}</span>
                   {/if}
                 </button>
-                <button
-                  class="btn btn-ghost btn-icon btn-xs history-entry-menu-btn agent-chat-menu-btn"
-                  type="button"
-                  onclick={event => void toggleMenu(chat.id, event)}
-                  aria-label="Chat menu"
-                  aria-haspopup="menu"
-                  aria-expanded={menuChatId === chat.id}
-                  disabled={workspaceBlocked}
-                >
+                <button class="btn btn-ghost btn-icon btn-xs history-entry-menu-btn agent-chat-menu-btn" type="button" onclick={event => void toggleMenu(chat.id, event)} aria-label="Chat menu" aria-haspopup="menu" aria-expanded={menuChatId === chat.id} disabled={workspaceBlocked}>
                   <svg width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
                     <circle cx="3" cy="8" r="1.25" /><circle cx="8" cy="8" r="1.25" /><circle cx="13" cy="8" r="1.25" />
                   </svg>
@@ -335,13 +325,7 @@
         <button class="btn btn-secondary" type="button" onclick={() => (query = '')}>Clear filter</button>
       </EmptyState>
     {:else if loaded}
-      <EmptyState
-        size="sidebar"
-        icon="bird"
-        title={archived ? 'No archived chats' : 'No chats yet'}
-        text={archived ? undefined : 'Ask the agent to run requests, explain failures or add tests. Chats stay on this computer.'}
-        className="history-empty"
-      />
+      <EmptyState size="sidebar" icon="bird" title={archived ? 'No archived chats' : 'No chats yet'} text={archived ? undefined : 'Ask the agent to run requests, explain failures or add tests. Chats stay on this computer.'} className="history-empty" />
     {/if}
   {/if}
 </div>

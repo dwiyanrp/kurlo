@@ -200,15 +200,7 @@
           </div>
         </div>
       {/if}
-      <button
-        bind:this={themeButton}
-        class={['btn btn-ghost btn-icon btn-xs layout-btn', { active: themeMenuOpen }]}
-        type="button"
-        onclick={() => (themeMenuOpen = !themeMenuOpen)}
-        aria-label="Switch theme"
-        aria-haspopup="menu"
-        aria-expanded={themeMenuOpen}
-      >
+      <button bind:this={themeButton} class={['btn btn-ghost btn-icon btn-xs layout-btn', { active: themeMenuOpen }]} type="button" onclick={() => (themeMenuOpen = !themeMenuOpen)} aria-label="Switch theme" aria-haspopup="menu" aria-expanded={themeMenuOpen}>
         <svg width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <path d="M8 1.5a6.5 6.5 0 100 13 1.6 1.6 0 001.2-2.7 1.4 1.4 0 011-2.3h1A3.3 3.3 0 0014.5 6 6.6 6.6 0 008 1.5z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
           <circle cx="5.3" cy="6.2" r="0.9" fill="currentColor" />

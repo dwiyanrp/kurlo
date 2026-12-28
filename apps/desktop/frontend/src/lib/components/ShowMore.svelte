@@ -1,16 +1,7 @@
 <script lang="ts">
   import { SHOW_ALL_LIMIT, showAllOffered, showMoreLabel } from '../showMore';
 
-  let {
-    shown,
-    total,
-    step,
-    older = false,
-    allLimit = SHOW_ALL_LIMIT,
-    onmore,
-    onall,
-    className = '',
-  }: { shown: number; total: number; step: number; older?: boolean; allLimit?: number; onmore: () => void; onall?: () => void; className?: string } = $props();
+  let { shown, total, step, older = false, allLimit = SHOW_ALL_LIMIT, onmore, onall, className = '' }: { shown: number; total: number; step: number; older?: boolean; allLimit?: number; onmore: () => void; onall?: () => void; className?: string } = $props();
 </script>
 
 {#if total > shown}

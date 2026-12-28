@@ -16,17 +16,7 @@
     clearAll,
     save,
     discard = () => {},
-  }: {
-    rows: KVRow[];
-    importKey?: string;
-    autosave: boolean;
-    saveState: 'idle' | 'dirty' | 'saving' | 'saved';
-    updateRow: (index: number, patch: Partial<KVRow>) => void;
-    removeRow: (index: number) => void;
-    clearAll: () => void;
-    save: () => void;
-    discard?: () => void;
-  } = $props();
+  }: { rows: KVRow[]; importKey?: string; autosave: boolean; saveState: 'idle' | 'dirty' | 'saving' | 'saved'; updateRow: (index: number, patch: Partial<KVRow>) => void; removeRow: (index: number) => void; clearAll: () => void; save: () => void; discard?: () => void } = $props();
 
   let filled = $derived(rows.filter(row => row.key.trim() !== '').length);
   let saveLabel = $derived(saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'Saved' : saveState === 'dirty' ? 'Unsaved changes' : '');
@@ -60,17 +50,7 @@
           <input class="check" type="checkbox" checked={row.enabled} aria-label={`Enable ${row.key || 'variable'}`} onchange={event => updateRow(index, { enabled: event.currentTarget.checked })} />
         </span>
         <span role="cell">
-          <input
-            class="field field-bare globals-input"
-            value={row.key}
-            placeholder="name"
-            spellcheck="false"
-            aria-label="Variable name"
-            oninput={event => updateRow(index, { key: event.currentTarget.value })}
-            autocomplete="off"
-            autocorrect="off"
-            autocapitalize="none"
-          />
+          <input class="field field-bare globals-input" value={row.key} placeholder="name" spellcheck="false" aria-label="Variable name" oninput={event => updateRow(index, { key: event.currentTarget.value })} autocomplete="off" autocorrect="off" autocapitalize="none" />
         </span>
         <span role="cell">
           <input

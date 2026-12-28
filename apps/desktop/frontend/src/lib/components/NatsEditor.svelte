@@ -53,13 +53,7 @@
   let streamSubjects = $derived(natsDiscovery.found.streams.filter(stream => live || !vm.nats.stream || stream.name === vm.nats.stream).flatMap(stream => stream.subjects));
   let listenSubjects = $derived([...new Set([...(live ? natsDiscovery.found.endpoints.map(endpoint => endpoint.subject) : []), ...streamSubjects])]);
   let sendSubjects = $derived([...new Set([...natsDiscovery.found.endpoints.map(endpoint => endpoint.subject), ...streamSubjects])].filter(subject => !/(^|\.)[*>]($|\.)/.test(subject)));
-  let stopOptions = $derived([
-    ...(live ? [] : [{ value: 'end', label: 'End of stream' }]),
-    { value: 'records', label: 'Message count' },
-    { value: 'duration', label: 'Duration' },
-    { value: 'idle', label: 'Idle time' },
-    { value: 'match', label: 'Matching message' },
-  ]);
+  let stopOptions = $derived([...(live ? [] : [{ value: 'end', label: 'End of stream' }]), { value: 'records', label: 'Message count' }, { value: 'duration', label: 'Duration' }, { value: 'idle', label: 'Idle time' }, { value: 'match', label: 'Matching message' }]);
   let startValue = $derived(START_VALUES[vm.nats.startFrom]);
 
   function setSource(source: string) {
@@ -171,12 +165,7 @@
           <span>ms</span>
         </span>
       </SettingRow>
-      <SettingRow
-        title="Verify server certificate"
-        description="When the server uses TLS, check its certificate against trusted authorities."
-        note={vm.collectionSettingDefaultNote('enableSSLVerification')}
-        noteMuted={!vm.collectionSettingIsInherited('enableSSLVerification')}
-      >
+      <SettingRow title="Verify server certificate" description="When the server uses TLS, check its certificate against trusted authorities." note={vm.collectionSettingDefaultNote('enableSSLVerification')} noteMuted={!vm.collectionSettingIsInherited('enableSSLVerification')}>
         <Switch bind:checked={vm.enableSSLVerification} onchange={() => vm.markRequestSettingOverride('enableSSLVerification')} />
       </SettingRow>
       <ClientCertSetting description="Present a client certificate when the server requires mutual TLS." />
@@ -246,16 +235,7 @@
           if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) addSubject();
         }}
       >
-        <input
-          autocomplete="off"
-          autocorrect="off"
-          autocapitalize="none"
-          spellcheck="false"
-          aria-label="New subject"
-          class="field field-input"
-          placeholder={live ? 'Add subject, e.g. orders.>' : 'All subjects, or add a filter'}
-          bind:value={newSubject}
-        />
+        <input autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-label="New subject" class="field field-input" placeholder={live ? 'Add subject, e.g. orders.>' : 'All subjects, or add a filter'} bind:value={newSubject} />
         <button class="btn btn-secondary btn-sm" type="submit" disabled={!newSubject.trim()}>Add</button>
       </form>
       <p class="nats-hint"><code>*</code> matches one part of a subject and <code>&gt;</code> matches the rest.</p>
@@ -286,15 +266,7 @@
     {@render importNotice()}
     <div class="nats-fields sender-fields">
       <label class="wide-field">
-        <span>Subject</span><VariableInput
-          ariaLabel="Subject"
-          pickerOptions={sendSubjects}
-          pickerLabel="Subjects on the server"
-          className="field field-input"
-          bind:value={vm.nats.subject}
-          suggestions={vm.variableSuggestions}
-          placeholder="orders.get"
-        />
+        <span>Subject</span><VariableInput ariaLabel="Subject" pickerOptions={sendSubjects} pickerLabel="Subjects on the server" className="field field-input" bind:value={vm.nats.subject} suggestions={vm.variableSuggestions} placeholder="orders.get" />
       </label>
       {#if vm.nats.mode === 'publish'}
         <label>

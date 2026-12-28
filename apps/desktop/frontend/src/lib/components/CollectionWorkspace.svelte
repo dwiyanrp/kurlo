@@ -17,17 +17,7 @@
   import { tabListKeyboard } from '../a11y';
   import { AUTH_OPTIONS, COLLECTION_AUTH_OPTIONS, JWT_ALGORITHM_OPTIONS, OAUTH1_SIGNATURE_OPTIONS, NAME_MAX_LENGTH, shortName } from '../constants';
   import { HEADER_PICKER_NAMES, getHeaderValues } from '../headers';
-  import {
-    collectionSettingsFingerprint,
-    emptyCollectionDefaults,
-    emptyFolderDefaults,
-    folderDefaultsFingerprint,
-    folderDefaultsFor,
-    inheritedAuthSource,
-    normalizeCollectionDefaults,
-    onlyOAuth2TokensChanged,
-    rebaseOAuth2Tokens,
-  } from '../collectionDefaults';
+  import { collectionSettingsFingerprint, emptyCollectionDefaults, emptyFolderDefaults, folderDefaultsFingerprint, folderDefaultsFor, inheritedAuthSource, normalizeCollectionDefaults, onlyOAuth2TokensChanged, rebaseOAuth2Tokens } from '../collectionDefaults';
   import { activeCount, cloneRowsForStore, guardTrailing, jwtAlgorithmUsesSecret, removeRow, restoreRows, scriptLineCount } from '../utils';
   import { collectionUnsavedDrafts } from '../workspaceViewState';
   import type { AuthState, Collection, CollectionDefaults, Environment, FolderDefaults, JwtAlgorithm, KVRow, OAuth1AddTo, OAuth1SignatureMethod, OAuth2FormFields, RequestSettings } from '../types/models';
@@ -371,11 +361,7 @@
       return { kind: 'folder', collectionId: collection.id, folder: draftFolder(), baseFingerprint: loadedFingerprint };
     }
     const pins = draftPins();
-    return {
-      kind: 'collection',
-      collectionId: collection.id,
-      patch: { name, description: savedDescription(), defaults: draftDefaults(), environmentIds: pins.environmentIds ?? [], defaultEnvironmentId: pins.defaultEnvironmentId ?? '', baseFingerprint: loadedFingerprint },
-    };
+    return { kind: 'collection', collectionId: collection.id, patch: { name, description: savedDescription(), defaults: draftDefaults(), environmentIds: pins.environmentIds ?? [], defaultEnvironmentId: pins.defaultEnvironmentId ?? '', baseFingerprint: loadedFingerprint } };
   }
 
   async function flushAutosave() {
@@ -537,12 +523,7 @@
       { tab: 'auth', label: 'Auth', value: authSet ? (AUTH_OPTIONS.find(option => option.value === auth.type)?.label ?? auth.type) : 'None', set: authSet },
       { tab: 'script', label: 'Pre-request script', value: preLines ? plural(preLines, 'line') : 'None', set: preLines > 0 },
       { tab: 'tests', label: 'Tests', value: testLines ? plural(testLines, 'line') : 'None', set: testLines > 0 },
-      {
-        tab: 'proxy',
-        label: 'Proxy and settings',
-        value: settings.proxyUrl?.trim() ? `Proxy ${settings.proxyUrl.trim()}` : changedSettingsCount ? `${plural(changedSettingsCount, 'setting')} changed` : 'Defaults',
-        set: Boolean(settings.proxyUrl?.trim()) || changedSettingsCount > 0,
-      },
+      { tab: 'proxy', label: 'Proxy and settings', value: settings.proxyUrl?.trim() ? `Proxy ${settings.proxyUrl.trim()}` : changedSettingsCount ? `${plural(changedSettingsCount, 'setting')} changed` : 'Defaults', set: Boolean(settings.proxyUrl?.trim()) || changedSettingsCount > 0 },
     ];
   });
 
@@ -591,19 +572,7 @@
           {#if collectionIcons.has(target)}<CollectionIcon collection={target} size="1.125rem" />
           {/if}{folderName}
         {:else if renaming}
-          <input
-            class="field overview-name-input"
-            maxlength={NAME_MAX_LENGTH}
-            bind:this={nameInput}
-            bind:value={nameDraft}
-            onkeydown={onNameKeydown}
-            onblur={() => finishRename(true)}
-            aria-label="Collection name"
-            spellcheck="false"
-            autocomplete="off"
-            autocorrect="off"
-            autocapitalize="none"
-          />
+          <input class="field overview-name-input" maxlength={NAME_MAX_LENGTH} bind:this={nameInput} bind:value={nameDraft} onkeydown={onNameKeydown} onblur={() => finishRename(true)} aria-label="Collection name" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="none" />
         {:else}
           <button class="overview-name" type="button" onclick={startRename} disabled={workspaceBlocked} aria-label={`Rename collection ${name}`}>
             {#if collectionIcons.has(collection)}<CollectionIcon {collection} size="1.25rem" />{/if}
@@ -701,92 +670,32 @@
     <div class="collection-settings-shell">
       <div class="tab-bar tab-bar-scroll tabs collection-tabs" role="tablist" {@attach fromAction(tabListKeyboard)} {@attach fromAction(overflowFade)}>
         {#if !isFolder}
-          <button
-            class={['tab', { active: collectionSettingsTab === 'overview' }]}
-            role="tab"
-            aria-selected={collectionSettingsTab === 'overview'}
-            tabindex={collectionSettingsTab === 'overview' ? 0 : -1}
-            type="button"
-            onclick={() => (collectionSettingsTab = 'overview')}
-          >
-            Overview
-          </button>
+          <button class={['tab', { active: collectionSettingsTab === 'overview' }]} role="tab" aria-selected={collectionSettingsTab === 'overview'} tabindex={collectionSettingsTab === 'overview' ? 0 : -1} type="button" onclick={() => (collectionSettingsTab = 'overview')}> Overview </button>
         {/if}
-        <button
-          class={['tab', { active: collectionSettingsTab === 'headers' }]}
-          role="tab"
-          aria-selected={collectionSettingsTab === 'headers'}
-          tabindex={collectionSettingsTab === 'headers' ? 0 : -1}
-          type="button"
-          onclick={() => (collectionSettingsTab = 'headers')}
-        >
+        <button class={['tab', { active: collectionSettingsTab === 'headers' }]} role="tab" aria-selected={collectionSettingsTab === 'headers'} tabindex={collectionSettingsTab === 'headers' ? 0 : -1} type="button" onclick={() => (collectionSettingsTab = 'headers')}>
           Headers{#if activeCount(headers) > 0}<span class="badge">{activeCount(headers)}</span>{/if}
         </button>
         {#if !isFolder}
-          <button
-            class={['tab', { active: collectionSettingsTab === 'vars' }]}
-            role="tab"
-            aria-selected={collectionSettingsTab === 'vars'}
-            tabindex={collectionSettingsTab === 'vars' ? 0 : -1}
-            type="button"
-            onclick={() => (collectionSettingsTab = 'vars')}
-          >
+          <button class={['tab', { active: collectionSettingsTab === 'vars' }]} role="tab" aria-selected={collectionSettingsTab === 'vars'} tabindex={collectionSettingsTab === 'vars' ? 0 : -1} type="button" onclick={() => (collectionSettingsTab = 'vars')}>
             Vars{#if activeCount(variables) > 0}<span class="badge">{activeCount(variables)}</span>{/if}
           </button>
         {/if}
-        <button
-          class={['tab', { active: collectionSettingsTab === 'auth' }]}
-          role="tab"
-          aria-selected={collectionSettingsTab === 'auth'}
-          tabindex={collectionSettingsTab === 'auth' ? 0 : -1}
-          type="button"
-          onclick={() => (collectionSettingsTab = 'auth')}
-        >
+        <button class={['tab', { active: collectionSettingsTab === 'auth' }]} role="tab" aria-selected={collectionSettingsTab === 'auth'} tabindex={collectionSettingsTab === 'auth' ? 0 : -1} type="button" onclick={() => (collectionSettingsTab = 'auth')}>
           Auth{#if auth.type !== 'none' && auth.type !== 'inherit'}<span class="badge badge-on">On</span>{/if}
         </button>
-        <button
-          class={['tab', { active: collectionSettingsTab === 'script' }]}
-          role="tab"
-          aria-selected={collectionSettingsTab === 'script'}
-          tabindex={collectionSettingsTab === 'script' ? 0 : -1}
-          type="button"
-          onclick={() => (collectionSettingsTab = 'script')}
-        >
+        <button class={['tab', { active: collectionSettingsTab === 'script' }]} role="tab" aria-selected={collectionSettingsTab === 'script'} tabindex={collectionSettingsTab === 'script' ? 0 : -1} type="button" onclick={() => (collectionSettingsTab = 'script')}>
           Script{#if scriptLineCount(preRequestScriptJs) > 0}<span class="badge badge-on">
               {scriptLineCount(preRequestScriptJs)} lines
             </span>{/if}
         </button>
-        <button
-          class={['tab', { active: collectionSettingsTab === 'tests' }]}
-          role="tab"
-          aria-selected={collectionSettingsTab === 'tests'}
-          tabindex={collectionSettingsTab === 'tests' ? 0 : -1}
-          type="button"
-          onclick={() => (collectionSettingsTab = 'tests')}
-        >
+        <button class={['tab', { active: collectionSettingsTab === 'tests' }]} role="tab" aria-selected={collectionSettingsTab === 'tests'} tabindex={collectionSettingsTab === 'tests' ? 0 : -1} type="button" onclick={() => (collectionSettingsTab = 'tests')}>
           Tests{#if scriptLineCount(testScriptJs) > 0}<span class="badge badge-on">
               {scriptLineCount(testScriptJs)} lines
             </span>{/if}
         </button>
         {#if !isFolder}
-          <button
-            class={['tab', { active: collectionSettingsTab === 'proxy' }]}
-            role="tab"
-            aria-selected={collectionSettingsTab === 'proxy'}
-            tabindex={collectionSettingsTab === 'proxy' ? 0 : -1}
-            type="button"
-            onclick={() => (collectionSettingsTab = 'proxy')}
-          >
-            Proxy
-          </button>
-          <button
-            class={['tab', { active: collectionSettingsTab === 'openapi' }]}
-            role="tab"
-            aria-selected={collectionSettingsTab === 'openapi'}
-            tabindex={collectionSettingsTab === 'openapi' ? 0 : -1}
-            type="button"
-            onclick={() => (collectionSettingsTab = 'openapi')}
-          >
+          <button class={['tab', { active: collectionSettingsTab === 'proxy' }]} role="tab" aria-selected={collectionSettingsTab === 'proxy'} tabindex={collectionSettingsTab === 'proxy' ? 0 : -1} type="button" onclick={() => (collectionSettingsTab = 'proxy')}> Proxy </button>
+          <button class={['tab', { active: collectionSettingsTab === 'openapi' }]} role="tab" aria-selected={collectionSettingsTab === 'openapi'} tabindex={collectionSettingsTab === 'openapi' ? 0 : -1} type="button" onclick={() => (collectionSettingsTab = 'openapi')}>
             OpenAPI{#if vm.openApiHasUpdates(collection.id)}<span class="badge badge-on">
                 {vm.openApiStatus(collection.id).pending}
               </span>{:else if collection.openapi}<span class="badge">On</span>{/if}
@@ -945,17 +854,7 @@
                   <button class={['env-type-toggle', { secret: row.secret }]} type="button" onclick={() => (row.secret = !row.secret)} disabled={!row.key && !row.value}>
                     {row.secret ? 'Secret' : 'Default'}
                   </button>
-                  <input
-                    class="field field-bare kv-input"
-                    type={row.secret ? 'password' : 'text'}
-                    bind:value={row.value}
-                    placeholder="https://api.example.com"
-                    oninput={() => guardTrailing(variables, i)}
-                    spellcheck="false"
-                    autocomplete="off"
-                    autocorrect="off"
-                    autocapitalize="none"
-                  />
+                  <input class="field field-bare kv-input" type={row.secret ? 'password' : 'text'} bind:value={row.value} placeholder="https://api.example.com" oninput={() => guardTrailing(variables, i)} spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="none" />
                   <input class="field field-bare kv-input kv-desc" bind:value={row.description} placeholder="Description" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck={false} />
                   <button class="btn btn-ghost btn-icon btn-sm kv-del" type="button" onclick={() => removeRow(variables, i)} aria-label="Remove variable">
                     <AddCloseIcon />
@@ -1011,13 +910,7 @@
                 <div class="auth-grid-2">
                   <div>
                     <span class="field-label">Signature method</span>
-                    <Select
-                      value={auth.oauth1SignatureMethod ?? 'HMAC-SHA1'}
-                      options={OAUTH1_SIGNATURE_OPTIONS}
-                      className="auth-field-select"
-                      ariaLabel="Signature method"
-                      onChange={value => (auth.oauth1SignatureMethod = value as OAuth1SignatureMethod)}
-                    />
+                    <Select value={auth.oauth1SignatureMethod ?? 'HMAC-SHA1'} options={OAUTH1_SIGNATURE_OPTIONS} className="auth-field-select" ariaLabel="Signature method" onChange={value => (auth.oauth1SignatureMethod = value as OAuth1SignatureMethod)} />
                   </div>
                   <div>
                     <span class="field-label">Add parameters to</span>
@@ -1045,12 +938,7 @@
                     </div>
                   {:else}
                     <div>
-                      <label class="field-label" for="collection-oauth1-secret">Consumer secret</label><SecretInput
-                        id="collection-oauth1-secret"
-                        className="field field-input field-mono"
-                        bind:value={auth.oauth1ConsumerSecret}
-                        suggestions={variableSuggestions}
-                      />
+                      <label class="field-label" for="collection-oauth1-secret">Consumer secret</label><SecretInput id="collection-oauth1-secret" className="field field-input field-mono" bind:value={auth.oauth1ConsumerSecret} suggestions={variableSuggestions} />
                     </div>
                   {/if}
                   <div>
@@ -1058,12 +946,7 @@
                   </div>
                   {#if !(auth.oauth1SignatureMethod ?? '').startsWith('RSA-')}
                     <div>
-                      <label class="field-label" for="collection-oauth1-token-secret">Token secret</label><SecretInput
-                        id="collection-oauth1-token-secret"
-                        className="field field-input field-mono"
-                        bind:value={auth.oauth1TokenSecret}
-                        suggestions={variableSuggestions}
-                      />
+                      <label class="field-label" for="collection-oauth1-token-secret">Token secret</label><SecretInput id="collection-oauth1-token-secret" className="field field-input field-mono" bind:value={auth.oauth1TokenSecret} suggestions={variableSuggestions} />
                     </div>
                   {/if}
                   <div>
@@ -1097,50 +980,22 @@
                     </div>
                   {:else}
                     <div class="auth-grid-span">
-                      <label class="field-label" for="collection-jwt-private-key">Private key (PEM)</label><SecretInput
-                        id="collection-jwt-private-key"
-                        className="field field-input field-mono oauth2-key-input"
-                        bind:value={auth.jwtPrivateKey}
-                        placeholder="-----BEGIN PRIVATE KEY-----"
-                        multiline
-                      />
+                      <label class="field-label" for="collection-jwt-private-key">Private key (PEM)</label><SecretInput id="collection-jwt-private-key" className="field field-input field-mono oauth2-key-input" bind:value={auth.jwtPrivateKey} placeholder="-----BEGIN PRIVATE KEY-----" multiline />
                     </div>
                   {/if}
                   {#if auth.jwtAddTo === 'query'}
                     <div>
-                      <label class="field-label" for="collection-jwt-query-param">Query parameter</label><VariableInput
-                        id="collection-jwt-query-param"
-                        className="field field-input field-mono"
-                        bind:value={auth.jwtQueryParam}
-                        suggestions={variableSuggestions}
-                        placeholder="token"
-                      />
+                      <label class="field-label" for="collection-jwt-query-param">Query parameter</label><VariableInput id="collection-jwt-query-param" className="field field-input field-mono" bind:value={auth.jwtQueryParam} suggestions={variableSuggestions} placeholder="token" />
                     </div>
                   {:else}
                     <div>
-                      <label class="field-label" for="collection-jwt-header-prefix">Header prefix</label><VariableInput
-                        id="collection-jwt-header-prefix"
-                        className="field field-input field-mono"
-                        bind:value={auth.jwtHeaderPrefix}
-                        suggestions={variableSuggestions}
-                        placeholder="Bearer"
-                      />
+                      <label class="field-label" for="collection-jwt-header-prefix">Header prefix</label><VariableInput id="collection-jwt-header-prefix" className="field field-input field-mono" bind:value={auth.jwtHeaderPrefix} suggestions={variableSuggestions} placeholder="Bearer" />
                     </div>
                   {/if}
                   <div>
                     <label class="field-label" for="collection-jwt-expires-in">
                       Expires in, seconds <span class="field-label-hint">(adds iat and exp)</span>
-                    </label><input
-                      id="collection-jwt-expires-in"
-                      class="field field-input field-mono"
-                      bind:value={auth.jwtExpiresIn}
-                      inputmode="numeric"
-                      placeholder="Not set"
-                      spellcheck="false"
-                      autocomplete="off"
-                      autocorrect="off"
-                      autocapitalize="none"
-                    />
+                    </label><input id="collection-jwt-expires-in" class="field field-input field-mono" bind:value={auth.jwtExpiresIn} inputmode="numeric" placeholder="Not set" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="none" />
                   </div>
                 </div>
                 <span class="field-label">Payload <span class="field-label-hint">— JSON claims</span></span>
@@ -1173,14 +1028,7 @@
                 <SecretInput id="collection-nats-seed" className="field field-input field-mono" bind:value={auth.natsSeed} suggestions={variableSuggestions} placeholder="SU…" />
               {:else if auth.type === 'natscreds'}
                 <span class="field-label">Credentials file</span>
-                <FilePathField
-                  variant="cell"
-                  bind:value={() => auth.natsCredentials ?? '', value => (auth.natsCredentials = value)}
-                  ariaLabel="NATS credentials file"
-                  dialogTitle="Choose a NATS .creds file"
-                  placeholder="path/to/user.creds"
-                  suggestions={variableSuggestions}
-                />
+                <FilePathField variant="cell" bind:value={() => auth.natsCredentials ?? '', value => (auth.natsCredentials = value)} ariaLabel="NATS credentials file" dialogTitle="Choose a NATS .creds file" placeholder="path/to/user.creds" suggestions={variableSuggestions} />
               {:else if auth.type === 'clientcert'}
                 <p class="auth-none-hint">RabbitMQ requests sign in with the client certificate from their settings.</p>
               {:else if auth.type === 'inherit'}
@@ -1201,15 +1049,7 @@
                 <BeautifyButton onbeautify={() => settingsScriptEditor?.format()} beautified={scriptFormatFlash.active} />
               </span>
             </div>
-            <ScriptEditor
-              bind:this={settingsScriptEditor}
-              onformat={scriptFormatFlash.show}
-              bind:value={preRequestScriptJs}
-              {collection}
-              viewStateKey={`settings:${settingsKey(collection)}:script`}
-              ariaLabel="Pre-request script editor"
-              placeholder={'pm.variables.set("traceId", "kurlo-001")'}
-            />
+            <ScriptEditor bind:this={settingsScriptEditor} onformat={scriptFormatFlash.show} bind:value={preRequestScriptJs} {collection} viewStateKey={`settings:${settingsKey(collection)}:script`} ariaLabel="Pre-request script editor" placeholder={'pm.variables.set("traceId", "kurlo-001")'} />
           </div>
         {:else if collectionSettingsTab === 'tests'}
           <div class="script-section collection-script-section">
@@ -1265,17 +1105,7 @@
                 <input class="field field-mono kv-input setting-proxy" type="text" placeholder="http://localhost:8080" bind:value={settings.proxyUrl} spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="none" />
               </SettingRow>
               <SettingRow title="Host overrides" description="Connect to another address without changing DNS or the URLs. Separate several with commas.">
-                <input
-                  class="field field-mono kv-input setting-proxy"
-                  type="text"
-                  aria-label="Host overrides"
-                  placeholder="api.example.com=10.0.0.5"
-                  bind:value={settings.hostOverrides}
-                  spellcheck="false"
-                  autocomplete="off"
-                  autocorrect="off"
-                  autocapitalize="none"
-                />
+                <input class="field field-mono kv-input setting-proxy" type="text" aria-label="Host overrides" placeholder="api.example.com=10.0.0.5" bind:value={settings.hostOverrides} spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="none" />
               </SettingRow>
               <SettingRow title="Compress request body" description="Send bodies gzipped with a Content-Encoding: gzip header.">
                 <Switch bind:checked={settings.compressRequestBody} />
@@ -1284,15 +1114,7 @@
                 <div class="client-cert-fields">
                   <div class="client-cert-row">
                     <span class="client-cert-label">Certificate (CRT/PEM)</span>
-                    <FilePathField
-                      value={settings.clientCertPath}
-                      keepAbsolute
-                      ariaLabel="Client certificate path"
-                      placeholder="/path/to/client.pem"
-                      dialogTitle="Select client certificate"
-                      suggestions={variableSuggestions}
-                      onchange={path => setCollectionCertField('clientCertPath', path)}
-                    />
+                    <FilePathField value={settings.clientCertPath} keepAbsolute ariaLabel="Client certificate path" placeholder="/path/to/client.pem" dialogTitle="Select client certificate" suggestions={variableSuggestions} onchange={path => setCollectionCertField('clientCertPath', path)} />
                   </div>
                   <div class="client-cert-row">
                     <span class="client-cert-label">Private key (optional)</span>
@@ -1316,13 +1138,7 @@
                   </p>
                 </div>
               </SettingRow>
-              <SchemaRegistrySetting
-                description="Used by every Kafka request in this collection that does not set its own."
-                value={settings}
-                suggestions={variableSuggestions}
-                idPrefix="collection-registry"
-                onchange={(field, value) => Object.assign(settings, { [field]: value })}
-              />
+              <SchemaRegistrySetting description="Used by every Kafka request in this collection that does not set its own." value={settings} suggestions={variableSuggestions} idPrefix="collection-registry" onchange={(field, value) => Object.assign(settings, { [field]: value })} />
               <SettingRow title="Browser request emulation" description="Send browser-like Origin, User-Agent, and Sec-Fetch headers by default.">
                 <Switch bind:checked={settings.browserEmulation} />
               </SettingRow>

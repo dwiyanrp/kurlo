@@ -108,17 +108,7 @@
   {#if secret}
     <input class="field field-input field-mono" type="password" bind:value={draft} {placeholder} aria-label={`Value of ${variableKey}`} spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="none" />
   {:else}
-    <textarea
-      class="field field-input field-mono var-popover-textarea"
-      rows="1"
-      bind:value={draft}
-      {@attach fromAction(autosize, () => draft)}
-      onkeydown={submitOnEnter}
-      {placeholder}
-      aria-label={`Value of ${variableKey}`}
-      spellcheck="false"
-      autocomplete="off"
-      autocapitalize="none"></textarea>
+    <textarea class="field field-input field-mono var-popover-textarea" rows="1" bind:value={draft} {@attach fromAction(autosize, () => draft)} onkeydown={submitOnEnter} {placeholder} aria-label={`Value of ${variableKey}`} spellcheck="false" autocomplete="off" autocapitalize="none"></textarea>
   {/if}
 {/snippet}
 

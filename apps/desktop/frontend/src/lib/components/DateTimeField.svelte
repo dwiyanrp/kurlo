@@ -11,25 +11,7 @@
 
 <script lang="ts">
   import { tick } from 'svelte';
-  import {
-    addDays,
-    addMonths,
-    clampTimePart,
-    dayLabel,
-    defaultTime,
-    formatDateTimeLabel,
-    formatDateTimeValue,
-    monthGrid,
-    monthLabel,
-    padTimePart,
-    parseDateTimeValue,
-    partsFromTimestamp,
-    presetValue,
-    sameDay,
-    weekdayIndex,
-    weekdayLabels,
-    type DateParts,
-  } from '../dateTime';
+  import { addDays, addMonths, clampTimePart, dayLabel, defaultTime, formatDateTimeLabel, formatDateTimeValue, monthGrid, monthLabel, padTimePart, parseDateTimeValue, partsFromTimestamp, presetValue, sameDay, weekdayIndex, weekdayLabels, type DateParts } from '../dateTime';
 
   let { value = $bindable(''), ariaLabel, placeholder = 'Not set', presets = DEFAULT_DATE_TIME_PRESETS, disabled = false }: { value?: string; ariaLabel: string; placeholder?: string; presets?: DateTimePreset[]; disabled?: boolean } = $props();
 
@@ -231,17 +213,7 @@
 <svelte:document onpointerdowncapture={onOutsidePointer} />
 
 <div class="date-field" bind:this={root}>
-  <button
-    class={['field date-field-trigger', { open, empty: !selected }]}
-    bind:this={trigger}
-    type="button"
-    aria-label={ariaLabel}
-    aria-haspopup="dialog"
-    aria-expanded={open}
-    {disabled}
-    onclick={() => (open ? closePicker() : void openPicker())}
-    onkeydown={onTriggerKeydown}
-  >
+  <button class={['field date-field-trigger', { open, empty: !selected }]} bind:this={trigger} type="button" aria-label={ariaLabel} aria-haspopup="dialog" aria-expanded={open} {disabled} onclick={() => (open ? closePicker() : void openPicker())} onkeydown={onTriggerKeydown}>
     <span class="date-field-value">{selected ? formatDateTimeLabel(value) : placeholder}</span>
     <svg class="date-field-icon" width="0.875rem" height="0.875rem" viewBox="0 0 16 16" fill="none" aria-hidden="true">
       <rect x="2.25" y="3.25" width="11.5" height="10.5" rx="2" stroke="currentColor" stroke-width="1.3" />
@@ -295,19 +267,7 @@
 
       <div class="date-picker-time">
         <span class="date-picker-label">Time</span>
-        <input
-          class="field field-sm field-mono date-picker-time-input"
-          bind:value={hourText}
-          inputmode="numeric"
-          maxlength="2"
-          spellcheck="false"
-          aria-label="Hour"
-          onblur={commitTime}
-          onkeydown={event => onTimeKeydown(event, 'hour')}
-          autocomplete="off"
-          autocorrect="off"
-          autocapitalize="none"
-        />
+        <input class="field field-sm field-mono date-picker-time-input" bind:value={hourText} inputmode="numeric" maxlength="2" spellcheck="false" aria-label="Hour" onblur={commitTime} onkeydown={event => onTimeKeydown(event, 'hour')} autocomplete="off" autocorrect="off" autocapitalize="none" />
         <span class="date-picker-colon" aria-hidden="true">:</span>
         <input
           class="field field-sm field-mono date-picker-time-input"

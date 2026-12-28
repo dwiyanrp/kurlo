@@ -289,12 +289,7 @@
         </div>
         <div class="mock-pane">
           {#if log.length === 0}
-            <EmptyState
-              icon="bird"
-              title={status.running ? 'Waiting for the first request' : 'Not running'}
-              text={status.running ? 'Point a client at the base URL and every call shows up here.' : 'Start the server to watch what your client asks for.'}
-              className="mock-empty"
-            />
+            <EmptyState icon="bird" title={status.running ? 'Waiting for the first request' : 'Not running'} text={status.running ? 'Point a client at the base URL and every call shows up here.' : 'Start the server to watch what your client asks for.'} className="mock-empty" />
           {:else}
             {#each reversedLog as entry (entry.id)}
               <div class={['mock-row mock-log-row', { unmatched: !entry.matched }]}>

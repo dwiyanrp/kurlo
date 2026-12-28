@@ -33,14 +33,8 @@
   let registryUrl = $derived(vm.schemaRegistryUrl.trim() || (vm.collectionSettingIsInherited('schemaRegistryUrl') ? (vm.activeRequestCollection()?.defaults.settings.schemaRegistryUrl ?? '') : ''));
   let ready = $derived(fromFile ? Boolean(path.trim()) : Boolean(registryUrl && (subject || vm.kafka.topic.trim())));
   let registry = $derived([vm.activeRequestId, vm.activeEnvironmentId, registryUrl, vm.schemaRegistryAuth, vm.schemaRegistryUser, vm.schemaRegistryPassword, vm.enableSSLVerification].join('\n'));
-  let versionOptions = $derived([
-    { value: '', label: details && !version ? `Latest (v${details.version})` : 'Latest' },
-    ...[...new Set([...(details?.versions ?? []).map(String).reverse(), ...(version ? [version] : [])])].map(value => ({ value, label: /^\d+$/.test(value) ? `v${value}` : value })),
-  ]);
-  let messageOptions = $derived([
-    { value: '', label: fromFile ? 'Choose a type' : details?.messages?.[0] ? `First (${shortName(details.messages[0])})` : 'First message' },
-    ...[...new Set([...(details?.messages ?? []), ...(message ? [message] : [])])].map(value => ({ value, label: value })),
-  ]);
+  let versionOptions = $derived([{ value: '', label: details && !version ? `Latest (v${details.version})` : 'Latest' }, ...[...new Set([...(details?.versions ?? []).map(String).reverse(), ...(version ? [version] : [])])].map(value => ({ value, label: /^\d+$/.test(value) ? `v${value}` : value }))]);
+  let messageOptions = $derived([{ value: '', label: fromFile ? 'Choose a type' : details?.messages?.[0] ? `First (${shortName(details.messages[0])})` : 'First message' }, ...[...new Set([...(details?.messages ?? []), ...(message ? [message] : [])])].map(value => ({ value, label: value }))]);
   let mismatch = $derived(details && FORMATS[details.type] !== format ? FORMATS[details.type] : '');
 
   function shortName(name: string) {

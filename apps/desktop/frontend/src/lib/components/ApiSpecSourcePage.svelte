@@ -143,9 +143,7 @@
             {const status = $derived(vm.apiSpecStatusOf(spec.id))}
             {#if status.newer}
               <Notice kind="warning">
-                <strong>{spec.name} {apiSpecVersionText(spec, status.newer)}</strong> on {source.branch || defaultBranch || 'the default branch'}. {vm.collectionsForApiSpec(spec.id).length
-                  ? `The collection stays on ${apiSpecVersionText(spec, spec.version || status.version)} until you review.`
-                  : ''}
+                <strong>{spec.name} {apiSpecVersionText(spec, status.newer)}</strong> on {source.branch || defaultBranch || 'the default branch'}. {vm.collectionsForApiSpec(spec.id).length ? `The collection stays on ${apiSpecVersionText(spec, spec.version || status.version)} until you review.` : ''}
                 {#snippet actions()}
                   <button class="btn btn-primary btn-sm" type="button" onclick={() => vm.reviewApiSpecVersion(spec.id, status.newer)} disabled={vm.workspaceBlocked}>
                     Review {apiSpecVersionText(spec, status.newer)}
@@ -177,16 +175,7 @@
                   {/each}
                 </div>
                 {#if follow !== 'tag' && branches.length}
-                  <Select
-                    value={source.branch || defaultBranch}
-                    options={branches.map(item => ({ value: item, label: item === defaultBranch ? `${item} (default)` : item }))}
-                    ariaLabel="Branch"
-                    size="md"
-                    searchable
-                    floating
-                    disabled={vm.workspaceBlocked}
-                    onChange={setBranch}
-                  />
+                  <Select value={source.branch || defaultBranch} options={branches.map(item => ({ value: item, label: item === defaultBranch ? `${item} (default)` : item }))} ariaLabel="Branch" size="md" searchable floating disabled={vm.workspaceBlocked} onChange={setBranch} />
                 {/if}
                 <span class="apiref-muted">{checkedLabel()}</span>
               </div>

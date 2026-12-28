@@ -6,13 +6,7 @@
   import { formatDuration, parseDuration } from '../loadPresets';
   import type { LoadDataPreview, LoadTest } from '../wire';
 
-  let {
-    draft = $bindable(),
-    disabled = false,
-    problems = [],
-    onChoose,
-    onPreview,
-  }: { draft: LoadTest; disabled?: boolean; problems?: string[]; onChoose: () => Promise<LoadDataPreview | null>; onPreview: (path: string) => Promise<LoadDataPreview> } = $props();
+  let { draft = $bindable(), disabled = false, problems = [], onChoose, onPreview }: { draft: LoadTest; disabled?: boolean; problems?: string[]; onChoose: () => Promise<LoadDataPreview | null>; onPreview: (path: string) => Promise<LoadDataPreview> } = $props();
 
   const MODES = [
     { value: 'per-vu', label: 'One row per user', hint: 'Each virtual user keeps its own row, for example its own login.' },

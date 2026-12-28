@@ -28,15 +28,7 @@
 </script>
 
 <div class="bulk-edit">
-  <textarea
-    class="field field-area bulk-edit-input"
-    value={text}
-    spellcheck="false"
-    autocomplete="off"
-    autocapitalize="off"
-    placeholder={'Content-Type:application/json\nAuthorization:Bearer {{token}}\n//X-Debug:1'}
-    aria-label="Bulk edit"
-    oninput={onInput}></textarea>
+  <textarea class="field field-area bulk-edit-input" value={text} spellcheck="false" autocomplete="off" autocapitalize="off" placeholder={'Content-Type:application/json\nAuthorization:Bearer {{token}}\n//X-Debug:1'} aria-label="Bulk edit" oninput={onInput}></textarea>
   <p class="bulk-edit-hint">
     {hint}{#if hiddenCount}
       {hiddenCount === 1 ? 'One secret variable is not shown here and stays as it is.' : `${hiddenCount} secret variables are not shown here and stay as they are.`}{/if}

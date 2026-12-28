@@ -17,21 +17,7 @@
   const status = $derived(codexConnectionStore.status);
   const working = $derived(busy || codexConnectionStore.checking);
   const ready = $derived(status.authenticated && status.models.length > 0 && !status.error);
-  const connectionLabel = $derived(
-    status.waiting
-      ? 'Signing in…'
-      : status.error && status.installed
-        ? 'Unavailable'
-        : status.connected && ready
-          ? 'Connected'
-          : status.authenticated
-            ? 'Signed in'
-            : status.installed
-              ? 'CLI detected'
-              : codexConnectionStore.loaded
-                ? 'Not installed'
-                : 'Not checked',
-  );
+  const connectionLabel = $derived(status.waiting ? 'Signing in…' : status.error && status.installed ? 'Unavailable' : status.connected && ready ? 'Connected' : status.authenticated ? 'Signed in' : status.installed ? 'CLI detected' : codexConnectionStore.loaded ? 'Not installed' : 'Not checked');
   const quotaWindows = $derived(agentQuotaWindows(status.rateLimits ?? []));
   const options = $derived(status.models.map(item => ({ value: item.id, label: item.name || item.id })));
 

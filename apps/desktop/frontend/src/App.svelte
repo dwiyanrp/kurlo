@@ -73,9 +73,7 @@
   });
 
   let docsTarget = $state.raw<{ id: string; workspace: string; epoch: number; linkScopes: string[] | null } | null>(null);
-  const docsCollection = $derived(
-    docsTarget && docsTarget.workspace === vm.activeWorkspaceId && docsTarget.epoch === vm.requestStorePersistEpoch ? vm.collections.find(collection => collection.id === docsTarget?.id && collection.workspaceId === vm.activeWorkspaceId) : undefined,
-  );
+  const docsCollection = $derived(docsTarget && docsTarget.workspace === vm.activeWorkspaceId && docsTarget.epoch === vm.requestStorePersistEpoch ? vm.collections.find(collection => collection.id === docsTarget?.id && collection.workspaceId === vm.activeWorkspaceId) : undefined);
 
   async function openDocs(id: string) {
     vm.closeFloatingMenus();
@@ -501,18 +499,7 @@
   });
 
   $effect(() => {
-    lazy.preloadForAppShell({
-      requestTab: requestSection,
-      requestType: vm.requestType,
-      method: vm.method,
-      topView: vm.topView,
-      codePanelOpen: vm.codePanelOpen,
-      codePanelAvailable,
-      globalSearchOpen: vm.globalSearchOpen,
-      settingsOpen: vm.settingsOpen,
-      sseSessionVisible,
-      graphqlSubscriptionView,
-    });
+    lazy.preloadForAppShell({ requestTab: requestSection, requestType: vm.requestType, method: vm.method, topView: vm.topView, codePanelOpen: vm.codePanelOpen, codePanelAvailable, globalSearchOpen: vm.globalSearchOpen, settingsOpen: vm.settingsOpen, sseSessionVisible, graphqlSubscriptionView });
   });
 
   $effect(() => {
@@ -784,18 +771,7 @@
   />
 {/if}
 
-<AppOverlays
-  startupUpdateInfo={updateInfo}
-  startupUpdateReady={updateReady}
-  {updateMode}
-  {autoUpdateInstalling}
-  {setUpdateMode}
-  appRuntime={vm.appRuntime}
-  onUpdateInstalled={markUpdateReady}
-  {whatsNewAvailable}
-  onShowWhatsNew={showWhatsNew}
-  onShowWelcome={showWelcome}
-/>
+<AppOverlays startupUpdateInfo={updateInfo} startupUpdateReady={updateReady} {updateMode} {autoUpdateInstalling} {setUpdateMode} appRuntime={vm.appRuntime} onUpdateInstalled={markUpdateReady} {whatsNewAvailable} onShowWhatsNew={showWhatsNew} onShowWelcome={showWelcome} />
 
 {#if whatsNewSection}
   <WhatsNewModal section={whatsNewSection} onDismiss={dismissWhatsNew} spotlight={whatsNewSpotlight} onTryAgent={tryAgentMode} />
@@ -1196,9 +1172,7 @@
           onReset={vm.resetCollectionSettings}
           onCreateRequest={vm.createNewRequest}
           folderPath={vm.activeFolderSettingsPath}
-          folderRequestCount={vm.activeCollectionSettings && vm.activeFolderSettingsPath.length
-            ? vm.requests.filter(request => !request.isDraft && request.collectionId === vm.activeCollectionSettings?.id && vm.folderPathMatches(request.folderPath ?? [], vm.activeFolderSettingsPath)).length
-            : 0}
+          folderRequestCount={vm.activeCollectionSettings && vm.activeFolderSettingsPath.length ? vm.requests.filter(request => !request.isDraft && request.collectionId === vm.activeCollectionSettings?.id && vm.folderPathMatches(request.folderPath ?? [], vm.activeFolderSettingsPath)).length : 0}
           onSaveFolder={vm.saveFolderSettings}
           onResetFolder={vm.resetFolderSettings}
           onCreateRequestInFolder={vm.createRequestInFolder}

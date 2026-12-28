@@ -13,16 +13,8 @@
     onCopy,
     onResizeStart,
     onDividerKeydown,
-  }: {
-    lines: RenderedSnippetLine[];
-    codePanelOpen: boolean;
-    snippetLanguage: SnippetLanguage;
-    copiedSnippet: boolean;
-    onSnippetLanguageChange: (language: SnippetLanguage) => void;
-    onCopy: () => void;
-    onResizeStart: (event: MouseEvent) => void;
-    onDividerKeydown: (event: KeyboardEvent) => void;
-  } = $props();
+  }: { lines: RenderedSnippetLine[]; codePanelOpen: boolean; snippetLanguage: SnippetLanguage; copiedSnippet: boolean; onSnippetLanguageChange: (language: SnippetLanguage) => void; onCopy: () => void; onResizeStart: (event: MouseEvent) => void; onDividerKeydown: (event: KeyboardEvent) => void } =
+    $props();
 </script>
 
 <div class="code-snippet-content">
@@ -30,14 +22,7 @@
     <button class="panel-divider panel-divider-vertical code-panel-resizer" type="button" onmousedown={onResizeStart} onkeydown={onDividerKeydown} aria-label="Resize code snippet panel"></button>
   {/if}
   <div class="code-panel-toolbar">
-    <Select
-      className="snippet-select"
-      size="md"
-      ariaLabel="Snippet language"
-      value={snippetLanguage}
-      options={SNIPPET_LANGUAGES.map(language => ({ value: language, label: SNIPPET_LABELS[language] }))}
-      onChange={language => onSnippetLanguageChange(language as SnippetLanguage)}
-    />
+    <Select className="snippet-select" size="md" ariaLabel="Snippet language" value={snippetLanguage} options={SNIPPET_LANGUAGES.map(language => ({ value: language, label: SNIPPET_LABELS[language] }))} onChange={language => onSnippetLanguageChange(language as SnippetLanguage)} />
     <button class={['btn btn-ghost code-copy-btn', { 'feedback-ok': copiedSnippet }]} onclick={onCopy} type="button">
       {#if copiedSnippet}
         <svg width="0.8125rem" height="0.8125rem" viewBox="0 0 13 13" fill="none">

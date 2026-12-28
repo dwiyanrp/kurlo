@@ -114,15 +114,7 @@
         </button>
         <button class={['tab', { active: tab === 'raw' }]} role="tab" type="button" aria-selected={tab === 'raw'} aria-controls="mcp-response-raw" tabindex={tab === 'raw' ? 0 : -1} onclick={() => (tab = 'raw')}> Raw exchange </button>
         {#if notificationCount}
-          <button
-            class={['tab', { active: tab === 'notifications' }]}
-            role="tab"
-            type="button"
-            aria-selected={tab === 'notifications'}
-            aria-controls="mcp-response-notifications"
-            tabindex={tab === 'notifications' ? 0 : -1}
-            onclick={() => (tab = 'notifications')}
-          >
+          <button class={['tab', { active: tab === 'notifications' }]} role="tab" type="button" aria-selected={tab === 'notifications'} aria-controls="mcp-response-notifications" tabindex={tab === 'notifications' ? 0 : -1} onclick={() => (tab = 'notifications')}>
             Notifications<span class="badge">{notificationCount}</span>
           </button>
         {/if}

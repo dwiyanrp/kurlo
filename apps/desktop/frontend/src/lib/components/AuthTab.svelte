@@ -127,17 +127,7 @@
       <div class="jwt-inspector-top">
         <span class="tag tag-accent jwt-badge">JWT</span>
         {#if state}
-          <span
-            class={[
-              'tag jwt-state',
-              {
-                'tag-success': state.state !== 'expired' && state.state !== 'not-yet-valid',
-                'tag-danger': state.state === 'expired' || state.state === 'not-yet-valid',
-                expired: state.state === 'expired',
-                'not-yet-valid': state.state === 'not-yet-valid',
-              },
-            ]}
-          >
+          <span class={['tag jwt-state', { 'tag-success': state.state !== 'expired' && state.state !== 'not-yet-valid', 'tag-danger': state.state === 'expired' || state.state === 'not-yet-valid', expired: state.state === 'expired', 'not-yet-valid': state.state === 'not-yet-valid' }]}>
             {state.label}
           </span>
         {:else if token}
@@ -223,13 +213,7 @@
                 <svg width="0.9375rem" height="0.9375rem" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                   <path d="M2 2l12 12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
                   <path d="M6.2 6.4a2.1 2.1 0 002.9 2.9M9.4 5.1A2.1 2.1 0 0111 7.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
-                  <path
-                    d="M6.9 3.4A7.5 7.5 0 018 3.3c3.4 0 5.7 2.5 6.5 3.7a1.2 1.2 0 010 1.3 10.6 10.6 0 01-1.6 1.8M4.6 4.3A10.8 10.8 0 001.5 7a1.2 1.2 0 000 1.3c.8 1.2 3.1 3.7 6.5 3.7a7.4 7.4 0 003-.6"
-                    stroke="currentColor"
-                    stroke-width="1.4"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
+                  <path d="M6.9 3.4A7.5 7.5 0 018 3.3c3.4 0 5.7 2.5 6.5 3.7a1.2 1.2 0 010 1.3 10.6 10.6 0 01-1.6 1.8M4.6 4.3A10.8 10.8 0 001.5 7a1.2 1.2 0 000 1.3c.8 1.2 3.1 3.7 6.5 3.7a7.4 7.4 0 003-.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
               {:else}
                 <svg width="0.9375rem" height="0.9375rem" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -369,16 +353,7 @@
           Extra header fields <span class="field-label-hint"> — JSON, for example kid; alg is set from the algorithm </span>
         </span>
         <div class="jwt-editor">
-          <CodeEditor
-            bind:value={vm.jwt.headers}
-            viewStateKey={vm.activeRequestId ? `jwt-headers:${vm.activeRequestId}` : ''}
-            language="json"
-            minHeight="3.25rem"
-            maxHeight="8rem"
-            ariaLabel="JWT header fields"
-            variableSuggestions={vm.variableSuggestions}
-            placeholder={'{ "kid": "key-1" }'}
-          />
+          <CodeEditor bind:value={vm.jwt.headers} viewStateKey={vm.activeRequestId ? `jwt-headers:${vm.activeRequestId}` : ''} language="json" minHeight="3.25rem" maxHeight="8rem" ariaLabel="JWT header fields" variableSuggestions={vm.variableSuggestions} placeholder={'{ "kid": "key-1" }'} />
         </div>
       </details>
       <div class="jwt-preview-row">

@@ -372,14 +372,7 @@
           <div
             class={[
               'loadtest-step',
-              {
-                selected: step.id === selectedStepId,
-                first: index === 0,
-                last: index === steps.length - 1,
-                'drag-source': drag?.id === step.id,
-                'drop-before': __cls0,
-                'drop-after': index === steps.length - 1 && drag !== null && drag.to === steps.length && drag.from !== index,
-              },
+              { selected: step.id === selectedStepId, first: index === 0, last: index === steps.length - 1, 'drag-source': drag?.id === step.id, 'drop-before': __cls0, 'drop-after': index === steps.length - 1 && drag !== null && drag.to === steps.length && drag.from !== index },
             ]}
           >
             <span class="loadtest-step-rail" aria-hidden="true">
@@ -528,16 +521,7 @@
               <MenuIcon name="open" />
             </button>
           {/if}
-          <button
-            class="btn btn-ghost btn-icon btn-sm"
-            type="button"
-            aria-label={`Replace request for step ${selectedIndex + 1}`}
-            aria-haspopup="listbox"
-            aria-expanded={requestMenuStepId === step.id}
-            data-request-picker-trigger
-            {disabled}
-            onclick={() => toggleRequestMenu(step)}
-          >
+          <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label={`Replace request for step ${selectedIndex + 1}`} aria-haspopup="listbox" aria-expanded={requestMenuStepId === step.id} data-request-picker-trigger {disabled} onclick={() => toggleRequestMenu(step)}>
             <svg width="1rem" height="1rem" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <path d="M3 5h10m-3-3 3 3-3 3M13 11H3m3-3-3 3 3 3" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
@@ -549,14 +533,7 @@
         {#if requestMenuStepId === step.id}
           <div class="menu loadtest-request-menu" {@attach fromAction(fitRequestMenu)} role="listbox" aria-label="Replace request">
             {#each requests as candidate (candidate.id)}
-              <button
-                class={['menu-item', { active: candidate.id === step.requestId }]}
-                type="button"
-                role="option"
-                aria-selected={candidate.id === step.requestId}
-                onmousedown={event => event.preventDefault()}
-                onclick={() => replaceRequest(step, candidate.id)}
-              >
+              <button class={['menu-item', { active: candidate.id === step.requestId }]} type="button" role="option" aria-selected={candidate.id === step.requestId} onmousedown={event => event.preventDefault()} onclick={() => replaceRequest(step, candidate.id)}>
                 <span class="loadtest-step-method {methodColor(methodOf(candidate))}">{methodOf(candidate)}</span>
                 <span>{requestTabLabel(candidate)}</span>
               </button>

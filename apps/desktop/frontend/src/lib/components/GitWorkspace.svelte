@@ -15,18 +15,7 @@
   import { gitPullRequestUrl } from '../backend';
   import { openExternalURL } from '../externalLinks';
   import type { GitBranchEntry, GitBranchListResult, GitConflictFileResult, GitDiffResult, GitLogResult, GitWorkspaceStatus, WorkspaceDiagnostic } from '../backend';
-  import {
-    conflictDraftFor,
-    forgetConflictDraft,
-    gitConflictHunks,
-    parseGitConflictBlocks,
-    rememberConflictDraft,
-    replaceAllGitConflictHunks,
-    replaceGitConflictHunk,
-    type ConflictDrafts,
-    type ConflictSide,
-    type GitConflictBlock,
-  } from '../gitConflicts';
+  import { conflictDraftFor, forgetConflictDraft, gitConflictHunks, parseGitConflictBlocks, rememberConflictDraft, replaceAllGitConflictHunks, replaceGitConflictHunk, type ConflictDrafts, type ConflictSide, type GitConflictBlock } from '../gitConflicts';
   import { gitWorkspaceViews } from '../workspaceViewState';
 
   let {
@@ -1212,14 +1201,7 @@
                   <GitIcon name="commit" busy={isBusy('commit-selected')} />
                   Commit
                 </button>
-                <button
-                  class={['btn btn-secondary btn-danger btn-icon btn-sm git-action-btn', { loading: isBusy('discard-selected') }]}
-                  type="button"
-                  onclick={discardSelectedFiles}
-                  disabled={!canDiscardSelectedFiles}
-                  aria-busy={isBusy('discard-selected')}
-                  aria-label="Discard selected"
-                >
+                <button class={['btn btn-secondary btn-danger btn-icon btn-sm git-action-btn', { loading: isBusy('discard-selected') }]} type="button" onclick={discardSelectedFiles} disabled={!canDiscardSelectedFiles} aria-busy={isBusy('discard-selected')} aria-label="Discard selected">
                   <GitIcon name="trash" busy={isBusy('discard-selected')} />
                 </button>
                 <button class="btn btn-ghost btn-icon btn-sm git-action-btn" type="button" onclick={clearFileSelection} disabled={loading} aria-label="Clear selection">
@@ -1251,23 +1233,9 @@
                 {#snippet row({ file })}
                   {const __cls0 = $derived(selectedFileSet.has(file.path))}
                   <div class={['git-file-row', { active: selectedPath === file.path, selected: __cls0 }]} role="listitem">
-                    <input
-                      class="git-file-check check"
-                      type="checkbox"
-                      checked={selectedFileSet.has(file.path)}
-                      aria-label={`Select ${file.path}`}
-                      onchange={event => setFileSelection(file.path, event.currentTarget.checked)}
-                      disabled={!canDiscardAction}
-                    />
+                    <input class="git-file-check check" type="checkbox" checked={selectedFileSet.has(file.path)} aria-label={`Select ${file.path}`} onchange={event => setFileSelection(file.path, event.currentTarget.checked)} disabled={!canDiscardAction} />
                     <button class="git-file-open" type="button" onclick={() => openFile(file)}>
-                      <span
-                        class={{
-                          added: file.status === 'added' || file.status === 'untracked',
-                          removed: file.status === 'deleted',
-                          modified: file.status === 'modified' || file.status === 'changed' || file.status === 'renamed',
-                          conflict: file.status === 'conflicted',
-                        }}
-                      >
+                      <span class={{ added: file.status === 'added' || file.status === 'untracked', removed: file.status === 'deleted', modified: file.status === 'modified' || file.status === 'changed' || file.status === 'renamed', conflict: file.status === 'conflicted' }}>
                         {fileStatusLabel(file.status)}
                       </span>
                       <strong>{pathName(file.path)}<small>{pathFolder(file.path)}</small></strong>
@@ -1298,12 +1266,7 @@
             {/if}
             <div class="git-panel-actions">
               {#if diff.truncated}<small>truncated</small>{/if}
-              <button
-                class="btn btn-ghost btn-sm git-action-btn"
-                type="button"
-                onclick={() => (selectedFileIsConflict ? openConflictResolver() : (expandedPanel = 'diff'))}
-                disabled={selectedFileIsConflict ? !conflict.path : !diff.diff && !diffLoading}
-              >
+              <button class="btn btn-ghost btn-sm git-action-btn" type="button" onclick={() => (selectedFileIsConflict ? openConflictResolver() : (expandedPanel = 'diff'))} disabled={selectedFileIsConflict ? !conflict.path : !diff.diff && !diffLoading}>
                 <GitIcon name="expand" />
                 Expand
               </button>
@@ -1330,13 +1293,7 @@
                   <GitIcon name="fetch" busy={isBusy('resolve-theirs')} />
                   {fullConflictSideActionLabel('theirs')}
                 </button>
-                <button
-                  class={['btn btn-secondary btn-sm git-action-btn', { loading: isBusy('resolve-manual') }]}
-                  type="button"
-                  onclick={() => resolveConflict('manual', conflictDraft)}
-                  disabled={loading || conflict.binary || !conflictReady}
-                  aria-busy={isBusy('resolve-manual')}
-                >
+                <button class={['btn btn-secondary btn-sm git-action-btn', { loading: isBusy('resolve-manual') }]} type="button" onclick={() => resolveConflict('manual', conflictDraft)} disabled={loading || conflict.binary || !conflictReady} aria-busy={isBusy('resolve-manual')}>
                   <GitIcon name="save" busy={isBusy('resolve-manual')} />
                   Save resolved
                 </button>
@@ -1481,11 +1438,7 @@
                         <span aria-hidden="true">&larr;</span>
                       </button>
                       <span>
-                        {currentConflict
-                          ? `Hunk ${currentConflictIndex + 1} of ${conflictHunks.length} · lines ${currentConflict.startLine}-${currentConflict.endLine}`
-                          : allHunksChosen
-                            ? 'Every hunk is chosen · review the result and save it'
-                            : 'Unmerged file without inline markers'}
+                        {currentConflict ? `Hunk ${currentConflictIndex + 1} of ${conflictHunks.length} · lines ${currentConflict.startLine}-${currentConflict.endLine}` : allHunksChosen ? 'Every hunk is chosen · review the result and save it' : 'Unmerged file without inline markers'}
                       </span>
                       <button class="btn btn-secondary btn-icon btn-sm git-action-btn" type="button" onclick={() => jumpConflict(1)} disabled={!currentConflict || currentConflictIndex >= conflictHunks.length - 1} aria-label="Next conflict hunk">
                         <span aria-hidden="true">&rarr;</span>
@@ -1502,13 +1455,7 @@
                       </button>
                       <button class="btn btn-ghost btn-sm git-action-btn" type="button" onclick={() => acceptAllConflicts('ours')} disabled={!conflictHunks.length}> All ours </button>
                       <button class="btn btn-ghost btn-sm git-action-btn" type="button" onclick={() => acceptAllConflicts('theirs')} disabled={!conflictHunks.length}> All theirs </button>
-                      <button
-                        class={['btn btn-secondary btn-sm git-action-btn', { loading: isBusy('resolve-manual') }]}
-                        type="button"
-                        onclick={saveManualResolution}
-                        disabled={loading || conflict.binary || !conflictReady || hasInlineConflictMarkers}
-                        aria-busy={isBusy('resolve-manual')}
-                      >
+                      <button class={['btn btn-secondary btn-sm git-action-btn', { loading: isBusy('resolve-manual') }]} type="button" onclick={saveManualResolution} disabled={loading || conflict.binary || !conflictReady || hasInlineConflictMarkers} aria-busy={isBusy('resolve-manual')}>
                         <GitIcon name="save" busy={isBusy('resolve-manual')} />
                         Save resolved
                       </button>

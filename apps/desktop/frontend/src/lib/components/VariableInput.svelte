@@ -567,14 +567,7 @@
   {#if pickerOpen && pickerMatches.length}
     <div {@attach fromAction(portal)} class="menu variable-menu input-picker-menu" role="listbox" aria-label={pickerLabel} style={popupStyle}>
       {#each pickerMatches as option, index (option)}
-        <button
-          class={['menu-item input-picker-option', { active: index === pickerActiveIndex }]}
-          type="button"
-          role="option"
-          aria-selected={index === pickerActiveIndex}
-          onmousedown={event => event.preventDefault()}
-          onclick={() => choosePickerOption(option)}
-        >
+        <button class={['menu-item input-picker-option', { active: index === pickerActiveIndex }]} type="button" role="option" aria-selected={index === pickerActiveIndex} onmousedown={event => event.preventDefault()} onclick={() => choosePickerOption(option)}>
           <span class="input-picker-value">{option}</span>
         </button>
       {/each}
@@ -603,15 +596,7 @@
     <div {@attach fromAction(portal)} bind:this={menuPanelEl} class="menu variable-menu variable-menu-panel" style={popupStyle} role="presentation" onmousedown={event => event.preventDefault()}>
       <div class="variable-menu-list" bind:this={menuListEl} role="listbox" aria-label="Environment variables" tabindex="-1" onmouseleave={() => clearTimeout(menuHoverTimer)}>
         {#each matches as variable, index (variable.key)}
-          <button
-            class={['menu-item', { active: index === activeIndex }]}
-            type="button"
-            role="option"
-            aria-selected={index === activeIndex}
-            onmousedown={event => event.preventDefault()}
-            onmousemove={() => pointMenuItem(index)}
-            onclick={() => choose(variable)}
-          >
+          <button class={['menu-item', { active: index === activeIndex }]} type="button" role="option" aria-selected={index === activeIndex} onmousedown={event => event.preventDefault()} onmousemove={() => pointMenuItem(index)} onclick={() => choose(variable)}>
             <span class="variable-menu-key">{variable.key}</span>
             <span class="variable-menu-value">{menuValue(variable)}</span>
           </button>

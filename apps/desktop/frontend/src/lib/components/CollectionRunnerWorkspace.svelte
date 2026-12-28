@@ -235,33 +235,11 @@
       </div>
       <label class="runner-field">
         <span>Only requests tagged</span>
-        <input
-          class="field"
-          value={includeTags}
-          placeholder="e.g. smoke, regression"
-          aria-label="Include tags"
-          oninput={event => onSetIncludeTags(inputValue(event))}
-          disabled={locked}
-          autocomplete="off"
-          autocorrect="off"
-          autocapitalize="none"
-          spellcheck={false}
-        />
+        <input class="field" value={includeTags} placeholder="e.g. smoke, regression" aria-label="Include tags" oninput={event => onSetIncludeTags(inputValue(event))} disabled={locked} autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck={false} />
       </label>
       <label class="runner-field">
         <span>Skip requests tagged</span>
-        <input
-          class="field"
-          value={excludeTags}
-          placeholder="e.g. slow, local"
-          aria-label="Exclude tags"
-          oninput={event => onSetExcludeTags(inputValue(event))}
-          disabled={locked}
-          autocomplete="off"
-          autocorrect="off"
-          autocapitalize="none"
-          spellcheck={false}
-        />
+        <input class="field" value={excludeTags} placeholder="e.g. slow, local" aria-label="Exclude tags" oninput={event => onSetExcludeTags(inputValue(event))} disabled={locked} autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck={false} />
       </label>
     </div>
     <div class="runner-group">
@@ -509,15 +487,7 @@
                   {const folder = $derived(folderSelections[folderKey(item.path)])}
                   {const all = $derived(Boolean(folder && folder.selected === folder.ids.length))}
                   <label class={['runner-folder', { skipped: !folder }]}>
-                    <input
-                      type="checkbox"
-                      class="check"
-                      checked={all}
-                      {@attach fromAction(partial, () => Boolean(folder?.selected && !all))}
-                      disabled={locked || !folder}
-                      aria-label={`Select folder ${item.path.join(' / ')}`}
-                      onchange={() => folder && onSetRequestsSelected(folder.ids, !all)}
-                    />
+                    <input type="checkbox" class="check" checked={all} {@attach fromAction(partial, () => Boolean(folder?.selected && !all))} disabled={locked || !folder} aria-label={`Select folder ${item.path.join(' / ')}`} onchange={() => folder && onSetRequestsSelected(folder.ids, !all)} />
                     <span>{item.path.join(' / ')}</span>
                     {#if folder}<small>{folder.selected} of {folder.ids.length}</small>{/if}
                   </label>

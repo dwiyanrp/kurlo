@@ -242,19 +242,7 @@
   <PageHeader subtitle={`${summary}. ${storedInGit ? 'Stored in a Git repository.' : 'Stored on this machine.'}`} className="workspace-overview-header page-header-editable">
     {#snippet title()}
       {#if renaming}
-        <input
-          class="field overview-name-input"
-          maxlength={NAME_MAX_LENGTH}
-          bind:this={nameInput}
-          bind:value={nameDraft}
-          onkeydown={onNameKeydown}
-          onblur={() => finishRename(true)}
-          aria-label="Workspace name"
-          spellcheck="false"
-          autocomplete="off"
-          autocorrect="off"
-          autocapitalize="none"
-        />
+        <input class="field overview-name-input" maxlength={NAME_MAX_LENGTH} bind:this={nameInput} bind:value={nameDraft} onkeydown={onNameKeydown} onblur={() => finishRename(true)} aria-label="Workspace name" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="none" />
       {:else}
         <button class="overview-name" type="button" onclick={startRename} disabled={workspaceBlocked || !activeWorkspace} aria-label={`Rename workspace ${workspaceName}`}>
           <span>{workspaceName}</span>

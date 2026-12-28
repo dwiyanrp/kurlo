@@ -57,16 +57,7 @@
   }
 
   function saveMessage(name: string) {
-    const message: KafkaSavedMessage = {
-      id: `kafka-msg-${Date.now().toString(36)}`,
-      name,
-      topic: vm.kafka.topic,
-      key: vm.kafka.key,
-      keyFormat: vm.kafka.keyFormat,
-      value: vm.kafka.format === 'tombstone' ? '' : vm.bodyContent,
-      format: vm.kafka.format,
-      ...savedSchemaSelection(vm.kafka),
-    };
+    const message: KafkaSavedMessage = { id: `kafka-msg-${Date.now().toString(36)}`, name, topic: vm.kafka.topic, key: vm.kafka.key, keyFormat: vm.kafka.keyFormat, value: vm.kafka.format === 'tombstone' ? '' : vm.bodyContent, format: vm.kafka.format, ...savedSchemaSelection(vm.kafka) };
     vm.kafka.savedMessages = [...vm.kafka.savedMessages, message];
     return message.id;
   }
@@ -93,9 +84,7 @@
     const needle = query.trim().toLowerCase();
     return needle ? items.filter(item => [item.name, item.topic, item.key, item.value].join('\n').toLowerCase().includes(needle)) : items;
   }
-  let verifiesRegistry = $derived(
-    !(vm.schemaRegistryUrl || vm.activeRequestCollection()?.defaults.settings.schemaRegistryUrl || '').trim().startsWith('http://') && Boolean(vm.schemaRegistryUrl || vm.activeRequestCollection()?.defaults.settings.schemaRegistryUrl),
-  );
+  let verifiesRegistry = $derived(!(vm.schemaRegistryUrl || vm.activeRequestCollection()?.defaults.settings.schemaRegistryUrl || '').trim().startsWith('http://') && Boolean(vm.schemaRegistryUrl || vm.activeRequestCollection()?.defaults.settings.schemaRegistryUrl));
   let jsonMessage = $derived(vm.kafka.format === 'json' || isRegistryFormat(vm.kafka.format));
   let newTopic = $state('');
   let expanded = $state('');
@@ -160,12 +149,7 @@
           <Select ariaLabel="Compression" bind:value={vm.kafka.compression} options={choices(['none', 'gzip', 'snappy', 'lz4', 'zstd'])} className="setting-select" />
         </SettingRow>
       {/if}
-      <SettingRow
-        title="Request timeout"
-        description="How long to wait for the brokers to connect and acknowledge. Consume then streams until its stop condition. 0 waits indefinitely."
-        note={vm.collectionSettingDefaultNote('timeoutMs')}
-        noteMuted={!vm.collectionSettingIsInherited('timeoutMs')}
-      >
+      <SettingRow title="Request timeout" description="How long to wait for the brokers to connect and acknowledge. Consume then streams until its stop condition. 0 waits indefinitely." note={vm.collectionSettingDefaultNote('timeoutMs')} noteMuted={!vm.collectionSettingIsInherited('timeoutMs')}>
         <span class="setting-inline-number">
           <input class="field setting-number" type="number" min="0" step="1000" bind:value={vm.timeoutMs} oninput={() => vm.markRequestSettingOverride('timeoutMs')} />
           <span>ms</span>
@@ -277,16 +261,7 @@
         <div class="option-controls">
           <Select ariaLabel="Start from" size="md" floating bind:value={vm.kafka.startFrom} options={choices(['earliest', 'latest', 'offset', 'timestamp'])} />
           {#if vm.kafka.startFrom === 'offset' || vm.kafka.startFrom === 'timestamp'}
-            <input
-              autocomplete="off"
-              autocorrect="off"
-              autocapitalize="none"
-              spellcheck="false"
-              class="field field-md"
-              aria-label="Start value"
-              placeholder={vm.kafka.startFrom === 'offset' ? 'Offset' : 'RFC 3339 or Unix ms'}
-              bind:value={vm.kafka.startValue}
-            />
+            <input autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" class="field field-md" aria-label="Start value" placeholder={vm.kafka.startFrom === 'offset' ? 'Offset' : 'RFC 3339 or Unix ms'} bind:value={vm.kafka.startValue} />
           {/if}
         </div>
         <span class="option-label">Stop after</span>
@@ -327,15 +302,7 @@
   <div class="kafka-producer">
     <div class="producer-fields">
       <label class="topic-field">
-        <span>Topic</span><VariableInput
-          ariaLabel="Producer topic"
-          pickerOptions={kafkaDiscovery.topics}
-          pickerLabel="Broker topics"
-          className="field field-input"
-          bind:value={vm.kafka.topic}
-          suggestions={vm.variableSuggestions}
-          placeholder="Topic name"
-        />
+        <span>Topic</span><VariableInput ariaLabel="Producer topic" pickerOptions={kafkaDiscovery.topics} pickerLabel="Broker topics" className="field field-input" bind:value={vm.kafka.topic} suggestions={vm.variableSuggestions} placeholder="Topic name" />
       </label>
       <label>
         <span>Partition</span><input autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" class="field field-input" aria-label="Producer partition" bind:value={vm.kafka.partition} placeholder="Auto" />
@@ -358,12 +325,7 @@
       <div class="field-group key-field">
         <span>Key</span>
         <div class="key-controls">
-          <Select
-            ariaLabel="Key format"
-            floating
-            bind:value={vm.kafka.keyFormat}
-            options={[{ value: 'text', label: 'Text' }, { value: 'json', label: 'JSON' }, { value: 'hex', label: 'Hex' }, { value: 'base64', label: 'Base64' }, ...KAFKA_REGISTRY_FORMATS]}
-          />
+          <Select ariaLabel="Key format" floating bind:value={vm.kafka.keyFormat} options={[{ value: 'text', label: 'Text' }, { value: 'json', label: 'JSON' }, { value: 'hex', label: 'Hex' }, { value: 'base64', label: 'Base64' }, ...KAFKA_REGISTRY_FORMATS]} />
           <VariableInput ariaLabel="Message key" className="field field-input" bind:value={vm.kafka.key} suggestions={vm.variableSuggestions} placeholder="No key" />
         </div>
       </div>

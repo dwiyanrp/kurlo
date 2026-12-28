@@ -14,16 +14,7 @@
     label = 'Current token',
     onFetch,
     onRefresh,
-  }: {
-    auth: Pick<AuthState, 'oauth2GrantType' | 'oauth2Token' | 'oauth2RefreshToken' | 'oauth2TokenExpiry'>;
-    busy: boolean;
-    prompt: OAuth2DevicePrompt | null;
-    disabled?: boolean;
-    renews?: boolean;
-    label?: string;
-    onFetch: () => unknown;
-    onRefresh: () => unknown;
-  } = $props();
+  }: { auth: Pick<AuthState, 'oauth2GrantType' | 'oauth2Token' | 'oauth2RefreshToken' | 'oauth2TokenExpiry'>; busy: boolean; prompt: OAuth2DevicePrompt | null; disabled?: boolean; renews?: boolean; label?: string; onFetch: () => unknown; onRefresh: () => unknown } = $props();
 
   let actionLabel = $derived.by(() => {
     switch (auth.oauth2GrantType) {

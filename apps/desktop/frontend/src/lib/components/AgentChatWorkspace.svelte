@@ -374,9 +374,7 @@
     else set.add(key);
   }
 
-  const savedRequestList = $derived(
-    vm.requests.filter(request => !request.isDraft).map(request => ({ id: request.id, name: request.name ?? '', path: [vm.collectionNameById(request.collectionId), ...(request.folderPath ?? []), request.name ?? ''].filter(Boolean).join('/') })),
-  );
+  const savedRequestList = $derived(vm.requests.filter(request => !request.isDraft).map(request => ({ id: request.id, name: request.name ?? '', path: [vm.collectionNameById(request.collectionId), ...(request.folderPath ?? []), request.name ?? ''].filter(Boolean).join('/') })));
 
   function targetLabel(target: AgentToolTarget): string {
     if (target.kind === 'history') return 'Open entry';
@@ -614,12 +612,7 @@
       </svg>
     {:else}
       <svg width="0.75rem" height="0.75rem" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-        <rect x="3.75" y="3.75" width="6.5" height="6.5" rx="1.25" stroke="currentColor" stroke-width="1.2" /><path
-          d="M8.25 2.5v-.25c0-.55-.45-1-1-1h-4.5c-.55 0-1 .45-1 1v4.5c0 .55.45 1 1 1H3"
-          stroke="currentColor"
-          stroke-width="1.2"
-          stroke-linecap="round"
-        />
+        <rect x="3.75" y="3.75" width="6.5" height="6.5" rx="1.25" stroke="currentColor" stroke-width="1.2" /><path d="M8.25 2.5v-.25c0-.55-.45-1-1-1h-4.5c-.55 0-1 .45-1 1v4.5c0 .55.45 1 1 1H3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
       </svg>
     {/if}
   </button>
@@ -808,13 +801,12 @@
                             </button>
                             <button class="btn btn-ghost btn-icon btn-sm agent-copy" type="button" aria-label="Branch from here" disabled={agentStore.running || branching} onclick={() => void branchFrom(index, turn.prompt)}>
                               <svg width="0.75rem" height="0.75rem" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                                <circle cx="4.5" cy="3.5" r="1.75" stroke="currentColor" stroke-width="1.4" /><circle cx="4.5" cy="12.5" r="1.75" stroke="currentColor" stroke-width="1.4" /><circle
-                                  cx="11.5"
-                                  cy="5.5"
-                                  r="1.75"
+                                <circle cx="4.5" cy="3.5" r="1.75" stroke="currentColor" stroke-width="1.4" /><circle cx="4.5" cy="12.5" r="1.75" stroke="currentColor" stroke-width="1.4" /><circle cx="11.5" cy="5.5" r="1.75" stroke="currentColor" stroke-width="1.4" /><path
+                                  d="M4.5 5.25v5.5M11.5 7.25c0 2.5-2 3-5.5 3.75"
                                   stroke="currentColor"
                                   stroke-width="1.4"
-                                /><path d="M4.5 5.25v5.5M11.5 7.25c0 2.5-2 3-5.5 3.75" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+                                  stroke-linecap="round"
+                                />
                               </svg>
                             </button>
                           {/if}
@@ -1027,41 +1019,21 @@
                       onChange={value => (agentStore.environmentId = value)}
                     >
                       {#snippet triggerIcon()}
-                        <svg
-                          class={{ chosen: agentStore.environmentId }}
-                          style:color={environmentColor}
-                          width="1rem"
-                          height="1rem"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="1.8"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          aria-hidden="true"
-                        >
+                        <svg class={{ chosen: agentStore.environmentId }} style:color={environmentColor} width="1rem" height="1rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                           <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" /><circle cx="15" cy="6" r="2" /><circle cx="9" cy="12" r="2" /><circle cx="17" cy="18" r="2" />
                         </svg>
                         {@render hint(`Environment: ${environmentLabel}`)}
                       {/snippet}
                     </Select>
                     {#if vm.gitStatus.isRepo}
-                      <button
-                        class={['btn btn-ghost agent-branch-toggle', { on: agentStore.ownBranch }]}
-                        type="button"
-                        aria-pressed={agentStore.ownBranch}
-                        aria-label="Agent branch"
-                        disabled={agentStore.running || workspaceBlocked}
-                        onclick={() => (agentStore.ownBranch = !agentStore.ownBranch)}
-                      >
+                      <button class={['btn btn-ghost agent-branch-toggle', { on: agentStore.ownBranch }]} type="button" aria-pressed={agentStore.ownBranch} aria-label="Agent branch" disabled={agentStore.running || workspaceBlocked} onclick={() => (agentStore.ownBranch = !agentStore.ownBranch)}>
                         <svg width="0.75rem" height="0.75rem" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                          <circle cx="4.5" cy="3.5" r="1.75" stroke="currentColor" stroke-width="1.4" /><circle cx="4.5" cy="12.5" r="1.75" stroke="currentColor" stroke-width="1.4" /><circle
-                            cx="11.5"
-                            cy="5.5"
-                            r="1.75"
+                          <circle cx="4.5" cy="3.5" r="1.75" stroke="currentColor" stroke-width="1.4" /><circle cx="4.5" cy="12.5" r="1.75" stroke="currentColor" stroke-width="1.4" /><circle cx="11.5" cy="5.5" r="1.75" stroke="currentColor" stroke-width="1.4" /><path
+                            d="M4.5 5.25v5.5M11.5 7.25c0 2.5-2 3-5.5 3.75"
                             stroke="currentColor"
                             stroke-width="1.4"
-                          /><path d="M4.5 5.25v5.5M11.5 7.25c0 2.5-2 3-5.5 3.75" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+                            stroke-linecap="round"
+                          />
                         </svg>
                         <span class="agent-branch-label">Branch</span>
                         {@render hint('Agent branch')}
@@ -1114,14 +1086,7 @@
                   <div class="agent-composer-actions">
                     <AgentPicker disabled={agentStore.running || workspaceBlocked} />
                     {#if agentStore.driver && effortOptions.length}
-                      <Select
-                        value={effortChoice}
-                        options={effortOptions}
-                        className="agent-effort"
-                        ariaLabel="Effort"
-                        disabled={agentStore.running || workspaceBlocked}
-                        onChange={value => (agentStore.effort = agentEffortToStore(value, effortModel?.defaultEffort ?? ''))}
-                      />
+                      <Select value={effortChoice} options={effortOptions} className="agent-effort" ariaLabel="Effort" disabled={agentStore.running || workspaceBlocked} onChange={value => (agentStore.effort = agentEffortToStore(value, effortModel?.defaultEffort ?? ''))} />
                     {/if}
                     {#if agentStore.liveInActiveChat && agentStore.running}
                       <button class="btn btn-secondary btn-icon agent-stop" type="button" onclick={() => void agentStore.stop()} aria-label="Stop the agent">
@@ -1146,12 +1111,7 @@
                   </span>
                 {/if}
                 {#if agentStore.driver && tightestQuota}
-                  <button
-                    class={['btn-link agent-plan-mini', { low: tightestQuota.remaining < 30 }]}
-                    type="button"
-                    onclick={toggleAgentDetails}
-                    aria-label={`${planName} plan: ${tightestQuota.remaining}% left in the ${tightestQuota.duration} window. Show chat details`}
-                  >
+                  <button class={['btn-link agent-plan-mini', { low: tightestQuota.remaining < 30 }]} type="button" onclick={toggleAgentDetails} aria-label={`${planName} plan: ${tightestQuota.remaining}% left in the ${tightestQuota.duration} window. Show chat details`}>
                     Plan {tightestQuota.remaining}% left
                   </button>
                 {/if}
@@ -1277,9 +1237,7 @@
             {#if chatLoaded}
               <Disclosure title="History" summary={historySummary} storageKey="agent-details-history">
                 <p class="agent-detail-note">
-                  {compactedAt !== null
-                    ? 'The agent sees a summary instead of the compacted messages. They stay in the chat for you.'
-                    : 'Compacting replaces the messages so far with a summary for the agent, so a long chat costs fewer tokens. The messages stay in the chat for you.'}
+                  {compactedAt !== null ? 'The agent sees a summary instead of the compacted messages. They stay in the chat for you.' : 'Compacting replaces the messages so far with a summary for the agent, so a long chat costs fewer tokens. The messages stay in the chat for you.'}
                 </p>
                 {#if compactedAt !== null}
                   <button class="btn-link agent-summary-toggle" type="button" aria-expanded={summaryOpen} onclick={() => (summaryOpen = !summaryOpen)}>

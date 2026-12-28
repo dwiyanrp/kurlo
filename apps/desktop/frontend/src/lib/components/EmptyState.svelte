@@ -24,17 +24,7 @@
     className = '',
     testId,
     children,
-  }: {
-    icon?: EmptyStateIcon | Snippet;
-    title: string;
-    text?: string | Snippet;
-    hint?: { combo: string; label: string };
-    size?: 'panel' | 'sidebar' | 'inline';
-    role?: 'status' | 'none';
-    className?: string;
-    testId?: string;
-    children?: Snippet;
-  } = $props();
+  }: { icon?: EmptyStateIcon | Snippet; title: string; text?: string | Snippet; hint?: { combo: string; label: string }; size?: 'panel' | 'sidebar' | 'inline'; role?: 'status' | 'none'; className?: string; testId?: string; children?: Snippet } = $props();
 
   const birdSize = $derived(size === 'sidebar' ? '2.75rem' : '3rem');
 </script>

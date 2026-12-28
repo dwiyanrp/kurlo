@@ -14,18 +14,7 @@
     onExample,
     onDocumentation,
     onDismiss,
-  }: {
-    shortcut?: string;
-    appRuntime?: string;
-    workspaceBlocked?: boolean;
-    onSend: (input: string) => void;
-    onImport: () => void;
-    onOpenWorkspace: () => void;
-    onSetUpAgent: () => void;
-    onExample: () => void;
-    onDocumentation: () => void;
-    onDismiss: () => void;
-  } = $props();
+  }: { shortcut?: string; appRuntime?: string; workspaceBlocked?: boolean; onSend: (input: string) => void; onImport: () => void; onOpenWorkspace: () => void; onSetUpAgent: () => void; onExample: () => void; onDocumentation: () => void; onDismiss: () => void } = $props();
 
   let input = $state('');
   let field = $state<HTMLInputElement | null>(null);
@@ -65,19 +54,7 @@
     </header>
     <form class="welcome-send" onsubmit={submit}>
       <label class="sr-only" for="welcome-url">URL or cURL command</label>
-      <input
-        id="welcome-url"
-        class="welcome-send-input"
-        type="text"
-        spellcheck="false"
-        autocomplete="off"
-        autocorrect="off"
-        autocapitalize="off"
-        placeholder="https://api.example.com/orders or curl …"
-        bind:value={input}
-        bind:this={field}
-        disabled={workspaceBlocked}
-      />
+      <input id="welcome-url" class="welcome-send-input" type="text" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="https://api.example.com/orders or curl …" bind:value={input} bind:this={field} disabled={workspaceBlocked} />
       <button class="btn btn-primary btn-lg" type="submit" disabled={workspaceBlocked}>
         {input.trim() ? 'Send' : 'Open editor'}
       </button>

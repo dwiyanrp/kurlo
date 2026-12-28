@@ -622,9 +622,7 @@
     if (target) untrack(() => sidebarSections.open('collections'));
     if (!target || !collectionListEl) return;
     const row = collectionRows.find(candidate =>
-      target.folderPath.length
-        ? candidate.type === 'folder' && candidate.collectionId === target.collectionId && candidate.folder.path.join('\u0000') === target.folderPath.join('\u0000')
-        : candidate.type === 'collection' && candidate.group.collection.id === target.collectionId,
+      target.folderPath.length ? candidate.type === 'folder' && candidate.collectionId === target.collectionId && candidate.folder.path.join('\u0000') === target.folderPath.join('\u0000') : candidate.type === 'collection' && candidate.group.collection.id === target.collectionId,
     );
     if (!row) return;
     untrack(() => {
@@ -844,10 +842,7 @@
   }
 
   function buildEnvironmentRows(): EnvironmentSidebarRow[] {
-    return [
-      { type: 'none', key: 'environment:none', height: ENVIRONMENT_NONE_ROW_HEIGHT },
-      ...activeWorkspaceEnvironments.map(environment => ({ type: 'environment' as const, key: `environment:${environment.id}`, height: ENVIRONMENT_ROW_HEIGHT, environment })),
-    ];
+    return [{ type: 'none', key: 'environment:none', height: ENVIRONMENT_NONE_ROW_HEIGHT }, ...activeWorkspaceEnvironments.map(environment => ({ type: 'environment' as const, key: `environment:${environment.id}`, height: ENVIRONMENT_ROW_HEIGHT, environment }))];
   }
 
   function collectionDragDisabled() {
@@ -1393,13 +1388,7 @@
                         <circle cx="7" cy="11" r="1" fill="currentColor" />
                       </svg>
                     </span>
-                    <button
-                      class="collection-collapse"
-                      type="button"
-                      onclick={() => toggleCollectionCollapsed(row.group.collection.id)}
-                      aria-label={row.group.collection.collapsed ? 'Expand collection' : 'Collapse collection'}
-                      disabled={workspaceBlocked}
-                    >
+                    <button class="collection-collapse" type="button" onclick={() => toggleCollectionCollapsed(row.group.collection.id)} aria-label={row.group.collection.collapsed ? 'Expand collection' : 'Collapse collection'} disabled={workspaceBlocked}>
                       <Chevron collapsed={row.group.collection.collapsed} />
                     </button>
                     {#if showCollectionIcons}
@@ -1563,11 +1552,7 @@
               {:else if row.type === 'loadtest'}
                 {const testKey = $derived(loadRunKey(row.collectionId, row.loadTest.id))}
                 {const running = $derived(runningLoadTestKey === testKey)}
-                <div
-                  class={['collection-request-wrap hover-managed', { hovered: hoveredRowKey === row.key, 'in-folder': true, active: testKey === activeLoadTestKey && topView === 'loadtest' }]}
-                  data-sidebar-hover-key={row.key}
-                  style={`--tree-depth: ${row.depth}`}
-                >
+                <div class={['collection-request-wrap hover-managed', { hovered: hoveredRowKey === row.key, 'in-folder': true, active: testKey === activeLoadTestKey && topView === 'loadtest' }]} data-sidebar-hover-key={row.key} style={`--tree-depth: ${row.depth}`}>
                   {#if editingLoadTestId === row.loadTest.id && editingLoadTestCollectionId === row.collectionId}
                     <input
                       class="field field-sm sidebar-request-title-input"
@@ -1752,14 +1737,7 @@
                   </div>
                 </div>
               {:else if row.type === 'folder-empty'}
-                <div
-                  ondragover={event => onFolderDragOver(row.collectionId, row.folder.path, event)}
-                  ondragleave={onFolderDragLeave}
-                  ondrop={event => onFolderDrop(row.collectionId, row.folder.path, event)}
-                  class="collection-empty folder-empty"
-                  role="status"
-                  style={`--tree-depth: ${row.depth}`}
-                >
+                <div ondragover={event => onFolderDragOver(row.collectionId, row.folder.path, event)} ondragleave={onFolderDragLeave} ondrop={event => onFolderDrop(row.collectionId, row.folder.path, event)} class="collection-empty folder-empty" role="status" style={`--tree-depth: ${row.depth}`}>
                   <div class="folder-empty-copy">
                     <span>Folder is empty</span>
                     <small>Add a request, a folder, or drag items here to group them together.</small>
@@ -1801,15 +1779,7 @@
             </div>
           </div>
           {#if hasSpecs && !specsCollapsed}
-            <SpecsTree
-              bind:this={specsTree}
-              {workspaceBlocked}
-              filter={sidebarSearch}
-              scrollTop={collectionScrollTop - collectionRowsHeight - SECTION_HEAD_HEIGHT * $uiScale}
-              viewportHeight={collectionViewportHeight}
-              overscan={collectionOverscan}
-              showCollection={showLinkedCollection}
-            />
+            <SpecsTree bind:this={specsTree} {workspaceBlocked} filter={sidebarSearch} scrollTop={collectionScrollTop - collectionRowsHeight - SECTION_HEAD_HEIGHT * $uiScale} viewportHeight={collectionViewportHeight} overscan={collectionOverscan} showCollection={showLinkedCollection} />
           {/if}
         {/if}
       </div>

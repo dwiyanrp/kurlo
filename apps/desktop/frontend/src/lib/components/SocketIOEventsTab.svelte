@@ -28,18 +28,7 @@
   {#each vm.sioEventsWithTrailing() as row (row.id)}
     <div class={['kv-row', { 'inactive-row': !row.enabled && (row.key || row.description) }]} data-testid="sio-event-row">
       <input type="checkbox" class="check" checked={row.enabled} disabled={!row.key} aria-label={row.key ? `Listen to ${row.key}` : 'Listen'} onchange={() => vm.updateSioEventRow(row.id, { enabled: !row.enabled })} />
-      <input
-        class="field field-bare kv-input"
-        type="text"
-        value={row.key}
-        placeholder="Event"
-        aria-label="Event name"
-        spellcheck="false"
-        autocomplete="off"
-        autocorrect="off"
-        autocapitalize="none"
-        oninput={event => vm.updateSioEventRow(row.id, { key: inputValue(event) })}
-      />
+      <input class="field field-bare kv-input" type="text" value={row.key} placeholder="Event" aria-label="Event name" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="none" oninput={event => vm.updateSioEventRow(row.id, { key: inputValue(event) })} />
       <input
         class="field field-bare kv-input kv-desc"
         type="text"

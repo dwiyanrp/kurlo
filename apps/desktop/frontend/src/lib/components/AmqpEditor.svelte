@@ -146,12 +146,7 @@
           <span>ms</span>
         </span>
       </SettingRow>
-      <SettingRow
-        title="Verify server certificate"
-        description="For amqps:// addresses, check the broker certificate against trusted authorities."
-        note={vm.collectionSettingDefaultNote('enableSSLVerification')}
-        noteMuted={!vm.collectionSettingIsInherited('enableSSLVerification')}
-      >
+      <SettingRow title="Verify server certificate" description="For amqps:// addresses, check the broker certificate against trusted authorities." note={vm.collectionSettingDefaultNote('enableSSLVerification')} noteMuted={!vm.collectionSettingIsInherited('enableSSLVerification')}>
         <Switch bind:checked={vm.enableSSLVerification} onchange={() => vm.markRequestSettingOverride('enableSSLVerification')} />
       </SettingRow>
       <ClientCertSetting description="Present a client certificate when the broker requires mutual TLS or signs you in with it." />
@@ -167,13 +162,7 @@
     <div class="amqp-fields">
       {#each PROPERTIES as { key, label, placeholder } (key)}
         <label>
-          <span>{label}</span><VariableInput
-            ariaLabel={label}
-            className="field field-input"
-            bind:value={vm.amqp[key]}
-            suggestions={vm.variableSuggestions}
-            placeholder={key === 'correlationId' && vm.amqp.mode === 'request' ? 'Generated' : placeholder}
-          />
+          <span>{label}</span><VariableInput ariaLabel={label} className="field field-input" bind:value={vm.amqp[key]} suggestions={vm.variableSuggestions} placeholder={key === 'correlationId' && vm.amqp.mode === 'request' ? 'Generated' : placeholder} />
         </label>
       {/each}
     </div>
@@ -277,13 +266,7 @@
         <span>Exchange</span><VariableInput ariaLabel="Exchange" className="field field-input" bind:value={vm.amqp.exchange} suggestions={vm.variableSuggestions} placeholder="Default exchange" />
       </label>
       <label class="wide-field">
-        <span>{vm.amqp.exchange.trim() ? 'Routing key' : 'Routing key (queue name)'}</span><VariableInput
-          ariaLabel="Routing key"
-          className="field field-input"
-          bind:value={vm.amqp.routingKey}
-          suggestions={vm.variableSuggestions}
-          placeholder={vm.amqp.exchange.trim() ? 'order.created' : 'orders'}
-        />
+        <span>{vm.amqp.exchange.trim() ? 'Routing key' : 'Routing key (queue name)'}</span><VariableInput ariaLabel="Routing key" className="field field-input" bind:value={vm.amqp.routingKey} suggestions={vm.variableSuggestions} placeholder={vm.amqp.exchange.trim() ? 'order.created' : 'orders'} />
       </label>
     </div>
     <div class="body-editor-toolbar message-tools">

@@ -12,10 +12,7 @@
 </script>
 
 <div class="ai-tools">
-  <p class="ai-tools-intro">
-    Give the model Kurlo's own tools or the tools of MCP servers saved in this workspace. When it calls an MCP tool, Kurlo runs the call with that request's URL, auth and headers and sends the result back, until the model answers or the step limit is
-    reached.
-  </p>
+  <p class="ai-tools-intro">Give the model Kurlo's own tools or the tools of MCP servers saved in this workspace. When it calls an MCP tool, Kurlo runs the call with that request's URL, auth and headers and sends the result back, until the model answers or the step limit is reached.</p>
 
   <label class="ai-tool-row ai-tool-kurlo">
     <input class="check" type="checkbox" bind:checked={vm.aiKurloTools} />
@@ -52,17 +49,7 @@
 
   <label class="ai-tools-steps">
     <span>Step limit</span>
-    <input
-      class={['field field-md field-mono', { 'ai-invalid': stepError }]}
-      inputmode="numeric"
-      placeholder="8"
-      aria-invalid={Boolean(stepError)}
-      bind:value={vm.aiMaxSteps}
-      autocomplete="off"
-      autocorrect="off"
-      autocapitalize="none"
-      spellcheck={false}
-    />
+    <input class={['field field-md field-mono', { 'ai-invalid': stepError }]} inputmode="numeric" placeholder="8" aria-invalid={Boolean(stepError)} bind:value={vm.aiMaxSteps} autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck={false} />
     <span class="ai-tools-hint">Model calls in one send, counting each round of tool calls.</span>
     {#if stepError}<span class="ai-field-error" role="alert">{stepError}</span>{/if}
   </label>

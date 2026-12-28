@@ -74,20 +74,7 @@
     <button class="btn-link" type="button" onclick={onCancel}>Enter ID</button>
   </div>
   <div class="secret-path-row">
-    <input
-      id="passwork-query"
-      class="field"
-      placeholder="Search Passwork by name"
-      value={query}
-      bind:this={input}
-      oninput={change}
-      onkeydown={navigate}
-      data-autofocus=""
-      autocomplete="off"
-      spellcheck="false"
-      autocorrect="off"
-      autocapitalize="none"
-    />
+    <input id="passwork-query" class="field" placeholder="Search Passwork by name" value={query} bind:this={input} oninput={change} onkeydown={navigate} data-autofocus="" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" />
     <button type="button" class="btn btn-secondary" onclick={search} onkeydown={navigate} disabled={!valid || loading} aria-busy={loading}>
       {#if loading}<BirdSpinner size="1rem" />{/if}Search
     </button>

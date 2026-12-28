@@ -112,13 +112,7 @@
     onGrpcDiscover?: () => Promise<void> | void;
   } = $props();
 
-  let urlCandidates = $derived(
-    urlGhostCandidates(vm.requests, vm.requestHistory, {
-      workspaceCollectionIds: new Set(vm.collections.filter(collection => collection.workspaceId === vm.activeWorkspaceId).map(collection => collection.id)),
-      requestType,
-      excludeRequestId: vm.activeRequestId,
-    }),
-  );
+  let urlCandidates = $derived(urlGhostCandidates(vm.requests, vm.requestHistory, { workspaceCollectionIds: new Set(vm.collections.filter(collection => collection.workspaceId === vm.activeWorkspaceId).map(collection => collection.id)), requestType, excludeRequestId: vm.activeRequestId }));
   const urlGhostFor = (typed: string) => urlGhost(typed, urlCandidates);
   let isGRPC = $derived(requestType === 'grpc');
   let isAI = $derived(requestType === 'ai');
@@ -492,19 +486,7 @@
                             : requestType === 'ai'
                               ? 'Base URL'
                               : 'Enter request URL or paste cURL…'}
-          ariaLabel={requestType === 'amqp'
-            ? 'RabbitMQ URL'
-            : requestType === 'nats'
-              ? 'NATS server URL'
-              : requestType === 'mqtt'
-                ? 'Broker URL'
-                : requestType === 'kafka'
-                  ? 'Bootstrap brokers'
-                  : requestType === 'grpc'
-                    ? 'gRPC target'
-                    : requestType === 'ai'
-                      ? 'Provider base URL'
-                      : 'Request URL'}
+          ariaLabel={requestType === 'amqp' ? 'RabbitMQ URL' : requestType === 'nats' ? 'NATS server URL' : requestType === 'mqtt' ? 'Broker URL' : requestType === 'kafka' ? 'Bootstrap brokers' : requestType === 'grpc' ? 'gRPC target' : requestType === 'ai' ? 'Provider base URL' : 'Request URL'}
           oninput={onUrlInput}
           onpaste={event => {
             onUrlPaste(event);
@@ -533,15 +515,7 @@
       />
     {:else if isGRPC}
       <div class="grpc-method-wrap" onfocusout={closeGrpcMethodMenuOnFocusOut}>
-        <button
-          class={['field field-xl select-trigger grpc-method-trigger', { open: grpcMethodMenuOpen }]}
-          type="button"
-          bind:this={grpcMethodButtonRef}
-          aria-label="gRPC method"
-          aria-haspopup="listbox"
-          aria-expanded={grpcMethodMenuOpen}
-          onclick={toggleGrpcMethodMenu}
-        >
+        <button class={['field field-xl select-trigger grpc-method-trigger', { open: grpcMethodMenuOpen }]} type="button" bind:this={grpcMethodButtonRef} aria-label="gRPC method" aria-haspopup="listbox" aria-expanded={grpcMethodMenuOpen} onclick={toggleGrpcMethodMenu}>
           <span class="grpc-method-icon" aria-hidden="true">↕</span>
           <span class="grpc-method-label">{grpcSelectedLabel}</span>
           <Chevron />
@@ -628,10 +602,7 @@
       </button>
     {:else if sendType === 'ws' || sendType === 'socketio' || sendType === 'mqtt' || showSSEControls}
       <button
-        class={[
-          'btn-send',
-          { 'btn-sse-connect': showSSEControls && !connectionActive, 'btn-sse-disconnect': showSSEControls && connectionActive, 'btn-ws-connect': !showSSEControls && !connectionActive, 'btn-ws-disconnect': !showSSEControls && connectionActive },
-        ]}
+        class={['btn-send', { 'btn-sse-connect': showSSEControls && !connectionActive, 'btn-sse-disconnect': showSSEControls && connectionActive, 'btn-ws-connect': !showSSEControls && !connectionActive, 'btn-ws-disconnect': !showSSEControls && connectionActive }]}
         onclick={onSend}
         type="button"
       >

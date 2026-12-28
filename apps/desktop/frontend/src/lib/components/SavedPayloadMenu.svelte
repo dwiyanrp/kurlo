@@ -187,18 +187,7 @@
   {#if open}
     <div class="saved-messages-menu" bind:this={menu} {@attach fromAction(portal)} style={menuStyle} role="dialog" aria-label={label} tabindex="-1" onkeydown={onKeydown} onfocusout={closeOnFocusOut}>
       <form class="saved-messages-form" onsubmit={save}>
-        <input
-          bind:this={nameInput}
-          bind:value={name}
-          class="field field-sm saved-messages-name"
-          maxlength={NAME_MAX_LENGTH}
-          aria-label={`Saved ${noun} name`}
-          {placeholder}
-          autocomplete="off"
-          spellcheck="false"
-          autocorrect="off"
-          autocapitalize="none"
-        />
+        <input bind:this={nameInput} bind:value={name} class="field field-sm saved-messages-name" maxlength={NAME_MAX_LENGTH} aria-label={`Saved ${noun} name`} {placeholder} autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" />
         <button class="btn btn-primary btn-sm" type="submit" disabled={disabled || !name.trim() || Boolean(problem)}> Save current </button>
       </form>
       {#if problem}<p class="saved-messages-note" role="status">{problem}</p>{/if}
